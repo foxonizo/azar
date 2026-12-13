@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+captures/
+
+# Keystore / signing (never commit real keys)
+*.jks
+*.keystore
+keystore.properties
+
+# Kotlin
+.kotlin/
