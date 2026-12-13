@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تقویم و اذان</string>
+
+    <!-- Navigation -->
+    <string name="nav_calendar">تقویم</string>
+    <string name="nav_prayer">اوقات شرعی</string>
+    <string name="nav_converter">تبدیل تاریخ</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- Calendar -->
+    <string name="back_to_today">بازگشت به امروز</string>
+    <string name="today">امروز</string>
+    <string name="select_day">انتخاب روز</string>
+    <string name="month_prev">ماه قبل</string>
+    <string name="month_next">ماه بعد</string>
+    <string name="day_sheet_title">جزئیات روز</string>
+    <string name="jalali_label">شمسی</string>
+    <string name="gregorian_label">میلادی</string>
+    <string name="hijri_label">قمری</string>
+    <string name="events_label">مناسبت‌ها</string>
+    <string name="holiday_label">تعطیل</string>
+    <string name="no_events">مناسبتی ثبت نشده است.</string>
+    <string name="event_unverified">تاریخ قمری تقریبی است و ممکن است یک روز جابه‌جا شود.</string>
+
+    <!-- Converter -->
+    <string name="converter_title">تبدیل تاریخ</string>
+    <string name="converter_from">از</string>
+    <string name="converter_to">به</string>
+    <string name="converter_result">نتیجه</string>
+    <string name="converter_year">سال</string>
+    <string name="converter_month">ماه</string>
+    <string name="converter_day">روز</string>
+    <string name="converter_convert">تبدیل</string>
+    <string name="converter_swap">جابه‌جا کردن</string>
+
+    <!-- Prayer times -->
+    <string name="prayer_times_title">اوقات شرعی</string>
+    <string name="prayer_city">شهر</string>
+    <string name="prayer_change_city">تغییر شهر</string>
+    <string name="prayer_next">نماز بعدی</string>
+    <string name="prayer_countdown_prefix">تا</string>
+    <string name="prayer_search_hint">جستجوی شهر…</string>
+    <string name="prayer_use_location">استفاده از موقعیت من</string>
+    <string name="prayer_location_permission_denied">دسترسی به موقعیت ممکن نیست؛ نزدیک‌ترین شهر به‌صورت دستی انتخاب شد.</string>
+    <string name="prayer_no_city">شهری انتخاب نشده است.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_appearance">ظاهر</string>
+    <string name="settings_theme">پوسته</string>
+    <string name="settings_theme_system">هماهنگ با سیستم</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_theme_dark">تیره</string>
+    <string name="settings_notifications">اعلان‌ها</string>
+    <string name="settings_date_notification">نمایش تاریخ در نوار وضعیت</string>
+    <string name="settings_date_notification_desc">تاریخ شمسی امروز را به‌صورت دائمی در اعلان‌ها نشان می‌دهد.</string>
+    <string name="settings_azan">تنظیمات اذان</string>
+    <string name="settings_prayers">نمازها</string>
+    <string name="settings_volume">بلندی صدا</string>
+    <string name="settings_calculation_method">روش محاسبه</string>
+    <string name="settings_asr_juristic">مذهب محاسبه عصر</string>
+    <string name="settings_asr_shafi">شافعی</string>
+    <string name="settings_asr_hanafi">حنفی</string>
+    <string name="settings_city">شهر پیش‌فرض</string>
+    <string name="settings_week_start">شروع هفته: شنبه</string>
+    <string name="settings_week_start_desc">شروع هفته در این برنامه ثابت و برابر شنبه است.</string>
+    <string name="settings_about">درباره</string>
+    <string name="settings_version">نسخه</string>
+    <string name="settings_battery_optimization">بهینه‌سازی باتری</string>
+    <string name="settings_battery_optimization_desc">برای اطمینان از پخش به‌موقع اذان، برنامه را از بهینه‌سازی باتری مستثنی کنید.</string>
+    <string name="settings_battery_exempt">مستثنی از بهینه‌سازی</string>
+    <string name="settings_exact_alarm">اجازه هشدار دقیق</string>
+    <string name="settings_exact_alarm_desc">برای پخش اذان در زمان دقیق لازم است.</string>
+    <string name="settings_exact_alarm_granted">مجوز هشدار دقیق داده شده است.</string>
+
+    <!-- Per-prayer settings -->
+    <string name="prayer_enabled">فعال</string>
+    <string name="prayer_sound">صدا</string>
+    <string name="prayer_offset">تنظیم دقیقه (±)</string>
+    <string name="sound_azan">اذان</string>
+    <string name="sound_beep">بوق کوتاه</string>
+    <string name="sound_silent">فقط اعلان</string>
+
+    <!-- Onboarding / permissions -->
+    <string name="onboarding_welcome">به تقویم و اذان خوش آمدید</string>
+    <string name="onboarding_notifications_title">اجازه اعلان</string>
+    <string name="onboarding_notifications_desc">برای نمایش اذان و تاریخ در نوار وضعیت به این مجوز نیاز داریم.</string>
+    <string name="onboarding_battery_title">بهینه‌سازی باتری</string>
+    <string name="onboarding_battery_desc">در برخی گوشی‌ها (شیائومی، سامسونگ، هواوی، اوپو) بهینه‌سازی باتری ممکن است مانع پخش اذان شود. برای اطمینان، برنامه را از این بهینه‌سازی مستثنی کنید.</string>
+    <string name="onboarding_battery_action">مستثنی کردن</string>
+    <string name="onboarding_skip">بعداً</string>
+    <string name="onboarding_continue">ادامه</string>
+    <string name="onboarding_allow">اجازه دادن</string>
+
+    <!-- Azan notification -->
+    <string name="azan_channel_name">اذان</string>
+    <string name="azan_channel_desc">اعلان اذان با صدا</string>
+    <string name="azan_notification_title">وقت اذان است</string>
+    <string name="azan_stop">توقف</string>
+    <string name="azan_notification_body">%1$s در %2$s</string>
+    <string name="azan_notification_text">وقت اذان است — ساعت %1$s</string>
+
+    <!-- Date notification -->
+    <string name="date_channel_name">تاریخ امروز</string>
+    <string name="date_channel_desc">نمایش دائمی تاریخ شمسی</string>
+    <string name="next_prayer_notification">نماز بعدی: %1$s ساعت %2$s</string>
+
+    <!-- Widgets -->
+    <string name="widget_date_label">تاریخ امروز</string>
+    <string name="widget_next_prayer_label">تاریخ و نماز بعدی</string>
+    <string name="widget_month_label">تقویم ماه</string>
+
+    <!-- About -->
+    <string name="about_description">تقویم شمسی، قمری و میلادی به همراه اوقات شرعی و اذان برای شهرهای ایران.</string>
+    <string name="about_data_source">منبع مناسبت‌ها: time.ir</string>
+</resources>
