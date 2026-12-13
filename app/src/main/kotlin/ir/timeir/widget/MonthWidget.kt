@@ -6,7 +6,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -15,7 +14,6 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -26,7 +24,6 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.dp
 import androidx.glance.unit.sp
-import ir.timeir.MainActivity
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.PersianDigits
@@ -41,6 +38,7 @@ class MonthWidget : GlanceAppWidget() {
         val today = JalaliDate.fromGregorian(LocalDate.now())
         val grid = WidgetData.monthGrid(today.year, today.month)
         val title = "${CalendarNames.jalaliMonths[grid.month - 1]} ${PersianDigits.toPersian(grid.year)}"
+        val openApp = openAppAction(context)
 
         val cells: List<Int?> = buildList {
             repeat(grid.leadingBlanks) { add(null) }
@@ -55,7 +53,7 @@ class MonthWidget : GlanceAppWidget() {
                     .background(widgetBackground())
                     .cornerRadius(16.dp)
                     .padding(12.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
+                    .clickable(openApp),
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
             ) {
                 Text(

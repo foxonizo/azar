@@ -7,7 +7,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -22,7 +21,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import androidx.glance.unit.dp
 import androidx.glance.unit.sp
-import ir.timeir.MainActivity
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 
@@ -33,6 +31,7 @@ class DateWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val today = WidgetData.today().jalali
+        val openApp = openAppAction(context)
         provideContent {
             Column(
                 modifier = GlanceModifier
@@ -40,7 +39,7 @@ class DateWidget : GlanceAppWidget() {
                     .background(widgetBackground())
                     .cornerRadius(16.dp)
                     .padding(10.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
+                    .clickable(openApp),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
             ) {
