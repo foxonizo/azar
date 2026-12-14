@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lint configuration for the app module (picked up automatically by AGP).
+
+  Only narrowly-scoped, justified suppressions belong here; everything else
+  must be fixed in the source rather than silenced.
+-->
+<lint>
+
+    <!--
+      The launcher icons live in `mipmap-anydpi-v26` on purpose: they are
+      <adaptive-icon> resources, which AAPT2 only accepts in a v26-qualified
+      folder (moving them to `mipmap-anydpi` makes the manifest's
+      `@mipmap/ic_launcher` unresolvable and fails the build). Since minSdk is
+      26 the version qualifier is redundant, which is exactly what this check
+      reports — a false positive for adaptive icons.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+
+</lint>

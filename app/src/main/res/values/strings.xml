@@ -10,11 +10,6 @@
 
     <!-- Calendar -->
     <string name="back_to_today">بازگشت به امروز</string>
-    <string name="today">امروز</string>
-    <string name="select_day">انتخاب روز</string>
-    <string name="month_prev">ماه قبل</string>
-    <string name="month_next">ماه بعد</string>
-    <string name="day_sheet_title">جزئیات روز</string>
     <string name="jalali_label">شمسی</string>
     <string name="gregorian_label">میلادی</string>
     <string name="hijri_label">قمری</string>
@@ -22,17 +17,27 @@
     <string name="holiday_label">تعطیل</string>
     <string name="no_events">مناسبتی ثبت نشده است.</string>
     <string name="event_unverified">تاریخ قمری تقریبی است و ممکن است یک روز جابه‌جا شود.</string>
+    <!-- Joins the two ends of a date range, e.g. "۱ فروردین تا ۱۵ فروردین". -->
+    <string name="range_to">تا</string>
+    <!-- Persian weekday initials, Saturday first. -->
+    <string-array name="weekday_short">
+        <item>ش</item>
+        <item>ی</item>
+        <item>د</item>
+        <item>س</item>
+        <item>چ</item>
+        <item>پ</item>
+        <item>ج</item>
+    </string-array>
 
     <!-- Converter -->
     <string name="converter_title">تبدیل تاریخ</string>
-    <string name="converter_from">از</string>
-    <string name="converter_to">به</string>
     <string name="converter_result">نتیجه</string>
     <string name="converter_year">سال</string>
     <string name="converter_month">ماه</string>
     <string name="converter_day">روز</string>
-    <string name="converter_convert">تبدیل</string>
-    <string name="converter_swap">جابه‌جا کردن</string>
+    <string name="converter_increase">افزایش</string>
+    <string name="converter_decrease">کاهش</string>
 
     <!-- Prayer times -->
     <string name="prayer_times_title">اوقات شرعی</string>
@@ -48,7 +53,6 @@
     <!-- Settings -->
     <string name="settings_title">تنظیمات</string>
     <string name="settings_appearance">ظاهر</string>
-    <string name="settings_theme">پوسته</string>
     <string name="settings_theme_system">هماهنگ با سیستم</string>
     <string name="settings_theme_light">روشن</string>
     <string name="settings_theme_dark">تیره</string>
@@ -58,6 +62,7 @@
     <string name="settings_azan">تنظیمات اذان</string>
     <string name="settings_prayers">نمازها</string>
     <string name="settings_volume">بلندی صدا</string>
+    <string name="settings_volume_value">%1$s٪</string>
     <string name="settings_calculation_method">روش محاسبه</string>
     <string name="settings_asr_juristic">مذهب محاسبه عصر</string>
     <string name="settings_asr_shafi">شافعی</string>
@@ -98,8 +103,7 @@
     <string name="azan_channel_desc">اعلان اذان با صدا</string>
     <string name="azan_notification_title">وقت اذان است</string>
     <string name="azan_stop">توقف</string>
-    <string name="azan_notification_body">%1$s در %2$s</string>
-    <string name="azan_notification_text">وقت اذان است — ساعت %1$s</string>
+    <string name="azan_notification_body">%1$s — ساعت %2$s</string>
 
     <!-- Date notification -->
     <string name="date_channel_name">تاریخ امروز</string>
@@ -110,6 +114,14 @@
     <string name="widget_date_label">تاریخ امروز</string>
     <string name="widget_next_prayer_label">تاریخ و نماز بعدی</string>
     <string name="widget_month_label">تقویم ماه</string>
+
+    <!-- Widget previews (shown in the launcher's widget picker) -->
+    <string name="widget_preview_weekday">شنبه</string>
+    <string name="widget_preview_day">۱۲ آذر</string>
+    <string name="widget_preview_year">۱۴۰۵</string>
+    <string name="widget_preview_next_prayer">اذان صبح — ۰۴:۴۳</string>
+    <string name="widget_preview_month_title">آذر ۱۴۰۵</string>
+    <string name="widget_preview_month_days">ش  ی  د  س  چ  پ  ج\n۱  ۲  ۳  ۴  ۵  ۶  ۷\n۸  ۹  ۱۰ ۱۱ ۱۲ ۱۳ ۱۴\n۱۵ ۱۶ ۱۷ ۱۸ ۱۹ ۲۰ ۲۱\n۲۲ ۲۳ ۲۴ ۲۵ ۲۶ ۲۷ ۲۸\n۲۹ ۳۰ ۱  ۲  ۳  ۴  ۵</string>
 
     <!-- About -->
     <string name="about_description">تقویم شمسی، قمری و میلادی به همراه اوقات شرعی و اذان برای شهرهای ایران.</string>

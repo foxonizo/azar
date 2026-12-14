@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app is Persian-only. Declaring the supported locale lets Android 13+ use
+  the per-app language API, which the app pins to Persian at startup so that
+  system-drawn surfaces (widgets built from RemoteViews) are laid out RTL even on
+  a device whose system language is not Persian.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="fa" />
+</locale-config>

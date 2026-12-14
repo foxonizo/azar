@@ -10,6 +10,9 @@ plugins {
 android {
     namespace = "ir.timeir"
     compileSdk = 35
+    // Pin the build-tools to the version that matches compileSdk so the build does
+    // not depend on whichever revision AGP considers default.
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "ir.timeir"
@@ -54,6 +57,13 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric needs the merged Android resources (strings, fonts, assets).
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -95,4 +105,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.robolectric)
 }

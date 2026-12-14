@@ -1,11 +1,11 @@
 // Root build file. Plugin versions are bound in gradle/libs.versions.toml and
 // applied per-module via `alias(...)`.
 //
-// Only the pure-Kotlin/JVM plugins are declared here. The Android plugins are
-// declared in app/build.gradle.kts so that a sandboxed environment without the
-// Android SDK / Google Maven can still configure and build the pure-Kotlin
-// `:domain` module alone (`./gradlew -PskipAndroid=true :domain:test`).
+// No plugins are declared here on purpose: applying the Kotlin JVM plugin to the
+// root project puts `kotlin-gradle-plugin` on the buildscript classpath, which
+// then conflicts with `org.jetbrains.kotlin.android` requested by :app
+// ("already on the classpath with an unknown version"). Each module declares the
+// plugins it needs, so `:domain` can still be built alone with
+// `./gradlew -PskipAndroid=true :domain:test`.
 plugins {
-    alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.kotlin.serialization) apply false
 }

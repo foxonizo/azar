@@ -1,5 +1,24 @@
+// Optional Google Maven mirror. Some networks block dl.google.com (which serves
+// AGP and all AndroidX artifacts). Set the mirror on the command line or in
+// gradle.properties:
+//
+//   ./gradlew assembleDebug -PgoogleMavenMirror=https://maven.aliyun.com/repository/google
+//
+// Unset (the default), the build uses the standard repositories.
+val googleMavenMirror: String? = providers.gradleProperty("googleMavenMirror").orNull
+
 pluginManagement {
+    val mirror = providers.gradleProperty("googleMavenMirror").orNull
     repositories {
+        if (mirror != null) {
+            maven(mirror) {
+                content {
+                    includeGroupByRegex("com\\.android.*")
+                    includeGroupByRegex("com\\.google.*")
+                    includeGroupByRegex("androidx.*")
+                }
+            }
+        }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -15,6 +34,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (googleMavenMirror != null) {
+            maven(googleMavenMirror)
+        }
         google()
         mavenCentral()
     }
@@ -27,8 +49,7 @@ rootProject.name = "TimeIr"
 include(":domain")
 
 // `app` is the Android application. It needs the Android SDK and Google Maven
-// (AGP + AndroidX), which are unavailable in some sandboxed environments.
-// Build/test it locally with the default settings; skip it with:
+// (AGP + AndroidX). Skip it in environments without those:
 //   ./gradlew -PskipAndroid=true :domain:test
 val skipAndroid = providers.gradleProperty("skipAndroid").orNull?.toBoolean() ?: false
 if (!skipAndroid) {
