@@ -1,13 +1,11 @@
 package ir.timeir.notification
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import ir.timeir.MainActivity
 import ir.timeir.R
@@ -39,18 +37,16 @@ class DateNotification(
 ) {
     private val notificationManager = NotificationManagerCompat.from(context)
 
+    // canPost() checks POST_NOTIFICATIONS/notification settings, so this is safe;
+    // lint cannot see through that helper.
+    @SuppressLint("MissingPermission")
     suspend fun update() {
         val settings = settingsRepository.settings.first()
         if (!settings.dateNotificationEnabled) {
             notificationManager.cancel(ID)
             return
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
+        if (!NotificationChannels.canPost(context)) return
 
         val today = JalaliDate.fromGregorian(LocalDate.now())
         val gregorian = today.toGregorian()

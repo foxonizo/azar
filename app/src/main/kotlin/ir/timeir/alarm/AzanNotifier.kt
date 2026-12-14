@@ -1,6 +1,5 @@
 package ir.timeir.alarm
 
-import android.app.Notification
 import android.app.PendingIntent
 import android.annotation.SuppressLint
 import android.content.Context
