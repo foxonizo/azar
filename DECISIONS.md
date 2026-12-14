@@ -94,3 +94,54 @@ overrides جداگانه) به اسکیمای خروجی crawler اضافه کن
   فونت سیستم استفاده می‌کنند (Glance از فونت باندل‌شده پشتیبانی نمی‌کند).
 - **شناسهٔ تکراری رویداد**: دادهٔ time.ir برای عید فطر (که دو بار در یک سال شمسی رخ
   می‌دهد) شناسهٔ تکراری ۱۷۷/۱۹۱ دارد؛ مدل دامنه `EventRule.key` یک کلید یکتا می‌سازد.
+
+## ۱۱. محیط ساخت: mirror برای Google Maven و SDK
+
+در این محیط `dl.google.com` برای دانلود وابستگی‌ها و اجزای SDK پاسخ نمی‌داد. برای
+اینکه پروژه بدون تغییر دائمی در تنظیمات هم قابل ساخت باشد:
+
+- `settings.gradle.kts` یک پرچم اختیاری `-PgoogleMavenMirror=<url>` دارد که جای
+  `google()` را می‌گیرد؛ **پیش‌فرض خاموش است** تا روی ماشین‌های عادی همان مخزن رسمی
+  استفاده شود.
+- SDK (platform-35، build-tools 35.0.0، platform-tools) از mirror نصب شد و
+  `local.properties` به آن اشاره می‌کند (`sdk.dir`). این فایل در `.gitignore` است.
+- `buildToolsVersion = "35.0.0"` در `app/build.gradle.kts` صریحاً تعیین شد، چون AGP
+  8.7.3 در نبود آن سراغ Build Tools 34.0.0 (نصب‌نشده) می‌رفت.
+
+## ۱۲. جزئیات Glance و منابع که با خطا روبه‌رو شدند
+
+این موارد در عمل کد را نمی‌شکستند اما lint/کامپایل را متوقف می‌کردند؛ ثبت می‌شوند تا
+دوباره تکرار نشوند:
+
+- `dp`/`sp` در Glance باید از `androidx.compose.ui.unit` وارد شوند، نه `androidx.glance.unit`.
+- برای رنگ ویجت `androidx.glance.color.ColorProvider(day = ..., night = ...)` استفاده
+  می‌شود؛ overload `ColorProvider(@ColorRes)` در `androidx.glance.unit` با
+  `@RestrictTo` علامت‌گذاری شده و lint آن را خطا می‌داند.
+- آیکون‌های adaptive حتماً باید در `mipmap-anydpi-v26` بمانند: انتقالشان به
+  `mipmap-anydpi` باعث می‌شود AAPT2 منبع `@mipmap/ic_launcher` را پیدا نکند و build
+  بشکند. چون minSdk 26 است، lint هشدار «پوشهٔ v26 اضافی است» می‌دهد؛ این یک
+  false-positive است و در `app/lint.xml` دقیقاً برای همان مسیر نادیده گرفته شده
+  (نه به‌صورت سراسری).
+- پیش‌نمایش ویجت‌ها با `android:previewLayout` (چیدمان XML واقعی) ساخته شد، نه
+  `previewImage`؛ ویجت‌های Glance تصویر پیش‌نمایش تولید نمی‌کنند.
+
+## ۱۳. پین کردن زبان فارسی (RTL در ویجت‌ها)
+
+کل UI با Compose نوشته شده و جهت چیدمان در `TimeIrTheme` مستقل از زبان سیستم RTL
+می‌شود. اما ویجت‌های Glance با `RemoteViews` رسم می‌شوند و جهتشان از locale برنامه
+می‌آید. بنابراین روی Android 13+ زبان برنامه در `TimeIrApp.onCreate` به `fa` پین
+می‌شود (`android:localeConfig` + `LocaleManager`). روی Android 12 و پایین‌تر ویجت‌ها
+از locale سیستم پیروی می‌کنند؛ چیدمان ویجت‌ها (ستون‌های ثابت و متن راست‌چین) در هر دو
+حالت خوانا می‌ماند و این محدودیت در `CHECKLIST.md` ذکر شده است.
+
+## ۱۴. استراتژی تست
+
+- ماژول `:domain` با JUnit4 خالص تست می‌شود (بدون Robolectric) — تقویم شمسی/قمری،
+  اذان، رویدادها، شهرها، فرمت‌دهی.
+- در ماژول `:app` فقط جاهایی Robolectric لازم است که به منابع واقعی اندروید وابسته‌اند:
+  خواندن `assets/events.json`، کانال‌های اعلان، و رندر بیت‌مپ آیکون عدد روز
+  (`GraphicsMode.NATIVE` تا Canvas واقعی اجرا شود). بقیهٔ تست‌ها JVM خالص‌اند
+  (`ConverterViewModel`، `PrayerTimesProvider`، `WidgetData`).
+- رفتارهای وابسته به دستگاه (AlarmManager، ریبوت، پخش صدا، ویجت روی لانچر) در تست
+  واحد پوشش داده نمی‌شوند و در `CHECKLIST.md` به‌صورت دستی فهرست شده‌اند.
+

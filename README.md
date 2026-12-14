@@ -13,14 +13,16 @@
 
 ## ساخت و اجرا
 
-پیش‌نیاز: JDK 17+، Android SDK (پلتفرم 35)، و دسترسی به Google Maven.
+پیش‌نیاز: JDK 17+، Android SDK با **platform 35** و **build-tools 35.0.0**، و دسترسی
+به Google Maven (یا mirror).
 
 ```bash
 # از ریشهٔ پروژه (C:\Users\Saba\timeir-app)
 ./gradlew assembleDebug          # ساخت APK دیباگ
-./gradlew testDebugUnitTest      # تست‌های واحد
+./gradlew testDebugUnitTest      # تست‌های واحد ماژول app
 ./gradlew lintDebug              # lint
 ./gradlew :domain:test           # تست فقط ماژول دامنه (بدون نیاز به SDK)
+./gradlew test                   # همهٔ تست‌ها (domain + app)
 ```
 
 نصب APK دیباگ:
@@ -29,10 +31,33 @@
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> در محیط توسعهٔ فعلی، Google Maven (`dl.google.com/android/...`) و Android SDK در
-> دسترس نبودند؛ بنابراین **ماژول اندرویدی اینجا ساخته نشده است** و دستورهای بالا باید
-> روی سیستم شما اجرا شوند. ماژول `:domain` (تمام منطق تقویم/اذان/فرمت) همین‌جا با
-> `./gradlew -PskipAndroid=true :domain:test` ساخته و **۵۲ تست آن با موفقیت اجرا شده است**.
+### اگر Google Maven در دسترس نبود
+
+`settings.gradle.kts` یک پرچم اختیاری دارد که مخزن Google را با یک mirror جایگزین
+می‌کند (پیش‌فرض: استفاده از `dl.google.com`):
+
+```bash
+./gradlew assembleDebug -PgoogleMavenMirror=https://maven.aliyun.com/repository/google
+```
+
+برای محیط‌هایی که Android SDK ندارند، ماژول `:app` را می‌توان کاملاً حذف کرد:
+
+```bash
+./gradlew -PskipAndroid=true :domain:test
+```
+
+### وضعیت تأیید در این محیط
+
+| مورد | وضعیت |
+| --- | --- |
+| `:app:assembleDebug` | ✅ اجرا شده؛ APK ساخته می‌شود (`app/build/outputs/apk/debug/app-debug.apk`) |
+| `testDebugUnitTest` + `:domain:test` | ✅ ۹۹ تست، بدون شکست (JUnit4 + Robolectric) |
+| `lintDebug` | ✅ «No issues found» (۰ خطا، ۰ هشدار) |
+| اجرا روی دستگاه/شبیه‌ساز | ❌ **تأیید نشده** — هیچ دستگاه یا emulator در دسترس نبود |
+
+موارد دستگاه‌محور (پخش اذان با صفحهٔ خاموش، ریبوت، اعلان دائمی، ویجت‌ها، مجوزها روی
+Android 13/14/15، بهینه‌سازی باتری OEM) در `CHECKLIST.md` فهرست شده و **باید دستی
+آزمایش شوند**.
 
 ## چه چیزهایی باید دستی فراهم کنید
 
@@ -78,9 +103,19 @@ timeir-app/
 - جریان داده یک‌طرفه: ViewModel + StateFlow.
 - تزریق وابستگی دستی با `AppContainer` (به Hilt نیاز نیست؛ دلیل در DECISIONS.md).
 - رابط کاربری کاملاً فارسی و راست‌به‌چپ، با ارقام فارسی (۰-۹) در همه‌جا.
+- روی Android 13+ زبان خود برنامه به فارسی پین می‌شود (`android:localeConfig`) تا
+  ویجت‌ها و اعلان‌ها هم حتی روی گوشی با زبان غیرفارسی RTL چیده شوند؛ در Compose جهت
+  چیدمان در `TimeIrTheme` مستقل از زبان سیستم اجباری RTL است.
+
 
 ## نکته دربارهٔ اذان و زمان‌بندی
 
 - اذان با `setExactAndAllowWhileIdle` برای همهٔ نمازهای فعالِ امروز و فردا زمان‌بندی
   می‌شود و با تغییر شهر/تنظیمات/تاریخ/منطقهٔ زمانی/بوت دوباره زمان‌بندی می‌شود.
 - ایران از ۲۰۲۲ بدون DST است؛ همهٔ محاسبات از `Asia/Tehran` استفاده می‌کنند.
+- هر تغییری که اوقات را عوض کند (شهر، روش، مذهب عصر، آفست، صدا، فعال/غیرفعال) از یک
+  مسیر مشترک (`AppContainer.refreshDerivedState`) عبور می‌کند: زمان‌بندی اذان، اعلان
+  دائمی تاریخ و هر سه ویجت هم‌زمان به‌روز می‌شوند تا هیچ‌جا مقدار کهنه نماند.
+- پس از نیمه‌شب، صفحهٔ اوقات شرعی هم بدون بستن برنامه به روز بعد می‌رود (تاریخ مبنای
+  محاسبه در `PrayerViewModel` با تغییر روز دوباره محاسبه می‌شود).
+
