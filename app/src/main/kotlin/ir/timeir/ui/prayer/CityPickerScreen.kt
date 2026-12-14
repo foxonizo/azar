@@ -66,9 +66,10 @@ fun CityPickerScreen(
     }
 
     val onUseLocation = {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        if (ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
         ) {
             resolveLocation(context, viewModel, onLocationResult = { selected -> if (!selected) locationMessage = context.getString(R.string.prayer_location_permission_denied) })
         } else {

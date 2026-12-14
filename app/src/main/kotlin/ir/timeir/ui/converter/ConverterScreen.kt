@@ -55,7 +55,7 @@ fun ConverterScreen(viewModel: ConverterViewModel = appViewModel()) {
             CalendarKind.entries.forEach { kind ->
                 FilterChip(
                     selected = source == kind,
-                    onClick = { viewModel.setSource(kind) },
+                    onClick = { viewModel.selectSource(kind) },
                     label = { Text(calendarLabel(kind)) },
                 )
             }
@@ -64,23 +64,20 @@ fun ConverterScreen(viewModel: ConverterViewModel = appViewModel()) {
 
         Stepper(
             label = stringResource(R.string.converter_year),
-            value = viewModel.year,
-            onMinus = { viewModel.setYear(viewModel.year - 1) },
-            onPlus = { viewModel.setYear(viewModel.year + 1) },
+            onMinus = { viewModel.updateYear(viewModel.year - 1) },
+            onPlus = { viewModel.updateYear(viewModel.year + 1) },
             display = PersianDigits.toPersian(viewModel.year),
         )
         Stepper(
             label = stringResource(R.string.converter_month),
-            value = viewModel.month,
-            onMinus = { viewModel.setMonth(viewModel.month - 1) },
-            onPlus = { viewModel.setMonth(viewModel.month + 1) },
+            onMinus = { viewModel.updateMonth(viewModel.month - 1) },
+            onPlus = { viewModel.updateMonth(viewModel.month + 1) },
             display = monthName(source, viewModel.month),
         )
         Stepper(
             label = stringResource(R.string.converter_day),
-            value = viewModel.day,
-            onMinus = { viewModel.setDay(viewModel.day - 1) },
-            onPlus = { viewModel.setDay(viewModel.day + 1) },
+            onMinus = { viewModel.updateDay(viewModel.day - 1) },
+            onPlus = { viewModel.updateDay(viewModel.day + 1) },
             display = PersianDigits.toPersian(viewModel.day),
         )
 
@@ -105,7 +102,6 @@ fun ConverterScreen(viewModel: ConverterViewModel = appViewModel()) {
 @Composable
 private fun Stepper(
     label: String,
-    value: Int,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
     display: String,
@@ -122,7 +118,7 @@ private fun Stepper(
             style = MaterialTheme.typography.bodyLarge,
         )
         IconButton(onClick = onMinus) {
-            Icon(Icons.Filled.Remove, contentDescription = null)
+            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.converter_decrease))
         }
         Text(
             text = display,
@@ -132,7 +128,7 @@ private fun Stepper(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         IconButton(onClick = onPlus) {
-            Icon(Icons.Filled.Add, contentDescription = null)
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.converter_increase))
         }
     }
 }

@@ -22,8 +22,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.PersianDigits
@@ -45,6 +45,7 @@ class MonthWidget : GlanceAppWidget() {
             for (d in 1..grid.daysInMonth) add(d)
             while (size < 42) add(null)
         }
+        val weekdayHeaders = context.resources.getStringArray(ir.timeir.R.array.weekday_short)
 
         provideContent {
             Column(
@@ -62,7 +63,7 @@ class MonthWidget : GlanceAppWidget() {
                 )
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                    for (label in WEEKDAY_HEADERS) {
+                    for (label in weekdayHeaders) {
                         Text(
                             text = label,
                             modifier = GlanceModifier.defaultWeight(),
@@ -106,10 +107,6 @@ class MonthWidget : GlanceAppWidget() {
                 }
             }
         }
-    }
-
-    companion object {
-        private val WEEKDAY_HEADERS = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
     }
 }
 

@@ -44,10 +44,20 @@ fun OnboardingScreen() {
 
     val notifLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { }
+    ) { granted ->
+        // The persistent date notification can only be posted once the user
+        // allows notifications, so post it right away when they do.
+        if (granted) scope.launch { container.dateNotification.update() }
+    }
 
-    val finish = {
-        scope.launch { container.settingsRepository.setOnboardingCompleted() }
+    val finish: () -> Unit = {
+        scope.launch {
+            container.settingsRepository.setOnboardingCompleted()
+            // Scheduling everything here means the first azan and the ongoing
+            // date notification work even if the user never opens Settings.
+            container.refreshDerivedState()
+        }
+        Unit
     }
 
     Column(

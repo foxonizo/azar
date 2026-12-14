@@ -2,6 +2,8 @@ package ir.timeir.widget
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
@@ -10,6 +12,7 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
@@ -18,9 +21,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import ir.timeir.R
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 
@@ -69,7 +70,7 @@ class DateWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DateWidget()
 }
 
-// Shared widget colors.
+// Shared widget colors. Day/night providers keep widgets legible in dark mode.
 internal fun widgetBackground() = ColorProvider(
     day = Color(0xFFFFFFFF),
     night = Color(0xFF171A1D),

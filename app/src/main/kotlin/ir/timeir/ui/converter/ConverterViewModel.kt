@@ -21,6 +21,11 @@ data class ConversionResult(
     val hijri: HijriDate,
 )
 
+/**
+ * Holds the date being edited in whichever calendar is selected and converts it
+ * to the other two. Year/month/day always belong to [source], so switching the
+ * source re-reads the same physical day in the new calendar.
+ */
 class ConverterViewModel : ViewModel() {
 
     var source by mutableStateOf(CalendarKind.JALALI)
@@ -33,33 +38,35 @@ class ConverterViewModel : ViewModel() {
         private set
 
     init {
-        loadFrom(JalaliDate.fromGregorian(LocalDate.now()))
+        val today = LocalDate.now()
+        apply(CalendarKind.JALALI, resultFor(today))
     }
 
-    fun setSource(kind: CalendarKind) {
+    /** Switches the edited calendar while keeping the same physical day. */
+    fun selectSource(kind: CalendarKind) {
         if (kind == source) return
         val current = result() ?: return
         source = kind
-        load(when (kind) {
-            CalendarKind.JALALI -> current.jalali
-            CalendarKind.GREGORIAN -> current.gregorian
-            CalendarKind.HIJRI -> current.hijri
-        })
+        apply(kind, current)
     }
 
-    fun setYear(value: Int) { year = value; normalize() }
-    fun setMonth(value: Int) { month = value.coerceIn(1, 12); normalize() }
-    fun setDay(value: Int) { day = value.coerceAtLeast(1); normalize() }
+    fun updateYear(value: Int) {
+        year = value.coerceIn(minYear(), maxYear())
+        normalize()
+    }
+
+    fun updateMonth(value: Int) {
+        month = value.coerceIn(1, 12)
+        normalize()
+    }
+
+    fun updateDay(value: Int) {
+        day = value.coerceAtLeast(1)
+        normalize()
+    }
 
     /** Current equivalent dates, or null if the edited date is invalid. */
-    fun result(): ConversionResult? {
-        val localDate = anchorDate() ?: return null
-        return ConversionResult(
-            jalali = JalaliDate.fromGregorian(localDate),
-            gregorian = localDate,
-            hijri = HijriCalendar.fromGregorian(localDate),
-        )
-    }
+    fun result(): ConversionResult? = anchorDate()?.let(::resultFor)
 
     /** Maximum day for the current source year/month (for the day picker). */
     fun maxDay(): Int = try {
@@ -71,6 +78,9 @@ class ConverterViewModel : ViewModel() {
     } catch (e: Exception) {
         30
     }
+
+    private fun resultFor(date: LocalDate): ConversionResult =
+        ConversionResult(JalaliDate.fromGregorian(date), date, HijriCalendar.fromGregorian(date))
 
     private fun anchorDate(): LocalDate? = try {
         when (source) {
@@ -87,17 +97,38 @@ class ConverterViewModel : ViewModel() {
         day = day.coerceIn(1, maxDay())
     }
 
-    private fun load(date: Any) {
-        when (date) {
-            is JalaliDate -> loadFrom(date)
-            is LocalDate -> loadFrom(JalaliDate.fromGregorian(date))
-            is HijriDate -> loadFrom(JalaliDate.fromGregorian(HijriCalendar.toGregorian(date)))
+    private fun apply(kind: CalendarKind, result: ConversionResult) {
+        when (kind) {
+            CalendarKind.JALALI -> {
+                year = result.jalali.year
+                month = result.jalali.month
+                day = result.jalali.day
+            }
+
+            CalendarKind.GREGORIAN -> {
+                year = result.gregorian.year
+                month = result.gregorian.monthValue
+                day = result.gregorian.dayOfMonth
+            }
+
+            CalendarKind.HIJRI -> {
+                year = result.hijri.year
+                month = result.hijri.month
+                day = result.hijri.day
+            }
         }
     }
 
-    private fun loadFrom(jalali: JalaliDate) {
-        year = jalali.year
-        month = jalali.month
-        day = jalali.day
+    /** Keeps the editable range within the years the bundled data covers. */
+    private fun minYear(): Int = when (source) {
+        CalendarKind.JALALI -> 1300
+        CalendarKind.GREGORIAN -> 1921
+        CalendarKind.HIJRI -> 1300
+    }
+
+    private fun maxYear(): Int = when (source) {
+        CalendarKind.JALALI -> 1500
+        CalendarKind.GREGORIAN -> 2121
+        CalendarKind.HIJRI -> 1500
     }
 }

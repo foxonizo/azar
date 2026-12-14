@@ -11,15 +11,18 @@ import ir.timeir.domain.prayer.PrayerSchedule
 import ir.timeir.domain.prayer.PrayerTime
 import ir.timeir.domain.prayer.PrayerType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -43,12 +46,6 @@ class PrayerViewModel(container: AppContainer) : ViewModel() {
     private val city: StateFlow<City?> =
         settings.map { citiesRepository.findById(it.cityId) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    // Recomputed only when settings or city change.
-    private val dailyTimes: StateFlow<Pair<DailyPrayerTimes, DailyPrayerTimes>?> =
-        combine(settings, city) { s, c ->
-            if (c == null) null else prayerProvider.todayAndTomorrow(c, prayerProvider.parameters(s))
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
     private val ticker = MutableStateFlow(Instant.now())
 
     init {
@@ -59,6 +56,19 @@ class PrayerViewModel(container: AppContainer) : ViewModel() {
             }
         }
     }
+
+    /** The city's local date, re-emitted only when the day changes. */
+    private val currentDate: Flow<LocalDate?> =
+        combine(city, ticker) { c, now -> c?.let { now.atZone(it.timezone).toLocalDate() } }
+            .distinctUntilChanged()
+
+    // Recomputed when the settings, the city or the local date change, so the
+    // times roll over at midnight even if the screen stays open.
+    private val dailyTimes: StateFlow<Pair<DailyPrayerTimes, DailyPrayerTimes>?> =
+        combine(settings, city, currentDate) { s, c, date ->
+            if (c == null || date == null) null
+            else prayerProvider.todayAndTomorrow(c, prayerProvider.parameters(s), date)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val uiState: StateFlow<PrayerUiState> = combine(dailyTimes, city, ticker) { daily, c, now ->
         buildState(c, daily, now)
@@ -75,7 +85,7 @@ class PrayerViewModel(container: AppContainer) : ViewModel() {
         val zone: ZoneId = city.timezone
         val now: ZonedDateTime = nowInstant.atZone(zone)
         val (today, tomorrow) = daily
-        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.entries.toSet())
+        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.AZAN_TYPES)
         val countdown = next?.let { Duration.between(now, it.time).seconds.coerceAtLeast(0) } ?: 0
 
         return PrayerUiState(

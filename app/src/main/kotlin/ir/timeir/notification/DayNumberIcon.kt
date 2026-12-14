@@ -30,13 +30,13 @@ object DayNumberIcon {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val typeface = runCatching { ResourcesCompat.getFont(context, R.font.vazirmatn_bold) }
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.vazirmatn_bold) }
             .getOrNull() ?: Typeface.DEFAULT_BOLD
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
-            typeface = typeface
+            typeface = font
             // Two digits need to be smaller than a single digit to fit.
             textSize = if (day < 10) sizePx * 0.60f else sizePx * 0.46f
         }

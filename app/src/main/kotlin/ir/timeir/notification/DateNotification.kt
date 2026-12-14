@@ -76,7 +76,7 @@ class DateNotification(
 
         val icon = IconCompat.createWithBitmap(DayNumberIcon.create(context, today.day))
         val notification = NotificationCompat.Builder(context, NotificationChannels.DATE)
-            .setSmallIcon(icon.toIcon())
+            .setSmallIcon(icon)
             .setContentTitle(DateFormatters.jalaliWithWeekday(today))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -97,7 +97,7 @@ class DateNotification(
         val parameters = prayerProvider.parameters(settings)
         val (today, tomorrow) = prayerProvider.todayAndTomorrow(city, parameters)
         val now = ZonedDateTime.now(city.timezone)
-        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.entries.toSet())
+        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.AZAN_TYPES)
             ?: return null
         return context.getString(
             R.string.next_prayer_notification,

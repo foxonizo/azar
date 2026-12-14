@@ -3,7 +3,10 @@ package ir.timeir.notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import ir.timeir.R
 
 /**
@@ -15,8 +18,24 @@ object NotificationChannels {
     const val AZAN = "azan"
     const val DATE = "date"
 
+    /**
+     * Whether posting notifications is currently allowed: the runtime permission
+     * on Android 13+, and the user-level notification toggle on older versions.
+     * Every notification path checks this before calling `notify`.
+     */
+    fun canPost(context: Context): Boolean {
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        return granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
     fun ensure(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
 
         val azan = NotificationChannel(

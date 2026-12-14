@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -12,6 +13,7 @@ import androidx.core.app.ServiceCompat
 import ir.timeir.R
 import ir.timeir.data.SoundChoice
 import ir.timeir.domain.prayer.PrayerType
+import ir.timeir.notification.NotificationChannels
 
 /**
  * Foreground service (type `mediaPlayback`) that plays the azan/beep audio and
@@ -23,6 +25,12 @@ class AzanService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
+
+    override fun onCreate() {
+        super.onCreate()
+        // The channel must exist before startForeground() posts on it.
+        NotificationChannels.ensure(this)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -48,10 +56,14 @@ class AzanService : Service() {
             .setOngoing(true)
             .build()
 
-        ServiceCompat.startForeground(
-            this, NOTIFICATION_ID, notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        // The "mediaPlayback" service type exists from API 29; below that the
+        // type argument must be 0 (see ServiceCompat documentation).
+        val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
 
         play(sound, volume)
         return START_NOT_STICKY

@@ -8,7 +8,7 @@ import ir.timeir.domain.event.EventParser
 import ir.timeir.domain.event.EventResolver
 
 /**
- * Loads event/holiday catalogs from assets/events/*.json and resolves them onto
+ * Loads every JSON holiday catalog under `assets/events` and resolves them onto
  * the Jalali calendar. When a catalog matches the requested year exactly its
  * dates are used verbatim (source of truth); otherwise events are resolved from
  * their native calendar (lunar events marked unverified).

@@ -39,13 +39,17 @@ class AlarmScheduler(
 
         cancelPrayerAlarms()
 
-        val enabled = settings.prayerSettings.enabled.filterValues { it }.keys
+        val enabled = settings.prayerSettings.enabled.filterValues { it }.keys intersect PrayerType.AZAN_TYPES
         for (prayer in PrayerSchedule.upcoming(now, today, tomorrow, enabled)) {
+            // Today's and tomorrow's alarms must use distinct request codes, or
+            // tomorrow's identifier would overwrite today's PendingIntent.
+            val dayIndex = if (prayer.time.toLocalDate() == today.date) 0 else 1
             schedulePrayer(
                 prayer.type,
                 prayer.time.toInstant().toEpochMilli(),
                 settings.prayerSettings.soundFor(prayer.type),
                 settings.prayerSettings.volumeFor(prayer.type),
+                prayerRequestCode(prayer.type, dayIndex),
             )
         }
 
@@ -57,6 +61,7 @@ class AlarmScheduler(
         epochMillis: Long,
         sound: ir.timeir.data.SoundChoice,
         volumePercent: Int,
+        requestCode: Int,
     ) {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = ACTION_ALARM_FIRED
@@ -67,7 +72,7 @@ class AlarmScheduler(
         }
         val pi = PendingIntent.getBroadcast(
             context,
-            prayerRequestCode(type),
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -100,10 +105,15 @@ class AlarmScheduler(
     private fun cancelPrayerAlarms() {
         for (type in PrayerType.entries) {
             for (dayIndex in 0..1) {
+                // The action is part of the PendingIntent's identity, so it must
+                // match the alarm that was actually scheduled.
+                val cancelIntent = Intent(context, AlarmReceiver::class.java).apply {
+                    action = ACTION_ALARM_FIRED
+                }
                 val pi = PendingIntent.getBroadcast(
                     context,
                     prayerRequestCode(type, dayIndex),
-                    Intent(context, AlarmReceiver::class.java),
+                    cancelIntent,
                     PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
                 )
                 if (pi != null) alarmManager.cancel(pi)
@@ -111,12 +121,20 @@ class AlarmScheduler(
         }
     }
 
-    private fun prayerRequestCode(type: PrayerType, dayIndex: Int = 0): Int =
+    private fun prayerRequestCode(type: PrayerType, dayIndex: Int): Int =
         type.ordinal + dayIndex * PrayerType.entries.size
 
     companion object {
         const val ACTION_ALARM_FIRED = "ir.timeir.action.ALARM_FIRED"
         const val ACTION_MIDNIGHT = "ir.timeir.action.MIDNIGHT"
+
+        /**
+         * Sent by the system (API 31+) when the user grants or revokes
+         * "Alarms & reminders" access. Written as a literal because the
+         * framework constant is only available from API 31 while minSdk is 26.
+         */
+        const val ACTION_EXACT_ALARM_STATE_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
         const val EXTRA_PRAYER = "extra_prayer"
         const val EXTRA_TRIGGER_AT = "extra_trigger_at"
         const val EXTRA_SOUND = "extra_sound"

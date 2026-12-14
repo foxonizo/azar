@@ -3,7 +3,6 @@ package ir.timeir.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import ir.timeir.TimeIrApp
 import ir.timeir.data.SoundChoice
 import ir.timeir.domain.prayer.PrayerType
@@ -38,22 +37,23 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra(AlarmScheduler.EXTRA_SOUND, sound.name)
                 putExtra(AlarmScheduler.EXTRA_VOLUME, volume)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(serviceIntent)
-            } else {
-                context.startService(serviceIntent)
-            }
+            // minSdk is 26, so startForegroundService is always available.
+            context.startForegroundService(serviceIntent)
         }
 
         reschedule(context)
     }
 
+    /**
+     * After a prayer fires, the "next prayer" shown in the ongoing date
+     * notification and in the widgets is stale, so refresh everything.
+     */
     private fun reschedule(context: Context) {
         val container = (context.applicationContext as TimeIrApp).container
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                container.alarmScheduler.rescheduleAll()
+                container.refreshDerivedState()
             } finally {
                 pending.finish()
             }

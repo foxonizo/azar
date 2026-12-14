@@ -36,4 +36,16 @@ class AppContainer(context: Context) {
     )
 
     val widgetUpdater: WidgetUpdater = WidgetUpdater(context.applicationContext)
+
+    /**
+     * Recomputes everything that depends on settings (alarm times, the ongoing
+     * date notification and all three widgets). Called after any setting that
+     * changes the computed prayer times, so the UI, the notification, the
+     * widgets and the scheduled alarms never disagree.
+     */
+    suspend fun refreshDerivedState() {
+        alarmScheduler.rescheduleAll()
+        dateNotification.update()
+        widgetUpdater.updateAll()
+    }
 }

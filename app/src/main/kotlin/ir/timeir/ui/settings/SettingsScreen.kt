@@ -57,6 +57,14 @@ fun SettingsScreen(
     var editingPrayer by remember { mutableStateOf<PrayerType?>(null) }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+        item {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
         item { SectionHeader(stringResource(R.string.settings_appearance)) }
         item { ThemeSelector(settings.themeMode, viewModel::setTheme) }
 
@@ -113,8 +121,9 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        items(count = PrayerType.entries.size) { index ->
-            val type = PrayerType.entries[index]
+        val azanPrayers = PrayerType.AZAN_TYPES.sortedBy { it.ordinal }
+        items(count = azanPrayers.size) { index ->
+            val type = azanPrayers[index]
             PrayerSettingRow(
                 type = type,
                 enabled = settings.prayerSettings.isEnabled(type),
@@ -135,16 +144,27 @@ fun SettingsScreen(
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+            val exactAllowed = alarmManager?.canScheduleExactAlarms() == true
             item {
                 SettingRow(
                     title = stringResource(R.string.settings_exact_alarm),
-                    description = stringResource(R.string.settings_exact_alarm_desc),
+                    description = if (exactAllowed) {
+                        stringResource(R.string.settings_exact_alarm_granted)
+                    } else {
+                        stringResource(R.string.settings_exact_alarm_desc)
+                    },
                 ) {
-                    TextButton(onClick = {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
-                        )
-                    }) { Text(stringResource(R.string.settings_battery_exempt)) }
+                    if (!exactAllowed) {
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:${context.packageName}"),
+                                ),
+                            )
+                        }) { Text(stringResource(R.string.onboarding_allow)) }
+                    }
                 }
             }
         }
@@ -366,8 +386,12 @@ private fun soundLabel(choice: SoundChoice): String = when (choice) {
 private fun offsetText(offset: Int): String = when {
     offset > 0 -> "+${ir.timeir.domain.format.PersianDigits.toPersian(offset)}"
     offset < 0 -> "−${ir.timeir.domain.format.PersianDigits.toPersian(-offset)}"
-    else -> "۰"
+    else -> ir.timeir.domain.format.PersianDigits.toPersian(0)
 }
 
+@Composable
 private fun volumeText(volume: Int): String =
-    ir.timeir.domain.format.PersianDigits.toPersian(volume) + "٪"
+    stringResource(
+        R.string.settings_volume_value,
+        ir.timeir.domain.format.PersianDigits.toPersian(volume),
+    )

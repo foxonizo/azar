@@ -64,7 +64,11 @@ fun PrayerScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = state.cityName,
+                text = if (state.cityName.isBlank()) {
+                    stringResource(R.string.prayer_no_city)
+                } else {
+                    stringResource(R.string.prayer_city) + ": " + state.cityName
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

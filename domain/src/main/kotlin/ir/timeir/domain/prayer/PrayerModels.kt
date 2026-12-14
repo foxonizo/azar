@@ -59,7 +59,15 @@ enum class PrayerType(val persianName: String) {
     SUNSET("غروب آفتاب"),
     MAGHRIB("اذان مغرب"),
     ISHA("اذان عشا"),
-    MIDNIGHT("نیمه‌شب شرعی"),
+    MIDNIGHT("نیمه‌شب شرعی");
+
+    /** Whether an azan is called at this time (sunrise, sunset and midnight are not). */
+    val isAzan: Boolean get() = this in AZAN_TYPES
+
+    companion object {
+        /** The times at which an azan is called; azan alarms only apply to these. */
+        val AZAN_TYPES: Set<PrayerType> = setOf(FAJR, DHUHR, ASR, MAGHRIB, ISHA)
+    }
 }
 
 /** A single prayer time as an absolute local instant. */

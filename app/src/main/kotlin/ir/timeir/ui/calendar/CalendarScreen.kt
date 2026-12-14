@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,8 +54,6 @@ private val PAGE_COUNT = (MAX_YEAR - MIN_YEAR + 1) * 12
 
 private fun pageOf(year: Int, month: Int) = (year - MIN_YEAR) * 12 + (month - 1)
 private fun monthOf(page: Int) = (MIN_YEAR + page / 12) to (page % 12 + 1)
-
-private val WEEKDAY_SHORT = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
 @Composable
 fun CalendarScreen(viewModel: CalendarViewModel = appViewModel()) {
@@ -110,7 +110,6 @@ private fun MonthHeader(
 
     val gregorianRange = gregorianRangeText(gregorian.first, gregorian.second)
     val hijriRange = hijriRangeText(hijriFirst, hijriLast)
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -139,7 +138,7 @@ private fun MonthHeader(
             IconButton(onClick = onBackToToday) {
                 Icon(
                     imageVector = Icons.Filled.Today,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.back_to_today),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -147,32 +146,37 @@ private fun MonthHeader(
     }
 }
 
+@Composable
 private fun gregorianRangeText(first: java.time.LocalDate, last: java.time.LocalDate): String {
     val months = CalendarNames.gregorianMonths
+    val to = stringResource(R.string.range_to)
     return if (first.monthValue == last.monthValue) {
         "${PersianDigits.toPersian(first.dayOfMonth)}–${PersianDigits.toPersian(last.dayOfMonth)} " +
             "${months[first.monthValue - 1]} ${PersianDigits.toPersian(first.year)}"
     } else {
-        "${PersianDigits.toPersian(first.dayOfMonth)} ${months[first.monthValue - 1]} تا " +
+        "${PersianDigits.toPersian(first.dayOfMonth)} ${months[first.monthValue - 1]} $to " +
             "${PersianDigits.toPersian(last.dayOfMonth)} ${months[last.monthValue - 1]} ${PersianDigits.toPersian(last.year)}"
     }
 }
 
+@Composable
 private fun hijriRangeText(first: ir.timeir.domain.calendar.HijriDate, last: ir.timeir.domain.calendar.HijriDate): String {
     val months = CalendarNames.hijriMonths
+    val to = stringResource(R.string.range_to)
     return if (first.year == last.year) {
-        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} تا " +
+        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} $to " +
             "${PersianDigits.toPersian(last.day)} ${months[last.month - 1]} ${PersianDigits.toPersian(first.year)}"
     } else {
-        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} ${PersianDigits.toPersian(first.year)} تا " +
+        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} ${PersianDigits.toPersian(first.year)} $to " +
             "${PersianDigits.toPersian(last.day)} ${months[last.month - 1]} ${PersianDigits.toPersian(last.year)}"
     }
 }
 
 @Composable
 private fun WeekdayHeader() {
+    val weekdays = stringArrayResource(R.array.weekday_short)
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        WEEKDAY_SHORT.forEachIndexed { index, label ->
+        weekdays.forEachIndexed { index, label ->
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
@@ -199,15 +203,12 @@ private fun MonthGrid(
     val daysInMonth = first.monthLength
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        var day = 1
         val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
-        repeat(totalCells / 7) {
+        repeat(totalCells / 7) { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 for (col in 0 until 7) {
-                    val cellIndex = it * 7 + col
-                    val dayNumber = if (cellIndex in leadingBlanks until leadingBlanks + daysInMonth) {
-                        day.also { day++ }
-                    } else null
+                    val cellIndex = week * 7 + col
+                    val dayNumber = (cellIndex - leadingBlanks + 1).takeIf { it in 1..daysInMonth }
                     DayCell(
                         day = dayNumber,
                         isFriday = col == 6,
@@ -247,6 +248,14 @@ private fun RowScope.DayCell(
     }
     val dotColor = if (isHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
 
+    val description = if (day == null) null else buildString {
+        append(PersianDigits.toPersian(day))
+        if (occurrences.isNotEmpty()) {
+            append("، ")
+            append(occurrences.joinToString("، ") { it.rule.title })
+        }
+    }
+
     Box(
         modifier = Modifier
             .weight(1f)
@@ -255,17 +264,13 @@ private fun RowScope.DayCell(
             .clip(CircleShape)
             .background(background)
             .then(if (day != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .semantics {
-                contentDescription = if (day != null) {
-                    buildString {
-                        append(PersianDigits.toPersian(day))
-                        if (occurrences.isNotEmpty()) {
-                            append("، ")
-                            append(occurrences.joinToString("، ") { it.rule.title })
-                        }
-                    }
-                } else ""
-            },
+            .then(
+                if (description != null) {
+                    Modifier.semantics { contentDescription = description }
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (day != null) {

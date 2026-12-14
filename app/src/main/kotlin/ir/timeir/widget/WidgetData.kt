@@ -38,7 +38,7 @@ object WidgetData {
         val parameters = container.prayerTimesProvider.parameters(settings)
         val (today, tomorrow) = container.prayerTimesProvider.todayAndTomorrow(city, parameters)
         val now = ZonedDateTime.now(city.timezone)
-        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.entries.toSet()) ?: return null
+        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.AZAN_TYPES) ?: return null
         return next.type to next.time
     }
 

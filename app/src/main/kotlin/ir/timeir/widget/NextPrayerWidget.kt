@@ -21,8 +21,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.timeir.R
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits

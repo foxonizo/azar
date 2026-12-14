@@ -15,12 +15,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(container: AppContainer) : ViewModel() {
+class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val settingsRepository = container.settingsRepository
-    private val alarmScheduler = container.alarmScheduler
     private val dateNotification = container.dateNotification
-    private val widgetUpdater = container.widgetUpdater
 
     val settings: StateFlow<AppSettings> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
@@ -69,11 +67,7 @@ class SettingsViewModel(container: AppContainer) : ViewModel() {
         refresh()
     }
 
-    private suspend fun refresh() {
-        alarmScheduler.rescheduleAll()
-        dateNotification.update()
-        widgetUpdater.updateAll()
-    }
+    private suspend fun refresh() = container.refreshDerivedState()
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }
