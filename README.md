@@ -51,7 +51,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | مورد | وضعیت |
 | --- | --- |
 | `:app:assembleDebug` | ✅ اجرا شده؛ APK ساخته می‌شود (`app/build/outputs/apk/debug/app-debug.apk`) |
-| `testDebugUnitTest` + `:domain:test` | ✅ ۹۹ تست، بدون شکست (JUnit4 + Robolectric) |
+| `testDebugUnitTest` + `:domain:test` | ✅ ۸۳ تست یکتا (۵۵ دامنه + ۲۸ اپ)، ۱۱۱ اجرا، بدون شکست (JUnit4 + Robolectric) |
 | `lintDebug` | ✅ «No issues found» (۰ خطا، ۰ هشدار) |
 | اجرا روی دستگاه/شبیه‌ساز | ❌ **تأیید نشده** — هیچ دستگاه یا emulator در دسترس نبود |
 
