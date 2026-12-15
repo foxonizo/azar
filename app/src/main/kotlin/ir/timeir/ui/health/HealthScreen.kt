@@ -439,6 +439,22 @@ private fun HealthCalendarCard(
     val weeks = (leading + daysInMonth + 6) / 7
     val weekdays = stringArrayResource(R.array.weekday_short)
 
+    // Resolve the dates, cycle phases and logged-day flags of the whole month
+    // once per data/month change instead of re-walking all prediction windows
+    // for every cell on every recomposition.
+    val monthInfo = remember(year, month, insights, data) {
+        val dates = HashMap<Int, LocalDate>(daysInMonth)
+        val phases = HashMap<LocalDate, CyclePhase?>(daysInMonth)
+        val logged = HashSet<LocalDate>()
+        for (dayOfMonth in 1..daysInMonth) {
+            val date = JalaliDate(year, month, dayOfMonth).toGregorian()
+            dates[dayOfMonth] = date
+            phases[date] = insights.primaryPhaseOn(date)
+            if (data.logOn(date) != null) logged += date
+        }
+        HealthMonthInfo(dates = dates, primaryPhases = phases, loggedDays = logged)
+    }
+
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = scheme.surface,
@@ -485,14 +501,12 @@ private fun HealthCalendarCard(
                     for (col in 0 until 7) {
                         val dayNumber = week * 7 + col - leading + 1
                         if (dayNumber in 1..daysInMonth) {
-                            val date = remember(year, month, dayNumber) {
-                                JalaliDate(year, month, dayNumber).toGregorian()
-                            }
+                            val date = monthInfo.dates.getValue(dayNumber)
                             HealthDayCell(
                                 date = date,
                                 day = dayNumber,
-                                primary = insights.primaryPhaseOn(date),
-                                hasLog = data.logOn(date) != null,
+                                primary = monthInfo.primaryPhases[date],
+                                hasLog = date in monthInfo.loggedDays,
                                 isToday = date == today,
                                 isFriday = col == 6,
                                 onClick = { onSelectDay(date) },
@@ -506,6 +520,13 @@ private fun HealthCalendarCard(
         }
     }
 }
+
+/** Per-month lookup tables for the health calendar grid (computed once per month/data change). */
+private data class HealthMonthInfo(
+    val dates: Map<Int, LocalDate>,
+    val primaryPhases: Map<LocalDate, CyclePhase?>,
+    val loggedDays: Set<LocalDate>,
+)
 
 @Composable
 private fun RowScope.HealthDayCell(

@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.timeir.R
-import ir.timeir.di.appContainer
 import ir.timeir.di.appViewModel
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
@@ -58,6 +57,7 @@ import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.TaskItem
+import ir.timeir.ui.components.rememberDayEvents
 import ir.timeir.ui.theme.Vazirmatn
 import java.time.LocalDate
 
@@ -75,8 +75,7 @@ fun DayBoardScreen(
 ) {
     val data by viewModel.data.collectAsState()
     val jalali = remember(date) { JalaliDate.fromGregorian(date) }
-    val container = appContainer()
-    val events = remember(date) { container.eventsRepository.eventsForDate(jalali) }
+    val events = rememberDayEvents(jalali)
     val workTasks = PlannerQueries.workTasksOn(data, date)
     val personalTasks = PlannerQueries.personalTasksOn(data, date)
     val journalPages = PlannerQueries.journalPagesOn(data, date)
@@ -126,8 +125,9 @@ fun DayBoardScreen(
                 )
             }
             item(key = "work-summary") {
-                // Recomposes each second only while a work timer is running.
-                val now = rememberRunningNow(workTasks.any { it.isWorkRunning })
+                // Recomposes only at minute boundaries while a work timer is running.
+                val startedAt = workTasks.mapNotNull { it.workStartedAt }.minOrNull()
+                val now = rememberRunningNow(startedAt != null, startedAt)
                 WorkSummary(
                     workedMinutes = PlannerQueries.workedMinutesOn(data, date, now),
                     estimateMinutes = estimateMinutes,

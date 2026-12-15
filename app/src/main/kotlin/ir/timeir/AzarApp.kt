@@ -28,6 +28,11 @@ class AzarApp : Application() {
             // widgets all reflect the current settings and date.
             container.refreshDerivedState()
         }
+        // Parse the bundled events catalog off the main thread so the first
+        // frame never pays for the JSON read; the resolved year is cached.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { container.eventsRepository.preload() }
+        }
     }
 
     /**

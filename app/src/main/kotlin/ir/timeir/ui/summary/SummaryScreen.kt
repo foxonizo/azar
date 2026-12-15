@@ -42,11 +42,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.timeir.R
-import ir.timeir.di.appContainer
 import ir.timeir.di.appViewModel
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.PlannerQueries
+import ir.timeir.ui.components.rememberDayEvents
 import ir.timeir.ui.planner.DayHero
 import ir.timeir.ui.planner.EventRow
 import ir.timeir.ui.planner.PlannerViewModel
@@ -70,13 +70,13 @@ fun SummaryScreen(
 ) {
     val data by viewModel.data.collectAsState()
     val jalali = remember(date) { JalaliDate.fromGregorian(date) }
-    val container = appContainer()
-    val events = remember(date) { container.eventsRepository.eventsForDate(jalali) }
+    val events = rememberDayEvents(jalali)
 
     val tasks = PlannerQueries.tasksOn(data, date)
     val openTasks = tasks.count { !it.done }
     val workTasks = PlannerQueries.workTasksOn(data, date)
-    val now = rememberRunningNow(workTasks.any { it.isWorkRunning })
+    val startedAt = workTasks.mapNotNull { it.workStartedAt }.minOrNull()
+    val now = rememberRunningNow(startedAt != null, startedAt)
     val worked = PlannerQueries.workedMinutesOn(data, date, now)
     val estimate = PlannerQueries.estimateMinutesOn(data, date)
     val pages = PlannerQueries.journalPagesOn(data, date)

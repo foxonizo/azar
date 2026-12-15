@@ -60,18 +60,31 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /**
- * Wall-clock milliseconds that ticks every second while [running] is true, so a
- * running work timer updates the minutes it shows without any background work
- * when no timer is running. Place it in a small composable scope: only that
- * scope recomposes on each tick.
+ * Wall-clock milliseconds for a running work timer. When [startedAt] (the
+ * session start in epoch millis) is known, the state changes only at the whole
+ * minute boundaries of the session, because that is when the displayed worked
+ * minutes actually change. Without it, it ticks once a minute. This replaces
+ * per-second recomposition with roughly one recomposition per minute and does
+ * no background work at all when no timer is running. Place it in a small
+ * composable scope so only that scope recomposes on a tick.
  */
 @Composable
-fun rememberRunningNow(running: Boolean): Long {
+fun rememberRunningNow(running: Boolean, startedAt: Long? = null): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(running) {
+    LaunchedEffect(running, startedAt) {
         now = System.currentTimeMillis()
-        while (running) {
-            delay(1_000L)
+        if (!running) return@LaunchedEffect
+        while (true) {
+            val current = System.currentTimeMillis()
+            val start = startedAt
+            val nextTick = if (start != null) {
+                val elapsed = (current - start).coerceAtLeast(0L)
+                start + (elapsed / 60_000L + 1L) * 60_000L
+            } else {
+                current + 60_000L
+            }
+            // Wake slightly after the boundary so the new minute has begun.
+            delay((nextTick - current).coerceAtLeast(100L) + 25L)
             now = System.currentTimeMillis()
         }
     }
@@ -104,7 +117,7 @@ fun TaskCard(
     val soft = TaskPalette.soft(task.color)
     val onSoft = TaskPalette.onSoft(task.color)
     val pillContainer = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
-    val now = rememberRunningNow(task.isWorkRunning)
+    val now = rememberRunningNow(task.isWorkRunning, task.workStartedAt)
     val workedMinutes = task.workedMinutes(now)
 
     Surface(

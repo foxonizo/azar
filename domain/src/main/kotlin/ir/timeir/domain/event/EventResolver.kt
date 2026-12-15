@@ -5,6 +5,7 @@ import ir.timeir.domain.calendar.HijriDate
 import ir.timeir.domain.calendar.JalaliCalendar
 import ir.timeir.domain.calendar.JalaliDate
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Resolves [EventRule]s onto the Jalali calendar for any year.
@@ -21,21 +22,29 @@ class EventResolver(
     private val rules: List<EventRule>,
     private val sourceYear: Int,
 ) {
-    /** All events that occur on [date], ordered by (holiday first, then id). */
-    fun occurrencesForDate(date: JalaliDate): List<EventOccurrence> {
-        val result = ArrayList<EventOccurrence>()
-        for (rule in rules) {
-            if (!rule.isRecurring && date.year != sourceYear) continue
-            val resolved = resolve(rule, date.year) ?: continue
-            if (resolved.month == date.month && resolved.day == date.day) {
-                result += EventOccurrence(rule, date, verified = isVerified(rule, date.year))
-            }
-        }
-        return result.sortedWith(compareByDescending<EventOccurrence> { it.rule.isHoliday }.thenBy { it.rule.id })
-    }
+    /**
+     * Resolved events per Jalali year. Resolving a year is the expensive part
+     * (iterating all rules and converting lunar/Gregorian dates), so it is done
+     * once per year and shared by every date/month lookup. Thread-safe because
+     * the calendar, widgets and notification update on different dispatchers.
+     */
+    private val yearCache = ConcurrentHashMap<Int, Map<JalaliDate, List<EventOccurrence>>>()
 
-    /** Maps every Jalali date in [year] that has at least one event to its occurrences. */
-    fun occurrencesForYear(year: Int): Map<JalaliDate, List<EventOccurrence>> {
+    /** All events that occur on [date], ordered by (holiday first, then id). */
+    fun occurrencesForDate(date: JalaliDate): List<EventOccurrence> =
+        occurrencesForYear(date.year)[date].orEmpty()
+
+    /**
+     * Maps every Jalali date in [year] that has at least one event to its
+     * occurrences. The result is cached for later calls.
+     */
+    fun occurrencesForYear(year: Int): Map<JalaliDate, List<EventOccurrence>> =
+        yearCache.computeIfAbsent(year) { computeYear(it) }
+
+    /** The cached events of [year], or null when [year] was not resolved yet. */
+    fun cachedYear(year: Int): Map<JalaliDate, List<EventOccurrence>>? = yearCache[year]
+
+    private fun computeYear(year: Int): Map<JalaliDate, List<EventOccurrence>> {
         val map = HashMap<JalaliDate, MutableList<EventOccurrence>>()
         for (rule in rules) {
             if (!rule.isRecurring && year != sourceYear) continue

@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.timeir.AzarApp
-import ir.timeir.ui.calendar.CalendarViewModel
 import ir.timeir.ui.converter.ConverterViewModel
 import ir.timeir.ui.health.HealthViewModel
 import ir.timeir.ui.planner.PlannerViewModel
@@ -19,7 +18,6 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
-        modelClass.isAssignableFrom(CalendarViewModel::class.java) -> CalendarViewModel(container) as T
         modelClass.isAssignableFrom(PlannerViewModel::class.java) -> PlannerViewModel(container) as T
         modelClass.isAssignableFrom(ConverterViewModel::class.java) -> ConverterViewModel() as T
         modelClass.isAssignableFrom(PrayerViewModel::class.java) -> PrayerViewModel(container) as T

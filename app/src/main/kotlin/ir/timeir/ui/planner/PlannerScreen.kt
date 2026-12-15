@@ -319,8 +319,9 @@ private fun doneDetail(tasks: List<TaskItem>): String? {
 
 @Composable
 private fun WorkDaySummary(data: PlannerData, date: LocalDate, tasks: List<TaskItem>) {
-    // Recomposes each second only while a timer of this day is running.
-    val now = rememberRunningNow(tasks.any { it.isWorkRunning })
+    // Recomposes only at minute boundaries while a timer of this day is running.
+    val startedAt = tasks.mapNotNull { it.workStartedAt }.minOrNull()
+    val now = rememberRunningNow(startedAt != null, startedAt)
     val worked = PlannerQueries.workedMinutesOn(data, date, now)
     val estimate = tasks.sumOf { it.estimateMinutes }
     Surface(

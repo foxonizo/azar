@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import ir.timeir.R
-import ir.timeir.di.appContainer
 import ir.timeir.di.appViewModel
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
@@ -65,6 +64,8 @@ import ir.timeir.domain.health.CycleInsights
 import ir.timeir.domain.health.CyclePhase
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.PlannerQueries
+import ir.timeir.ui.components.rememberDayEvents
+import ir.timeir.ui.components.rememberMonthEvents
 import ir.timeir.ui.health.HealthPalette
 import ir.timeir.ui.health.HealthViewModel
 import ir.timeir.ui.planner.PlannerViewModel
@@ -104,7 +105,6 @@ private data class DayMarker(
 @Composable
 fun CalendarScreen(
     onOpenDay: (LocalDate) -> Unit,
-    viewModel: CalendarViewModel = appViewModel(),
     plannerViewModel: PlannerViewModel = appViewModel(),
     healthViewModel: HealthViewModel = appViewModel(),
 ) {
@@ -154,8 +154,13 @@ fun CalendarScreen(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 ) { page ->
                     val (year, month) = monthOf(page)
-                    val events = viewModel.eventsForMonth(year, month)
-                    val markers = markersForMonth(planner, events, year, month, healthInsights)
+                    // Events load off the main thread (cached per year afterwards)
+                    // and the markers are remembered so swiping pages does not
+                    // recompute them on every scroll frame.
+                    val events = rememberMonthEvents(year, month)
+                    val markers = remember(planner, events, year, month, healthInsights) {
+                        markersForMonth(planner, events, year, month, healthInsights)
+                    }
                     MonthGrid(
                         year = year,
                         month = month,
@@ -427,13 +432,12 @@ private fun TodayPeekCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val container = appContainer()
     val jalali = remember(date) { JalaliDate.fromGregorian(date) }
     val tasks = PlannerQueries.tasksOn(planner, date)
     val openTasks = tasks.count { !it.done }
     val journalPages = PlannerQueries.journalPagesOn(planner, date)
     val anniversaries = PlannerQueries.anniversariesOn(planner, date)
-    val events = remember(jalali) { container.eventsRepository.eventsForDate(jalali) }
+    val events = rememberDayEvents(jalali)
     val eventTitle = events.firstOrNull { it.rule.isHoliday }?.rule?.title ?: events.firstOrNull()?.rule?.title
 
     val tasksText = stringResource(R.string.calendar_peek_tasks, PersianDigits.toPersian(openTasks))

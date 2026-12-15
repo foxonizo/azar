@@ -3,6 +3,7 @@ package ir.timeir.data
 import androidx.test.core.app.ApplicationProvider
 import ir.timeir.domain.calendar.JalaliDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,5 +45,23 @@ class EventsRepositoryTest {
         val events = repository.eventsForDate(JalaliDate(1406, 1, 1))
         assertTrue(events.isNotEmpty())
         assertTrue("solar events stay verified", events.any { it.verified })
+    }
+
+    @Test
+    fun `cached accessors are lazy and resolved months are served from cache`() {
+        // Nothing is parsed until the first real lookup (or preload()).
+        assertNull(repository.cachedMonth(1405, 1))
+        assertNull(repository.cachedDate(JalaliDate(1405, 1, 1)))
+
+        val month = repository.eventsForMonth(1405, 1)
+        assertEquals(month, repository.cachedMonth(1405, 1))
+        // Other months of the same resolved year are cache reads too (never null).
+        assertTrue(repository.cachedMonth(1405, 2) != null)
+
+        val holiday = repository.eventsForDate(JalaliDate(1405, 1, 1))
+        assertEquals(holiday, repository.cachedDate(JalaliDate(1405, 1, 1)))
+        // Re-resolving the same year returns equal data (served from the year cache).
+        assertEquals(month, repository.eventsForMonth(1405, 1))
+        assertEquals(holiday, repository.eventsForDate(JalaliDate(1405, 1, 1)))
     }
 }
