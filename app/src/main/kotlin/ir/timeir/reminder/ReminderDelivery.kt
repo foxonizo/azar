@@ -48,8 +48,13 @@ class ReminderDelivery(
                 val anniversary = data.anniversaries.firstOrNull { it.id == itemId } ?: return false
                 if (!anniversary.reminder) return false
                 if (!AnniversaryDates.occursOn(anniversary, date)) return false
-                val years = AnniversaryDates.yearsSince(anniversary, date)
-                ReminderNotifier.notifyAnniversary(appContext, anniversary, date, years)
+                val monthly = anniversary.recurrence == ir.timeir.domain.planner.AnniversaryRecurrence.MONTHLY
+                val count = if (monthly) {
+                    AnniversaryDates.monthsSince(anniversary, date)
+                } else {
+                    AnniversaryDates.yearsSince(anniversary, date)
+                }
+                ReminderNotifier.notifyAnniversary(appContext, anniversary, date, count)
                 true
             }
 

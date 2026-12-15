@@ -473,7 +473,20 @@ private fun DayHeaderRow(date: LocalDate, today: LocalDate, detail: String?, onC
 private fun AnniversaryRow(anniversary: Anniversary, next: LocalDate, today: LocalDate, onClick: () -> Unit) {
     val nextJalali = remember(next) { JalaliDate.fromGregorian(next) }
     val days = PlannerQueries.daysUntil(today, next)
-    val years = ir.timeir.domain.planner.AnniversaryDates.yearsSince(anniversary, next)
+    val monthly = anniversary.recurrence == ir.timeir.domain.planner.AnniversaryRecurrence.MONTHLY
+    val count = if (monthly) {
+        ir.timeir.domain.planner.AnniversaryDates.monthsSince(anniversary, next)
+    } else {
+        ir.timeir.domain.planner.AnniversaryDates.yearsSince(anniversary, next)
+    }
+    val kind = stringResource(
+        if (monthly) R.string.anniversary_kind_monthly else R.string.anniversary_kind_yearly,
+    )
+    val countLabel = when {
+        count <= 0 -> ""
+        monthly -> " · " + stringResource(R.string.day_anniversary_months, PersianDigits.toPersian(count))
+        else -> " · " + stringResource(R.string.planner_years_count, PersianDigits.toPersian(count))
+    }
     val countdown = when (days) {
         0L -> stringResource(R.string.planner_is_today)
         1L -> stringResource(R.string.tomorrow)
@@ -504,9 +517,9 @@ private fun AnniversaryRow(anniversary: Anniversary, next: LocalDate, today: Loc
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${PersianDigits.toPersian(nextJalali.day)} ${ir.timeir.domain.format.CalendarNames.jalaliMonths[nextJalali.month - 1]} · " +
-                        nextJalali.weekday.persianName +
-                        if (years > 0) " · " + stringResource(R.string.planner_years_count, PersianDigits.toPersian(years)) else "",
+                    text = "$kind · " +
+                        "${PersianDigits.toPersian(nextJalali.day)} ${ir.timeir.domain.format.CalendarNames.jalaliMonths[nextJalali.month - 1]} · " +
+                        nextJalali.weekday.persianName + countLabel,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

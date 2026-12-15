@@ -66,6 +66,8 @@ import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.health.CycleCalculator
 import ir.timeir.domain.health.CycleInsights
 import ir.timeir.domain.health.CyclePhase
+import ir.timeir.domain.planner.AnniversaryDates
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.ui.components.JalaliDatePickerDialog
@@ -251,8 +253,8 @@ private fun markersForMonth(
         if (j.year == year && j.month == month) update(j.day) { it.copy(hasJournal = true) }
     }
     for (anniversary in planner.anniversaries) {
-        if (anniversary.month != month) continue
-        val day = JalaliDate.fromGregorian(ir.timeir.domain.planner.AnniversaryDates.occurrenceInYear(anniversary, year)).day
+        val occurrence = AnniversaryDates.occurrenceInMonth(anniversary, year, month) ?: continue
+        val day = JalaliDate.fromGregorian(occurrence).day
         update(day) { it.copy(hasAnniversary = true) }
     }
     if (healthInsights != null && healthInsights.hasData) {
@@ -620,6 +622,71 @@ private fun SelectedDayCard(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (occurrence.rule.isHoliday) FontWeight.Medium else FontWeight.Normal,
                             color = if (occurrence.rule.isHoliday) scheme.error else scheme.onSurface,
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
+                color = scheme.outlineVariant.copy(alpha = 0.6f),
+            )
+            Text(
+                text = stringResource(R.string.calendar_anniversaries_title),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurfaceVariant,
+            )
+            if (anniversaries.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.calendar_no_anniversaries),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            } else {
+                anniversaries.forEach { anniversary ->
+                    val monthly = anniversary.recurrence == AnniversaryRecurrence.MONTHLY
+                    val count = if (monthly) {
+                        AnniversaryDates.monthsSince(anniversary, date)
+                    } else {
+                        AnniversaryDates.yearsSince(anniversary, date)
+                    }
+                    val kind = stringResource(
+                        if (monthly) R.string.anniversary_kind_monthly else R.string.anniversary_kind_yearly,
+                    )
+                    val elapsed = when {
+                        count <= 0 -> stringResource(
+                            if (monthly) R.string.day_anniversary_first_month else R.string.day_anniversary_first,
+                        )
+                        monthly -> stringResource(R.string.day_anniversary_months, PersianDigits.toPersian(count))
+                        else -> stringResource(R.string.day_anniversary_years, PersianDigits.toPersian(count))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(scheme.tertiary),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = anniversary.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "$kind · $elapsed",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.tertiary,
+                            maxLines = 1,
                         )
                     }
                 }

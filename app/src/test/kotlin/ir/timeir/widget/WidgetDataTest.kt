@@ -2,6 +2,7 @@ package ir.timeir.widget
 
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.TaskItem
@@ -66,12 +67,21 @@ class WidgetDataTest {
             journal = listOf(JournalPage(id = "p1", date = azar20)),
             anniversaries = listOf(
                 Anniversary(id = "a1", title = "esfand", month = 12, day = 30, startYear = 1400),
+                Anniversary(
+                    id = "m1",
+                    title = "monthly",
+                    month = 2,
+                    day = 31,
+                    startYear = 1405,
+                    recurrence = AnniversaryRecurrence.MONTHLY,
+                ),
             ),
         )
         val azar = WidgetData.markers(data, 1405, 9)
         assertEquals(setOf(5), azar.taskDays)
         assertEquals(setOf(20), azar.journalDays)
-        assertTrue(azar.anniversaryDays.isEmpty())
+        // Monthly anniversary on day 31 is clamped to 30 in the 30-day month Azar.
+        assertEquals(setOf(30), azar.anniversaryDays)
 
         val esfand1405 = WidgetData.markers(data, 1405, 12)
         val esfandLast = JalaliDate(1405, 12, JalaliDate(1405, 12, 1).monthLength).day
@@ -80,5 +90,6 @@ class WidgetDataTest {
         val dey = WidgetData.markers(data, 1405, 10)
         assertEquals(setOf(2), dey.taskDays)
         assertTrue(dey.journalDays.isEmpty())
+        assertEquals(setOf(30), dey.anniversaryDays)
     }
 }

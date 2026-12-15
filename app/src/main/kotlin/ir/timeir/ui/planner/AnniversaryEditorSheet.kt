@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -42,13 +43,15 @@ import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.AnniversaryDates
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.ui.components.JalaliDatePickerDialog
 import java.time.LocalDate
 
 /**
- * Bottom sheet for creating or editing a yearly anniversary. The picked day
- * defines the Jalali month/day the anniversary repeats on and the start year
- * used for the "N years" count.
+ * Bottom sheet for creating or editing an anniversary: a yearly `سالگرد`
+ * (same Jalali month/day every year) or a monthly `ماهگرد` (same Jalali day of
+ * every month). The picked day defines the first occurrence; its month and day
+ * are stored with the start year for the "N years / N months" count.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,9 +63,10 @@ fun AnniversaryEditorSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
+    var recurrence by remember { mutableStateOf(initial?.recurrence ?: AnniversaryRecurrence.YEARLY) }
     var picked by remember {
         mutableStateOf(
-            if (initial != null) AnniversaryDates.occurrenceInYear(initial, initial.startYear) else date,
+            if (initial != null) AnniversaryDates.firstOccurrence(initial) else date,
         )
     }
     var reminder by remember { mutableStateOf(initial?.reminder ?: true) }
@@ -85,6 +89,7 @@ fun AnniversaryEditorSheet(
                 day = pickedJalali.day,
                 startYear = pickedJalali.year,
                 reminder = reminder,
+                recurrence = recurrence,
                 createdAt = initial?.createdAt ?: 0L,
             ),
         )
@@ -127,6 +132,24 @@ fun AnniversaryEditorSheet(
             )
 
             Text(
+                text = stringResource(R.string.anniversary_kind_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = recurrence == AnniversaryRecurrence.YEARLY,
+                    onClick = { recurrence = AnniversaryRecurrence.YEARLY },
+                    label = { Text(stringResource(R.string.anniversary_kind_yearly)) },
+                )
+                FilterChip(
+                    selected = recurrence == AnniversaryRecurrence.MONTHLY,
+                    onClick = { recurrence = AnniversaryRecurrence.MONTHLY },
+                    label = { Text(stringResource(R.string.anniversary_kind_monthly)) },
+                )
+            }
+
+            Text(
                 text = stringResource(R.string.anniversary_date_label),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -137,9 +160,15 @@ fun AnniversaryEditorSheet(
                 onClick = { showDatePicker = true },
                 tint = MaterialTheme.colorScheme.tertiary,
             )
+            val recurringText = if (recurrence == AnniversaryRecurrence.MONTHLY) {
+                stringResource(R.string.day_anniversary_recurring_monthly) + ": " +
+                    PersianDigits.toPersian(pickedJalali.day)
+            } else {
+                stringResource(R.string.day_anniversary_recurring) + ": " +
+                    "${PersianDigits.toPersian(pickedJalali.day)} ${CalendarNames.jalaliMonths[pickedJalali.month - 1]}"
+            }
             Text(
-                text = stringResource(R.string.day_anniversary_recurring) + ": " +
-                    "${PersianDigits.toPersian(pickedJalali.day)} ${CalendarNames.jalaliMonths[pickedJalali.month - 1]}",
+                text = recurringText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

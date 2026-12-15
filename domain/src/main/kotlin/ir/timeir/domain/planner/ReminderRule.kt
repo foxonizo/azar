@@ -136,16 +136,17 @@ object ReminderRule {
 
     /**
      * The anniversary dates in the Jalali month [year]/[month] that should be
-     * marked, given [anniversaries]. Useful for month grids.
+     * marked, given [anniversaries] (both yearly and monthly, with day clamping).
+     * Useful for month grids.
      */
     fun anniversaryDaysInMonth(
         anniversaries: List<Anniversary>,
         year: Int,
         month: Int,
-    ): Set<Int> = anniversaries
-        .filter { it.month == month }
-        .map { AnniversaryDates.occurrenceInYear(it, year).let { d -> ir.timeir.domain.calendar.JalaliDate.fromGregorian(d).day } }
-        .toSet()
+    ): Set<Int> = anniversaries.mapNotNull { anniversary ->
+        AnniversaryDates.occurrenceInMonth(anniversary, year, month)
+            ?.let { d -> ir.timeir.domain.calendar.JalaliDate.fromGregorian(d).day }
+    }.toSet()
 }
 
 /** Whole minutes between two epoch-millisecond instants, rounded down. */

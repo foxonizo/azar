@@ -74,11 +74,9 @@ object WidgetData {
             return if (j.year == year && j.month == month) j.day else null
         }
         val anniversaryDays = data.anniversaries
-            .filter { it.month == month }
-            .map { a ->
-                JalaliDate.fromGregorian(
-                    ir.timeir.domain.planner.AnniversaryDates.occurrenceInYear(a, year),
-                ).day
+            .mapNotNull { anniversary ->
+                ir.timeir.domain.planner.AnniversaryDates.occurrenceInMonth(anniversary, year, month)
+                    ?.let { date -> JalaliDate.fromGregorian(date).day }
             }
             .toSet()
         return MonthMarkers(

@@ -392,6 +392,9 @@ class PlannerRepository(
             day = dto.day,
             startYear = dto.startYear,
             reminder = dto.reminder,
+            recurrence = ir.timeir.domain.planner.AnniversaryRecurrence.entries
+                .firstOrNull { it.name == dto.recurrence }
+                ?: ir.timeir.domain.planner.AnniversaryRecurrence.YEARLY,
             createdAt = dto.createdAt,
         )
     }.getOrNull()
@@ -403,6 +406,7 @@ class PlannerRepository(
         day = a.day,
         startYear = a.startYear,
         reminder = a.reminder,
+        recurrence = a.recurrence.name,
         createdAt = a.createdAt,
     )
 }
@@ -474,6 +478,8 @@ private data class StoredAnniversary(
     val day: Int,
     val startYear: Int,
     val reminder: Boolean = true,
+    /** "YEARLY" (سالگرد) or "MONTHLY" (ماهگرد); old stored items default to yearly. */
+    val recurrence: String = "YEARLY",
     val createdAt: Long = 0L,
 )
 

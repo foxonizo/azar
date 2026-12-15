@@ -24,6 +24,8 @@ import ir.timeir.domain.health.FlowLevel
 import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.health.Mood
 import ir.timeir.domain.health.Symptom
+import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
 import ir.timeir.ui.calendar.calendarDayTestTag
@@ -101,31 +103,37 @@ class AppUiTest {
     }
 
     @Test
-    fun tapping_today_opens_the_day_board_with_work_personal_tasks_journal_and_events() {
+    fun tapping_today_opens_the_day_board_with_events_anniversaries_tasks_journal_and_events() {
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
 
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("برنامه‌های کاری و درسی").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("دفتر روز").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("برنامه‌های کاری و درسی").onFirst().assertIsDisplayed()
+        // New order: events come first, then anniversaries (سالگردها و ماهگردها),
+        // and only after them the tasks, journal and work sections.
+        rule.onAllNodesWithText("مناسبت‌های تقویم").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("سالگردها و ماهگردها").onFirst().assertIsDisplayed()
 
         // Scroll the board to the sections below the fold.
         val board = rule.onAllNodes(hasScrollAction()).onFirst()
+        board.performScrollToNode(hasText("برنامه‌های کاری و درسی"))
+        rule.onAllNodesWithText("برنامه‌های کاری و درسی").onFirst().assertIsDisplayed()
         board.performScrollToNode(hasText("کارهای شخصی"))
         rule.onAllNodesWithText("کارهای شخصی").onFirst().assertIsDisplayed()
         board.performScrollToNode(hasText("دفتر خاطرات"))
         rule.onAllNodesWithText("دفتر خاطرات").onFirst().assertIsDisplayed()
-        board.performScrollToNode(hasText("سالگردها"))
-        rule.onAllNodesWithText("سالگردها").onFirst().assertIsDisplayed()
-        board.performScrollToNode(hasText("مناسبت‌های تقویم"))
-        rule.onAllNodesWithText("مناسبت‌های تقویم").onFirst().assertIsDisplayed()
     }
 
     @Test
     fun a_task_can_be_added_from_the_day_board_and_appears_on_it() {
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Events and anniversaries come first now, so scroll to the personal tasks section.
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("کارهای شخصی"))
+        rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("افزودن کار").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("افزودن کار").onFirst().performClick()
@@ -446,6 +454,9 @@ class AppUiTest {
         } else {
             rule.onAllNodesWithText("مناسبتی برای این روز ثبت نشده").onFirst().assertIsDisplayed()
         }
+        // Below events, anniversaries of the active day are listed.
+        rule.onAllNodesWithText("سالگردها و ماهگردها").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("سالگرد یا ماهگردی برای این روز ثبت نشده").onFirst().assertIsDisplayed()
 
         // Second tap on the active day opens the details board.
         rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
@@ -453,6 +464,48 @@ class AppUiTest {
             rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("دفتر روز").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun monthly_anniversary_is_listed_in_the_calendar_card_and_day_board() {
+        val todayJ = today
+        val monthLength = JalaliDate(todayJ.year, todayJ.month, 1).monthLength
+        val otherDay = if (todayJ.day < monthLength) todayJ.day + 1 else todayJ.day - 1
+        val otherJalali = JalaliDate(todayJ.year, todayJ.month, otherDay)
+        val otherDate = otherJalali.toGregorian()
+        runBlocking {
+            app.container.plannerRepository.saveAnniversary(
+                Anniversary(
+                    title = "ماهگرد تست",
+                    month = 1,
+                    day = otherJalali.day,
+                    startYear = todayJ.year - 1,
+                    reminder = false,
+                    recurrence = AnniversaryRecurrence.MONTHLY,
+                ),
+            )
+        }
+
+        // First tap selects the day; the bottom card lists the monthly anniversary.
+        rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ماهگرد تست").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("ماهگرد تست").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("ماهگرد · ", substring = true).onFirst().assertIsDisplayed()
+
+        // Second tap opens the day board where the same monthly anniversary is in
+        // the anniversaries section.
+        rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("سالگردها و ماهگردها"))
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ماهگرد تست").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("ماهگرد تست").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("ماهگرد · ", substring = true).onFirst().assertIsDisplayed()
     }
 
     @Test

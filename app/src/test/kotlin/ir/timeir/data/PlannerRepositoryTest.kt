@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.JournalBlock
 import ir.timeir.domain.planner.JournalBlockKind
 import ir.timeir.domain.planner.JournalPage
@@ -208,6 +209,37 @@ class PlannerRepositoryTest {
         )
         assertTrue(a.exists())
         assertFalse(b.exists())
+    }
+
+    @Test
+    fun `monthly anniversary recurrence survives the JSON store and old items default to yearly`() = runBlocking {
+        val monthlyId = repository.saveAnniversary(
+            Anniversary(
+                title = "  ماهگرد  ",
+                month = 4,
+                day = 15,
+                startYear = 1405,
+                reminder = true,
+                recurrence = AnniversaryRecurrence.MONTHLY,
+            ),
+        )
+        val reader = PlannerRepository(context, photoStore, now = { clock }, dataStore = dataStore)
+        val monthly = reader.snapshot().anniversaries.single { it.id == monthlyId }
+        assertEquals("ماهگرد", monthly.title)
+        assertEquals(AnniversaryRecurrence.MONTHLY, monthly.recurrence)
+        assertEquals(4, monthly.month)
+        assertEquals(15, monthly.day)
+
+        // An old stored anniversary without a recurrence field decodes as yearly.
+        val key = stringPreferencesKey("planner_json")
+        dataStore.edit { prefs ->
+            prefs[key] = """
+                {"version":2,"tasks":[],"journal":[],"anniversaries":[{"id":"old","title":"قدیمی","month":9,"day":12,"startYear":1398,"reminder":true,"createdAt":10}]}
+            """.trimIndent()
+        }
+        val legacy = reader.snapshot().anniversaries.single()
+        assertEquals("old", legacy.id)
+        assertEquals(AnniversaryRecurrence.YEARLY, legacy.recurrence)
     }
 
     @Test

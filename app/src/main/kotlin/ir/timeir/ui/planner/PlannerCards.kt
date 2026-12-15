@@ -53,6 +53,7 @@ import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.AnniversaryDates
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.ui.components.PhotoImage
@@ -301,10 +302,27 @@ fun JournalPageCard(page: JournalPage, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** Card for an anniversary that falls on the shown day. */
+/** Card for an anniversary (سالگرد) or monthly anniversary (ماهگرد) that falls on the shown day. */
 @Composable
 fun AnniversaryCard(anniversary: Anniversary, date: LocalDate, onClick: () -> Unit) {
-    val years = AnniversaryDates.yearsSince(anniversary, date)
+    val monthly = anniversary.recurrence == AnniversaryRecurrence.MONTHLY
+    val count = if (monthly) {
+        AnniversaryDates.monthsSince(anniversary, date)
+    } else {
+        AnniversaryDates.yearsSince(anniversary, date)
+    }
+    val elapsed = when {
+        count > 0 && monthly -> stringResource(R.string.day_anniversary_months, PersianDigits.toPersian(count))
+        count > 0 -> stringResource(R.string.day_anniversary_years, PersianDigits.toPersian(count))
+        monthly -> stringResource(R.string.day_anniversary_first_month)
+        else -> stringResource(R.string.day_anniversary_first)
+    }
+    val kind = stringResource(
+        if (monthly) R.string.anniversary_kind_monthly else R.string.anniversary_kind_yearly,
+    )
+    val recurring = stringResource(
+        if (monthly) R.string.day_anniversary_recurring_monthly else R.string.day_anniversary_recurring,
+    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
@@ -330,11 +348,7 @@ fun AnniversaryCard(anniversary: Anniversary, date: LocalDate, onClick: () -> Un
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = (if (years > 0) {
-                        stringResource(R.string.day_anniversary_years, PersianDigits.toPersian(years))
-                    } else {
-                        stringResource(R.string.day_anniversary_first)
-                    }) + " · " + stringResource(R.string.day_anniversary_recurring),
+                    text = "$kind · $elapsed · $recurring",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

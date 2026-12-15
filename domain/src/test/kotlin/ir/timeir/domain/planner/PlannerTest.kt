@@ -71,6 +71,63 @@ class AnniversaryDatesTest {
         assertEquals(5, AnniversaryDates.yearsSince(a, on))
         assertEquals(0, AnniversaryDates.yearsSince(a, JalaliDate(1400, 5, 3).toGregorian()))
     }
+
+    @Test
+    fun `monthly anniversary happens on its day every month and clamps short months`() {
+        val monthly = Anniversary(
+            id = "m1",
+            title = "ماهگرد",
+            month = 5,
+            day = 31,
+            startYear = 1405,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        assertEquals(JalaliDate(1405, 6, 31).toGregorian(), AnniversaryDates.occurrenceInMonth(monthly, 1405, 6))
+        // Months 7..11 have 30 days; 31 is clamped to 30.
+        assertEquals(JalaliDate(1405, 7, 30).toGregorian(), AnniversaryDates.occurrenceInMonth(monthly, 1405, 7))
+        assertTrue(AnniversaryDates.occursOn(monthly, JalaliDate(1405, 7, 30).toGregorian()))
+        assertFalse(AnniversaryDates.occursOn(monthly, JalaliDate(1405, 7, 29).toGregorian()))
+        // Esfand has 29 days in the common year 1405.
+        assertEquals(JalaliDate(1405, 12, 29).toGregorian(), AnniversaryDates.occurrenceInMonth(monthly, 1405, 12))
+        // A yearly anniversary only falls in its stored month.
+        val yearly = anniversary(month = 9, day = 12)
+        assertNull(AnniversaryDates.occurrenceInMonth(yearly, 1405, 8))
+        assertEquals(JalaliDate(1400, 9, 12).toGregorian(), AnniversaryDates.firstOccurrence(yearly))
+        assertEquals(JalaliDate(1405, 5, 31).toGregorian(), AnniversaryDates.firstOccurrence(monthly))
+    }
+
+    @Test
+    fun `monthly next occurrence rolls over to the next month and year`() {
+        val monthly = Anniversary(
+            id = "m1",
+            title = "ماهگرد",
+            month = 5,
+            day = 15,
+            startYear = 1405,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        val onIt = JalaliDate(1405, 9, 15).toGregorian()
+        assertEquals(onIt, AnniversaryDates.nextOccurrence(monthly, onIt))
+        val dayAfter = JalaliDate(1405, 9, 16).toGregorian()
+        assertEquals(JalaliDate(1405, 10, 15).toGregorian(), AnniversaryDates.nextOccurrence(monthly, dayAfter))
+        val afterEsfand = JalaliDate(1405, 12, 20).toGregorian()
+        assertEquals(JalaliDate(1406, 1, 15).toGregorian(), AnniversaryDates.nextOccurrence(monthly, afterEsfand))
+    }
+
+    @Test
+    fun `months since counts jalali months for monthly anniversaries`() {
+        val monthly = Anniversary(
+            id = "m1",
+            title = "ماهگرد",
+            month = 5,
+            day = 15,
+            startYear = 1404,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        assertEquals(0, AnniversaryDates.monthsSince(monthly, JalaliDate(1404, 5, 15).toGregorian()))
+        assertEquals(4, AnniversaryDates.monthsSince(monthly, JalaliDate(1404, 9, 15).toGregorian()))
+        assertEquals(12, AnniversaryDates.monthsSince(monthly, JalaliDate(1405, 5, 15).toGregorian()))
+    }
 }
 
 class PlannerQueriesTest {
@@ -233,6 +290,32 @@ class PlannerQueriesTest {
     }
 
     @Test
+    fun `monthly anniversaries are returned in every month on their day`() {
+        val monthly = Anniversary(
+            id = "m1",
+            title = "ماهگرد",
+            month = 2,
+            day = 7,
+            startYear = 1405,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        val data = PlannerData(anniversaries = listOf(monthly))
+        for (month in 1..12) {
+            assertEquals(
+                "month $month",
+                listOf("m1"),
+                PlannerQueries.anniversariesOn(data, JalaliDate(1405, month, 7).toGregorian()).map { it.id },
+            )
+        }
+        assertTrue(PlannerQueries.anniversariesOn(data, JalaliDate(1405, 9, 8).toGregorian()).isEmpty())
+
+        // Next occurrence is the next month's day in the sorted list.
+        val today = JalaliDate(1405, 9, 8).toGregorian()
+        val next = PlannerQueries.anniversariesByNext(data, today).single()
+        assertEquals(JalaliDate(1405, 10, 7).toGregorian(), next.second)
+    }
+
+    @Test
     fun `days until counts calendar days`() {
         assertEquals(0, PlannerQueries.daysUntil(day, day))
         assertEquals(1, PlannerQueries.daysUntil(day, day.plusDays(1)))
@@ -250,6 +333,23 @@ class PlannerQueriesTest {
         assertEquals(setOf(30), ReminderRule.anniversaryDaysInMonth(list, 1403, 12))
         assertEquals(setOf(5, 20), ReminderRule.anniversaryDaysInMonth(list, 1405, 9))
         assertTrue(ReminderRule.anniversaryDaysInMonth(list, 1405, 1).isEmpty())
+    }
+
+    @Test
+    fun `monthly anniversary days are marked in every month with clamping`() {
+        val monthly = Anniversary(
+            id = "m1",
+            title = "ماهگرد",
+            month = 3,
+            day = 31,
+            startYear = 1405,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        val list = listOf(monthly)
+        assertEquals(setOf(31), ReminderRule.anniversaryDaysInMonth(list, 1405, 1))
+        assertEquals(setOf(30), ReminderRule.anniversaryDaysInMonth(list, 1405, 8))
+        assertEquals(setOf(29), ReminderRule.anniversaryDaysInMonth(list, 1405, 12))
+        assertEquals(setOf(30), ReminderRule.anniversaryDaysInMonth(list, 1403, 12))
     }
 }
 
@@ -323,6 +423,39 @@ class ReminderRuleTest {
         val nowNine = Instant.ofEpochMilli(expected)
         val nextYear = ReminderRule.pendingReminders(data, nowNine, TEHRAN).single()
         assertEquals(JalaliDate(1406, 9, 28).toGregorian(), nextYear.date)
+    }
+
+    @Test
+    fun `monthly anniversary reminder fires every month at nine`() {
+        val monthly = Anniversary(
+            id = "m",
+            title = "ماهگرد",
+            month = 5,
+            day = 15,
+            startYear = 1405,
+            recurrence = AnniversaryRecurrence.MONTHLY,
+        )
+        val data = PlannerData(anniversaries = listOf(monthly))
+
+        // The day before the monthly occurrence: tomorrow 09:00.
+        val before = JalaliDate(1405, 9, 14).toGregorian()
+        val nowBefore = ZonedDateTime.of(before, LocalTime.of(12, 0), TEHRAN).toInstant()
+        val first = ReminderRule.pendingReminders(data, nowBefore, TEHRAN).single()
+        assertEquals(ReminderKind.ANNIVERSARY, first.kind)
+        assertEquals(JalaliDate(1405, 9, 15).toGregorian(), first.date)
+        val expected = ZonedDateTime.of(JalaliDate(1405, 9, 15).toGregorian(), LocalTime.of(9, 0), TEHRAN)
+            .toInstant().toEpochMilli()
+        assertEquals(expected, first.triggerAt)
+
+        // After this month's occurrence, the next month's day is armed.
+        val nowAfter = ZonedDateTime.of(JalaliDate(1405, 9, 15).toGregorian(), LocalTime.of(9, 30), TEHRAN).toInstant()
+        val second = ReminderRule.pendingReminders(data, nowAfter, TEHRAN).single()
+        assertEquals(JalaliDate(1405, 10, 15).toGregorian(), second.date)
+
+        // After Esfand it rolls into Farvardin of the next year.
+        val afterEsfand = ZonedDateTime.of(JalaliDate(1405, 12, 15).toGregorian(), LocalTime.of(10, 0), TEHRAN).toInstant()
+        val third = ReminderRule.pendingReminders(data, afterEsfand, TEHRAN).single()
+        assertEquals(JalaliDate(1406, 1, 15).toGregorian(), third.date)
     }
 
     @Test

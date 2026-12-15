@@ -27,6 +27,7 @@ import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.health.Mood
 import ir.timeir.domain.health.Symptom
 import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.JournalAlign
 import ir.timeir.domain.planner.JournalBlock
 import ir.timeir.domain.planner.JournalBlockKind
@@ -302,6 +303,20 @@ class ScreenshotTest {
                     createdAt = 22,
                 ),
             )
+            // Monthly anniversary (ماهگرد) on today's Jalali day, started three months ago.
+            val monthlyStartMonth = ((todayJalali.month - 4 + 11) % 12) + 1
+            val monthlyStartYear = if (todayJalali.month > 3) todayJalali.year else todayJalali.year - 1
+            repo.saveAnniversary(
+                Anniversary(
+                    title = "ماهگرد شروع ورزش",
+                    month = monthlyStartMonth,
+                    day = todayJalali.day,
+                    startYear = monthlyStartYear,
+                    reminder = true,
+                    recurrence = AnniversaryRecurrence.MONTHLY,
+                    createdAt = 23,
+                ),
+            )
             // Women's health demo data: two periods 28 days apart; the latest
             // started 10 days ago, so today is cycle day 11 and inside the
             // fertile window (ovulation is in four days).
@@ -442,7 +457,7 @@ class ScreenshotTest {
         }
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("برنامه‌های کاری و درسی").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -497,8 +512,8 @@ class ScreenshotTest {
         boardList().performScrollToNode(hasText("دفتر خاطرات"))
         capture("03-day-board-journal")
 
-        boardList().performScrollToNode(hasText("مناسبت‌های تقویم"))
-        capture("04-day-board-bottom")
+        boardList().performScrollToNode(hasText("برنامه‌های کاری و درسی"))
+        capture("04-day-board-tasks")
 
         backToCalendar()
 
@@ -622,7 +637,7 @@ class ScreenshotTest {
             openTodayBoard()
         }
 
-        boardList().performScrollToNode(hasText("سالگردها"))
+        boardList().performScrollToNode(hasText("سالگردها و ماهگردها"))
         rule.waitForIdle()
         rule.onAllNodesWithText("افزودن سالگرد").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 5_000) {

@@ -44,6 +44,8 @@
     <string name="calendar_peek_journal">%1$s صفحهٔ دفتر</string>
     <string name="calendar_peek_anniversaries">%1$s سالگرد</string>
     <string name="calendar_peek_no_events">مناسبتی برای این روز ثبت نشده</string>
+    <string name="calendar_anniversaries_title">سالگردها و ماهگردها</string>
+    <string name="calendar_no_anniversaries">سالگرد یا ماهگردی برای این روز ثبت نشده</string>
     <string name="calendar_go_to">برو به</string>
 
     <!-- Converter -->
@@ -73,7 +75,7 @@
     <string name="day_tasks_section">کارهای شخصی</string>
     <string name="day_work_section">برنامه‌های کاری و درسی</string>
     <string name="day_journal_section">دفتر خاطرات</string>
-    <string name="day_anniversaries_section">سالگردها</string>
+    <string name="day_anniversaries_section">سالگردها و ماهگردها</string>
     <string name="day_events_section">مناسبت‌های تقویم</string>
     <string name="day_tasks_empty">برای این روز هنوز کاری ثبت نشده</string>
     <string name="day_tasks_empty_hint">اولین کارت را اضافه کن تا روزت مرتب شود</string>
@@ -81,14 +83,17 @@
     <string name="day_work_empty_hint">برنامه‌های کاری و درسی را جدا نگه دار و زمانشان را ثبت کن</string>
     <string name="day_journal_empty">دفتر این روز خالی است</string>
     <string name="day_journal_empty_hint">یک صفحه باز کن و خاطره‌اش را بنویس</string>
-    <string name="day_anniversaries_empty">سالگردی در این روز نیست</string>
+    <string name="day_anniversaries_empty">سالگرد یا ماهگردی در این روز نیست</string>
     <string name="day_add_task">افزودن کار</string>
     <string name="day_add_work_task">افزودن</string>
     <string name="day_add_journal_page">نوشتن صفحه</string>
     <string name="day_add_anniversary">افزودن سالگرد</string>
     <string name="day_anniversary_years">%1$s سال</string>
+    <string name="day_anniversary_months">%1$s ماه</string>
     <string name="day_anniversary_first">اولین سال</string>
+    <string name="day_anniversary_first_month">اولین ماه</string>
     <string name="day_anniversary_recurring">هر سال در همین روز</string>
+    <string name="day_anniversary_recurring_monthly">هر ماه در همین روز</string>
     <string name="day_task_done_toggle">تغییر وضعیت انجام شدن</string>
     <string name="day_journal_pages_count">%1$s صفحه</string>
     <string name="day_more_photos">و %1$s عکس دیگر</string>
@@ -185,6 +190,9 @@
     <string name="anniversary_edit_title">ویرایش سالگرد</string>
     <string name="anniversary_title_label">عنوان سالگرد</string>
     <string name="anniversary_title_placeholder">مثلاً سالگرد ازدواج</string>
+    <string name="anniversary_kind_label">نوع تکرار</string>
+    <string name="anniversary_kind_yearly">سالگرد</string>
+    <string name="anniversary_kind_monthly">ماهگرد</string>
     <string name="anniversary_date_label">تاریخ اولین بار</string>
     <string name="anniversary_reminder_label">یادآوری در روز سالگرد</string>
     <string name="anniversary_reminder_hint">صبح روز سالگرد (ساعت ۹) اعلان می‌گیری.</string>
@@ -220,7 +228,7 @@
     <string name="planner_journal_empty_title">هنوز صفحه‌ای نداری</string>
     <string name="planner_journal_empty_hint">دفتر خاطرات را باز کن و اولین صفحه را بنویس</string>
     <string name="planner_anniversaries_empty_title">هنوز سالگردی ثبت نکردی</string>
-    <string name="planner_anniversaries_empty_hint">تولدها و مناسبت‌های مهم را بنویس تا هر سال یادت بیندازیم</string>
+    <string name="planner_anniversaries_empty_hint">تولدها، سالگردها و ماهگردهای مهم را بنویس تا هر موقع برسند یادت بیندازیم</string>
     <string name="planner_days_left">%1$s روز دیگر</string>
     <string name="planner_is_today">امروز!</string>
     <string name="planner_years_count">%1$s سال</string>
@@ -235,8 +243,10 @@
     <string name="reminder_task_fallback">یادآوری کار</string>
     <string name="reminder_done">انجام شد</string>
     <string name="reminder_anniversary_title">سالگرد «%1$s»</string>
+    <string name="reminder_monthly_title">ماهگرد «%1$s»</string>
     <string name="reminder_anniversary_body">امروز، %1$s</string>
     <string name="reminder_anniversary_years">%1$s سال گذشته</string>
+    <string name="reminder_anniversary_months">%1$s ماه گذشته</string>
     <string name="reminder_test_title">یادآوری آزمایشی</string>
     <string name="reminder_test_body">اگر این اعلان را می‌بینی، یادآوری‌ها درست کار می‌کنند.</string>
     <string name="reminder_no_work_title">امروز کاری ثبت نکردی</string>
@@ -319,7 +329,7 @@
     <string name="notification_tasks_all_done">همهٔ کارهای امروز انجام شده</string>
     <string name="notification_worked">%1$s دقیقه کار</string>
     <string name="notification_journal">%1$s صفحهٔ دفتر</string>
-    <string name="notification_anniversary">سالگرد: %1$s</string>
+    <string name="notification_anniversary">سالگرد/ماهگرد: %1$s</string>
 
     <!-- Day summary (opened by the date notification) -->
     <string name="summary_title">خلاصهٔ روز</string>
@@ -333,9 +343,9 @@
     <string name="summary_journal">صفحه‌های دفتر</string>
     <string name="summary_journal_value">%1$s صفحه</string>
     <string name="summary_journal_none">صفحه‌ای نیست</string>
-    <string name="summary_anniversaries">سالگردها</string>
-    <string name="summary_anniversaries_value">%1$s سالگرد</string>
-    <string name="summary_anniversaries_none">سالگردی نیست</string>
+    <string name="summary_anniversaries">سالگردها و ماهگردها</string>
+    <string name="summary_anniversaries_value">%1$s سالگرد/ماهگرد</string>
+    <string name="summary_anniversaries_none">سالگرد یا ماهگردی نیست</string>
     <string name="summary_events">مناسبت‌های روز</string>
     <string name="summary_events_empty">مناسبتی ثبت نشده است.</string>
 

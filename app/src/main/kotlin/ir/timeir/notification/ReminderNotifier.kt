@@ -89,14 +89,23 @@ object ReminderNotifier {
     }
 
     @SuppressLint("MissingPermission")
-    fun notifyAnniversary(context: Context, anniversary: Anniversary, date: LocalDate, years: Int) {
+    fun notifyAnniversary(context: Context, anniversary: Anniversary, date: LocalDate, elapsed: Int) {
         if (!NotificationChannels.canPost(context)) return
-        val title = context.getString(R.string.reminder_anniversary_title, anniversary.title)
+        val monthly = anniversary.recurrence == ir.timeir.domain.planner.AnniversaryRecurrence.MONTHLY
+        val title = context.getString(
+            if (monthly) R.string.reminder_monthly_title else R.string.reminder_anniversary_title,
+            anniversary.title,
+        )
         val body = buildString {
             append(context.getString(R.string.reminder_anniversary_body, DateFormatters.jalaliDayMonth(dayOf(date))))
-            if (years > 0) {
+            if (elapsed > 0) {
                 append('\n')
-                append(context.getString(R.string.reminder_anniversary_years, PersianDigits.toPersian(years)))
+                append(
+                    context.getString(
+                        if (monthly) R.string.reminder_anniversary_months else R.string.reminder_anniversary_years,
+                        PersianDigits.toPersian(elapsed),
+                    ),
+                )
             }
         }
         val id = anniversaryNotificationId(anniversary.id)

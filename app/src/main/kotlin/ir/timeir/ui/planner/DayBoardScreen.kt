@@ -63,8 +63,9 @@ import java.time.LocalDate
 
 /**
  * The "cute board" of a single day: a pastel hero with the three calendar
- * dates, then the day's work tasks (with the day's work log), personal tasks,
- * journal pages, anniversaries and official calendar events.
+ * dates, then the day's official calendar events, anniversaries (سالگردها و
+ * ماهگردها), work tasks (with the day's work log), personal tasks and journal
+ * pages.
  */
 @Composable
 fun DayBoardScreen(
@@ -110,6 +111,62 @@ fun DayBoardScreen(
         ) {
             item(key = "hero") { DayHero(jalali = jalali, events = events) }
 
+            item(key = "events-header") {
+                SectionTitle(
+                    title = stringResource(R.string.day_events_section),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            if (events.isEmpty()) {
+                item(key = "events-empty") {
+                    Text(
+                        text = stringResource(R.string.no_events),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            } else {
+                items(events, key = { "event-${it.rule.key}" }) { occurrence ->
+                    EventRow(occurrence)
+                }
+            }
+
+            item(key = "anniversaries-header") {
+                SectionTitle(
+                    title = stringResource(R.string.day_anniversaries_section),
+                    count = anniversaries.size,
+                    actionLabel = stringResource(R.string.day_add_anniversary),
+                    actionIcon = Icons.Filled.Add,
+                    onAction = {
+                        anniversaryToEdit = null
+                        anniversarySheetOpen = true
+                    },
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            if (anniversaries.isEmpty()) {
+                item(key = "anniversaries-empty") {
+                    Text(
+                        text = stringResource(R.string.day_anniversaries_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            } else {
+                items(anniversaries, key = { "anniversary-${it.id}" }) { anniversary ->
+                    AnniversaryCard(
+                        anniversary = anniversary,
+                        date = date,
+                        onClick = {
+                            anniversaryToEdit = anniversary
+                            anniversarySheetOpen = true
+                        },
+                    )
+                }
+            }
+
             item(key = "work-header") {
                 SectionTitle(
                     title = stringResource(R.string.day_work_section),
@@ -121,7 +178,7 @@ fun DayBoardScreen(
                         taskToEdit = null
                         taskSheetOpen = true
                     },
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 10.dp),
                 )
             }
             item(key = "work-summary") {
@@ -238,62 +295,6 @@ fun DayBoardScreen(
                             JournalPageCard(page = page, onClick = { onOpenJournal(date) })
                         }
                     }
-                }
-            }
-
-            item(key = "anniversaries-header") {
-                SectionTitle(
-                    title = stringResource(R.string.day_anniversaries_section),
-                    count = anniversaries.size,
-                    actionLabel = stringResource(R.string.day_add_anniversary),
-                    actionIcon = Icons.Filled.Add,
-                    onAction = {
-                        anniversaryToEdit = null
-                        anniversarySheetOpen = true
-                    },
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-            if (anniversaries.isEmpty()) {
-                item(key = "anniversaries-empty") {
-                    Text(
-                        text = stringResource(R.string.day_anniversaries_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                }
-            } else {
-                items(anniversaries, key = { "anniversary-${it.id}" }) { anniversary ->
-                    AnniversaryCard(
-                        anniversary = anniversary,
-                        date = date,
-                        onClick = {
-                            anniversaryToEdit = anniversary
-                            anniversarySheetOpen = true
-                        },
-                    )
-                }
-            }
-
-            item(key = "events-header") {
-                SectionTitle(
-                    title = stringResource(R.string.day_events_section),
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-            if (events.isEmpty()) {
-                item(key = "events-empty") {
-                    Text(
-                        text = stringResource(R.string.no_events),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                }
-            } else {
-                items(events, key = { "event-${it.rule.key}" }) { occurrence ->
-                    EventRow(occurrence)
                 }
             }
         }
