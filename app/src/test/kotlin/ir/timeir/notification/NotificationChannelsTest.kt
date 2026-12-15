@@ -23,15 +23,15 @@ class NotificationChannelsTest {
         NotificationChannels.ensure(context)
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        val azan = manager.getNotificationChannel(NotificationChannels.AZAN)
+        val reminders = manager.getNotificationChannel(NotificationChannels.REMINDERS)
         val date = manager.getNotificationChannel(NotificationChannels.DATE)
 
-        assertNotNull(azan)
+        assertNotNull(reminders)
         assertNotNull(date)
-        assertEquals(NotificationManager.IMPORTANCE_HIGH, azan.importance)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, reminders.importance)
         assertEquals(NotificationManager.IMPORTANCE_LOW, date.importance)
-        // The azan channel must not use the system sound: audio is played by the service.
-        assertEquals(null, azan.sound)
+        // The date notification is silent and ongoing; it must not make a sound.
+        assertEquals(null, date.sound)
     }
 
     @Test

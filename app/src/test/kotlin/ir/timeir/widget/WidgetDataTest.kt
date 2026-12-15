@@ -1,12 +1,19 @@
 package ir.timeir.widget
 
+import ir.timeir.domain.calendar.JalaliDate
+import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.PlannerData
+import ir.timeir.domain.planner.TaskItem
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * The month grid must start on Saturday and cover exactly the days of the month,
- * because the large widget (and the calendar screen) rely on it.
+ * because the large widget (and the calendar screen) rely on it. The marker
+ * computation decides which days get colored dots in the large widget.
  */
 class WidgetDataTest {
 
@@ -43,5 +50,35 @@ class WidgetDataTest {
                 assertEquals("$year/$month days", true, grid.daysInMonth in 29..31)
             }
         }
+    }
+
+    @Test
+    fun `markers map tasks memories and anniversaries to their day in the month`() {
+        val azar5 = JalaliDate(1405, 9, 5).toGregorian()
+        val azar20 = JalaliDate(1405, 9, 20).toGregorian()
+        val dayInDey = JalaliDate(1405, 10, 2).toGregorian()
+        val data = PlannerData(
+            tasks = listOf(
+                TaskItem(id = "t1", date = azar5, title = "a"),
+                TaskItem(id = "t2", date = azar5, title = "b"),
+                TaskItem(id = "t3", date = dayInDey, title = "c"),
+            ),
+            memories = listOf(MemoryItem(id = "m1", date = azar20)),
+            anniversaries = listOf(
+                Anniversary(id = "a1", title = "esfand", month = 12, day = 30, startYear = 1400),
+            ),
+        )
+        val azar = WidgetData.markers(data, 1405, 9)
+        assertEquals(setOf(5), azar.taskDays)
+        assertEquals(setOf(20), azar.memoryDays)
+        assertTrue(azar.anniversaryDays.isEmpty())
+
+        val esfand1405 = WidgetData.markers(data, 1405, 12)
+        val esfandLast = JalaliDate(1405, 12, JalaliDate(1405, 12, 1).monthLength).day
+        assertEquals(setOf(esfandLast), esfand1405.anniversaryDays)
+
+        val dey = WidgetData.markers(data, 1405, 10)
+        assertEquals(setOf(2), dey.taskDays)
+        assertTrue(dey.memoryDays.isEmpty())
     }
 }
