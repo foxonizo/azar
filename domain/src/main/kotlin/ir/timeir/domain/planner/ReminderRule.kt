@@ -9,7 +9,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 /** What a scheduled reminder refers to. */
-enum class ReminderKind { TASK, ANNIVERSARY, WORK_LOG }
+enum class ReminderKind { TASK, ANNIVERSARY, WORK_LOG, PERIOD, PMS, FERTILITY }
 
 /**
  * A reminder that should be armed with the platform alarm manager.
