@@ -64,20 +64,4 @@ object DateFormatters {
         return "${PersianDigits.toPersian(h)}:${PersianDigits.toPersian(m)}"
     }
 
-    /** "۰۵:۳۰:۴۵" — 24-hour time with seconds, for countdowns. */
-    fun timeWithSeconds(hour: Int, minute: Int, second: Int): String {
-        val h = hour.toString().padStart(2, '0')
-        val m = minute.toString().padStart(2, '0')
-        val s = second.toString().padStart(2, '0')
-        return "${PersianDigits.toPersian(h)}:${PersianDigits.toPersian(m)}:${PersianDigits.toPersian(s)}"
-    }
-
-    /** "۱ ساعت و ۵ دقیقه" style duration, for the next-prayer countdown. */
-    fun duration(hours: Long, minutes: Long, seconds: Long): String {
-        val parts = mutableListOf<String>()
-        if (hours > 0) parts += "${PersianDigits.toPersian(hours)} ساعت"
-        if (minutes > 0 || hours > 0) parts += "${PersianDigits.toPersian(minutes)} دقیقه"
-        parts += "${PersianDigits.toPersian(seconds)} ثانیه"
-        return parts.joinToString(" و ")
-    }
 }

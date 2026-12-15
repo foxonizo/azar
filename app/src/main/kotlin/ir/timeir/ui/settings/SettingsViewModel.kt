@@ -3,12 +3,7 @@ package ir.timeir.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ir.timeir.data.AppSettings
-import ir.timeir.data.SoundChoice
 import ir.timeir.di.AppContainer
-import ir.timeir.domain.city.City
-import ir.timeir.domain.prayer.AsrJuristic
-import ir.timeir.domain.prayer.PrayerCalculationMethod
-import ir.timeir.domain.prayer.PrayerType
 import ir.timeir.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +18,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
-    val cities: List<City> = container.citiesRepository.cities
-
     fun setTheme(mode: ThemeMode) = launch { settingsRepository.setThemeMode(mode) }
 
     fun setDateNotification(enabled: Boolean) = launch {
@@ -32,42 +25,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (enabled) dateNotification.update() else dateNotification.cancel()
     }
 
-    fun setCity(cityId: String) = launch {
-        settingsRepository.setCity(cityId)
-        refresh()
-    }
-
-    fun setCalculationMethod(method: PrayerCalculationMethod) = launch {
-        settingsRepository.setCalculationMethod(method)
-        refresh()
-    }
-
-    fun setAsrJuristic(asr: AsrJuristic) = launch {
-        settingsRepository.setAsrJuristic(asr)
-        refresh()
-    }
-
-    fun setPrayerEnabled(type: PrayerType, enabled: Boolean) = launch {
-        settingsRepository.setPrayerEnabled(type, enabled)
-        refresh()
-    }
-
-    fun setPrayerSound(type: PrayerType, sound: SoundChoice) = launch {
-        settingsRepository.setPrayerSound(type, sound)
-        refresh()
-    }
-
-    fun setPrayerOffset(type: PrayerType, minutes: Int) = launch {
-        settingsRepository.setPrayerOffset(type, minutes)
-        refresh()
-    }
-
-    fun setPrayerVolume(type: PrayerType, percent: Int) = launch {
-        settingsRepository.setPrayerVolume(type, percent)
-        refresh()
-    }
-
-    private suspend fun refresh() = container.refreshDerivedState()
+    /** Posts an immediate test reminder; returns false when notifications are blocked. */
+    fun sendTestReminder(): Boolean = container.sendTestReminder()
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }

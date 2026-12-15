@@ -11,12 +11,15 @@ import ir.timeir.R
 
 /**
  * Creates the app's notification channels. Channel creation is idempotent and
- * safe to call from any entry point (app start, receivers, service).
+ * safe to call from any entry point (app start, receivers).
  */
 object NotificationChannels {
 
-    const val AZAN = "azan"
+    const val REMINDERS = "reminders"
     const val DATE = "date"
+
+    /** Channel id used by the removed azan feature; deleted on upgrade. */
+    private const val LEGACY_AZAN = "azan"
 
     /**
      * Whether posting notifications is currently allowed: the runtime permission
@@ -38,18 +41,14 @@ object NotificationChannels {
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
 
-        val azan = NotificationChannel(
-            AZAN,
-            context.getString(R.string.azan_channel_name),
+        val reminders = NotificationChannel(
+            REMINDERS,
+            context.getString(R.string.reminder_channel_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = context.getString(R.string.azan_channel_desc)
-            // Sound is played by AzanService; the channel itself stays silent so
-            // the per-prayer sound choice (azan/beep/silent) is honored.
-            setSound(null, null)
-            enableVibration(false)
+            description = context.getString(R.string.reminder_channel_desc)
         }
-        manager.createNotificationChannel(azan)
+        manager.createNotificationChannel(reminders)
 
         val date = NotificationChannel(
             DATE,
@@ -61,5 +60,7 @@ object NotificationChannels {
             enableVibration(false)
         }
         manager.createNotificationChannel(date)
+
+        manager.deleteNotificationChannel(LEGACY_AZAN)
     }
 }

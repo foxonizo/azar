@@ -2,19 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Azan notifications (Android 13+ needs runtime grant). -->
+    <!-- Reminder and date notifications (Android 13+ needs runtime grant). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Exact azan alarms. See DECISIONS.md for the SCHEDULE_EXACT_ALARM choice. -->
+    <!-- Exact reminder alarms. See DECISIONS.md for the SCHEDULE_EXACT_ALARM choice. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- Re-schedule alarms after reboot. -->
+    <!-- Re-schedule reminders and refresh widgets after reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Optional "use my location" for nearest-city fallback. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Foreground service for full-length azan audio. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".TimeIrApp"
@@ -39,14 +32,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Fires when a scheduled prayer alarm goes off. -->
+        <!-- Fires when a task or anniversary reminder alarm goes off, and handles
+             the "done" action of a task reminder notification. -->
         <receiver
-            android:name=".alarm.AlarmReceiver"
+            android:name=".reminder.ReminderReceiver"
             android:exported="false" />
 
-        <!-- Reschedules alarms / refreshes the date notification on system events. -->
+        <!-- Reschedules reminders / refreshes the date notification and widgets
+             on system events. -->
         <receiver
-            android:name=".alarm.MaintenanceReceiver"
+            android:name=".reminder.MaintenanceReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -58,12 +53,6 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-
-        <!-- Full-length azan audio playback. -->
-        <service
-            android:name=".alarm.AzanService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Home-screen widgets -->
         <receiver
@@ -79,15 +68,15 @@
         </receiver>
 
         <receiver
-            android:name=".widget.NextPrayerWidgetReceiver"
+            android:name=".widget.DayTasksWidgetReceiver"
             android:exported="false"
-            android:label="@string/widget_next_prayer_label">
+            android:label="@string/widget_day_tasks_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/next_prayer_widget_info" />
+                android:resource="@xml/day_tasks_widget_info" />
         </receiver>
 
         <receiver

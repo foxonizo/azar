@@ -5,13 +5,13 @@ import androidx.glance.appwidget.updateAll
 
 /**
  * Triggers a refresh of all three widget types. Called after midnight and when
- * prayer settings change.
+ * planner data or settings change.
  */
 class WidgetUpdater(private val context: Context) {
 
     suspend fun updateAll() {
         DateWidget().updateAll(context)
-        NextPrayerWidget().updateAll(context)
+        DayTasksWidget().updateAll(context)
         MonthWidget().updateAll(context)
     }
 }

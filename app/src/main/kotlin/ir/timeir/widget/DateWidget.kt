@@ -21,7 +21,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import ir.timeir.R
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 
@@ -38,7 +37,7 @@ class DateWidget : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .background(widgetBackground())
-                    .cornerRadius(16.dp)
+                    .cornerRadius(20.dp)
                     .padding(10.dp)
                     .clickable(openApp),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
@@ -46,20 +45,20 @@ class DateWidget : GlanceAppWidget() {
             ) {
                 Text(
                     text = today.weekday.persianName,
-                    style = TextStyle(color = onBackgroundMuted(), fontSize = 13.sp),
+                    style = TextStyle(color = onBackgroundMuted(), fontSize = 14.sp),
                 )
                 Text(
                     text = DateFormatters.jalaliDayMonth(today),
                     style = TextStyle(
                         color = brand(),
-                        fontSize = 20.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     ),
                 )
                 Text(
                     text = PersianDigits.toPersian(today.year),
-                    style = TextStyle(color = onBackgroundMuted(), fontSize = 11.sp),
+                    style = TextStyle(color = onBackgroundMuted(), fontSize = 12.sp),
                 )
             }
         }
@@ -73,25 +72,35 @@ class DateWidgetReceiver : GlanceAppWidgetReceiver() {
 // Shared widget colors. Day/night providers keep widgets legible in dark mode.
 internal fun widgetBackground() = ColorProvider(
     day = Color(0xFFFFFFFF),
-    night = Color(0xFF171A1D),
+    night = Color(0xFF1B1829),
 )
 
 internal fun brand() = ColorProvider(
-    day = Color(0xFF0E7490),
-    night = Color(0xFF63C5DB),
+    day = Color(0xFF6D5DF6),
+    night = Color(0xFFB9AEFF),
 )
 
 internal fun onBackground() = ColorProvider(
-    day = Color(0xFF1A1C1D),
-    night = Color(0xFFE4E6E8),
+    day = Color(0xFF26243A),
+    night = Color(0xFFEAE6F5),
 )
 
 internal fun onBackgroundMuted() = ColorProvider(
-    day = Color(0xFF5A6266),
-    night = Color(0xFFB6BEC2),
+    day = Color(0xFF625D7C),
+    night = Color(0xFFC6C0DA),
 )
 
 internal fun holiday() = ColorProvider(
-    day = Color(0xFFD32F2F),
-    night = Color(0xFFF2B8B5),
+    day = Color(0xFFE5484D),
+    night = Color(0xFFFFB4AB),
+)
+
+internal fun memoryDot() = ColorProvider(
+    day = Color(0xFFE85C86),
+    night = Color(0xFFFF9DB8),
+)
+
+internal fun anniversaryDot() = ColorProvider(
+    day = Color(0xFFE08A2C),
+    night = Color(0xFFFFC285),
 )

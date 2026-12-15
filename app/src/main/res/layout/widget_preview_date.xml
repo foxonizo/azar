@@ -15,8 +15,8 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/vazirmatn_regular"
         android:text="@string/widget_preview_weekday"
-        android:textColor="#E0F2F7"
-        android:textSize="12sp" />
+        android:textColor="#EDE9FF"
+        android:textSize="14sp" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -24,13 +24,13 @@
         android:fontFamily="@font/vazirmatn_bold"
         android:text="@string/widget_preview_day"
         android:textColor="#FFFFFF"
-        android:textSize="20sp" />
+        android:textSize="24sp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/vazirmatn_regular"
         android:text="@string/widget_preview_year"
-        android:textColor="#E0F2F7"
-        android:textSize="11sp" />
+        android:textColor="#EDE9FF"
+        android:textSize="12sp" />
 </LinearLayout>

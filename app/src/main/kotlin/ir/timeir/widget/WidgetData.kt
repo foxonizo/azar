@@ -2,19 +2,14 @@ package ir.timeir.widget
 
 import android.content.Context
 import ir.timeir.TimeIrApp
-import ir.timeir.data.AppSettings
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
-import ir.timeir.domain.calendar.Weekday
-import ir.timeir.domain.prayer.DailyPrayerTimes
-import ir.timeir.domain.prayer.PrayerSchedule
-import ir.timeir.domain.prayer.PrayerTime
-import ir.timeir.domain.prayer.PrayerType
-import kotlinx.coroutines.flow.first
+import ir.timeir.domain.planner.PlannerData
+import ir.timeir.domain.planner.PlannerQueries
+import ir.timeir.domain.planner.TaskItem
 import java.time.LocalDate
-import java.time.ZonedDateTime
 
-/** Shared suspend data provider used by the Glance widgets. */
+/** Shared data providers used by the Glance widgets. */
 object WidgetData {
 
     data class Today(
@@ -25,21 +20,31 @@ object WidgetData {
         val hijriDay: Int,
     )
 
+    /** What today looks like in the planner. */
+    data class TodayPlan(
+        val tasks: List<TaskItem>,
+        val openTasks: Int,
+        val memoriesCount: Int,
+        val anniversaries: List<String>,
+    )
+
     suspend fun today(): Today {
         val jalali = JalaliDate.fromGregorian(LocalDate.now())
         val hijri = HijriCalendar.fromGregorian(jalali.toGregorian())
         return Today(jalali, jalali.toGregorian(), hijri.year, hijri.month, hijri.day)
     }
 
-    suspend fun nextPrayer(context: Context): Pair<PrayerType, ZonedDateTime>? {
+    suspend fun todayPlan(context: Context): TodayPlan {
         val container = (context.applicationContext as TimeIrApp).container
-        val settings = container.settingsRepository.settings.first()
-        val city = container.citiesRepository.findById(settings.cityId) ?: return null
-        val parameters = container.prayerTimesProvider.parameters(settings)
-        val (today, tomorrow) = container.prayerTimesProvider.todayAndTomorrow(city, parameters)
-        val now = ZonedDateTime.now(city.timezone)
-        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.AZAN_TYPES) ?: return null
-        return next.type to next.time
+        val data = container.plannerRepository.snapshot()
+        val today = LocalDate.now()
+        val tasks = PlannerQueries.tasksOn(data, today)
+        return TodayPlan(
+            tasks = tasks,
+            openTasks = tasks.count { !it.done },
+            memoriesCount = PlannerQueries.memoriesOn(data, today).size,
+            anniversaries = PlannerQueries.anniversariesOn(data, today).map { it.title },
+        )
     }
 
     suspend fun monthGrid(year: Int, month: Int): MonthGrid {
@@ -48,6 +53,39 @@ object WidgetData {
         // Saturday-first index of the first day of the month (0..6).
         val leadingBlanks = firstDay.weekday.ordinal
         return MonthGrid(year, month, leadingBlanks, daysInMonth)
+    }
+
+    /** Day-of-month sets per kind that should show a dot in the month widget. */
+    data class MonthMarkers(
+        val taskDays: Set<Int> = emptySet(),
+        val memoryDays: Set<Int> = emptySet(),
+        val anniversaryDays: Set<Int> = emptySet(),
+    )
+
+    suspend fun monthMarkers(context: Context, year: Int, month: Int): MonthMarkers {
+        val container = (context.applicationContext as TimeIrApp).container
+        return markers(container.plannerRepository.snapshot(), year, month)
+    }
+
+    /** Pure marker computation, unit-testable without Android. */
+    fun markers(data: PlannerData, year: Int, month: Int): MonthMarkers {
+        fun dayInMonth(date: LocalDate): Int? {
+            val j = JalaliDate.fromGregorian(date)
+            return if (j.year == year && j.month == month) j.day else null
+        }
+        val anniversaryDays = data.anniversaries
+            .filter { it.month == month }
+            .map { a ->
+                JalaliDate.fromGregorian(
+                    ir.timeir.domain.planner.AnniversaryDates.occurrenceInYear(a, year),
+                ).day
+            }
+            .toSet()
+        return MonthMarkers(
+            taskDays = data.tasks.mapNotNull { dayInMonth(it.date) }.toSet(),
+            memoryDays = data.memories.mapNotNull { dayInMonth(it.date) }.toSet(),
+            anniversaryDays = anniversaryDays,
+        )
     }
 }
 

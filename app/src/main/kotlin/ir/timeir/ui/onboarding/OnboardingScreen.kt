@@ -53,8 +53,8 @@ fun OnboardingScreen() {
     val finish: () -> Unit = {
         scope.launch {
             container.settingsRepository.setOnboardingCompleted()
-            // Scheduling everything here means the first azan and the ongoing
-            // date notification work even if the user never opens Settings.
+            // Scheduling everything here means reminders, the ongoing date
+            // notification and the widgets work even if the user never opens Settings.
             container.refreshDerivedState()
         }
         Unit
@@ -73,6 +73,12 @@ fun OnboardingScreen() {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.onboarding_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(24.dp))
 

@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">تقویم و اذان</string>
+    <string name="app_name">تقویم و برنامه</string>
 
     <!-- Navigation -->
     <string name="nav_calendar">تقویم</string>
-    <string name="nav_prayer">اوقات شرعی</string>
+    <string name="nav_planner">برنامه</string>
     <string name="nav_converter">تبدیل تاریخ</string>
     <string name="nav_settings">تنظیمات</string>
 
-    <!-- Calendar -->
-    <string name="back_to_today">بازگشت به امروز</string>
+    <!-- Common -->
+    <string name="back">بازگشت</string>
+    <string name="cancel">انصراف</string>
+    <string name="save">ذخیره</string>
+    <string name="today">امروز</string>
+    <string name="tomorrow">فردا</string>
     <string name="jalali_label">شمسی</string>
     <string name="gregorian_label">میلادی</string>
     <string name="hijri_label">قمری</string>
-    <string name="events_label">مناسبت‌ها</string>
     <string name="holiday_label">تعطیل</string>
     <string name="no_events">مناسبتی ثبت نشده است.</string>
     <string name="event_unverified">تاریخ قمری تقریبی است و ممکن است یک روز جابه‌جا شود.</string>
@@ -30,6 +33,13 @@
         <item>ج</item>
     </string-array>
 
+    <!-- Calendar -->
+    <string name="calendar_open_day">دفتر روز</string>
+    <string name="calendar_peek_empty">برای این روز هنوز چیزی ثبت نشده؛ بیا شروع کنیم!</string>
+    <string name="calendar_peek_tasks">%1$s کار</string>
+    <string name="calendar_peek_memories">%1$s خاطره</string>
+    <string name="calendar_peek_anniversaries">%1$s سالگرد</string>
+
     <!-- Converter -->
     <string name="converter_title">تبدیل تاریخ</string>
     <string name="converter_result">نتیجه</string>
@@ -39,16 +49,123 @@
     <string name="converter_increase">افزایش</string>
     <string name="converter_decrease">کاهش</string>
 
-    <!-- Prayer times -->
-    <string name="prayer_times_title">اوقات شرعی</string>
-    <string name="prayer_city">شهر</string>
-    <string name="prayer_change_city">تغییر شهر</string>
-    <string name="prayer_next">نماز بعدی</string>
-    <string name="prayer_countdown_prefix">تا</string>
-    <string name="prayer_search_hint">جستجوی شهر…</string>
-    <string name="prayer_use_location">استفاده از موقعیت من</string>
-    <string name="prayer_location_permission_denied">دسترسی به موقعیت ممکن نیست؛ نزدیک‌ترین شهر به‌صورت دستی انتخاب شد.</string>
-    <string name="prayer_no_city">شهری انتخاب نشده است.</string>
+    <!-- Day board -->
+    <string name="day_board_title">دفتر روز</string>
+    <string name="day_tasks_section">کارهای روز</string>
+    <string name="day_memories_section">خاطره‌ها</string>
+    <string name="day_anniversaries_section">سالگردها</string>
+    <string name="day_events_section">مناسبت‌های تقویم</string>
+    <string name="day_tasks_empty">برای این روز هنوز کاری ثبت نشده</string>
+    <string name="day_tasks_empty_hint">اولین کارت را اضافه کن تا روزت مرتب شود</string>
+    <string name="day_memories_empty">خاطره‌ای برای این روز نداری</string>
+    <string name="day_memories_empty_hint">عکس یا دل‌نوشته‌ات را ثبت کن</string>
+    <string name="day_anniversaries_empty">سالگردی در این روز نیست</string>
+    <string name="day_add_task">افزودن کار</string>
+    <string name="day_add_memory">افزودن خاطره</string>
+    <string name="day_add_anniversary">افزودن سالگرد</string>
+    <string name="day_anniversary_years">%1$s سال</string>
+    <string name="day_anniversary_first">اولین سال</string>
+    <string name="day_anniversary_recurring">هر سال در همین روز</string>
+    <string name="day_memory_photos_count">%1$s عکس</string>
+    <string name="day_memory_no_photo">خاطرهٔ بدون عکس</string>
+    <string name="day_more_photos">+%1$s</string>
+    <string name="day_photo_of_memory">عکس خاطره</string>
+    <string name="day_task_done_toggle">تغییر وضعیت انجام شدن</string>
+
+    <!-- Task editor -->
+    <string name="task_new_title">کار جدید</string>
+    <string name="task_edit_title">ویرایش کار</string>
+    <string name="task_title_label">عنوان</string>
+    <string name="task_title_placeholder">مثلاً خرید هدیه تولد</string>
+    <string name="task_note_label">یادداشت</string>
+    <string name="task_note_placeholder">جزئیات بیشتر (اختیاری)</string>
+    <string name="task_time_add">افزودن ساعت</string>
+    <string name="task_reminder_label">یادآوری سر ساعت</string>
+    <string name="task_reminder_needs_time">برای یادآوری اول ساعت را انتخاب کن.</string>
+    <string name="task_color_label">رنگ کارت</string>
+    <string name="task_photo_label">عکس</string>
+    <string name="task_add_photo">افزودن عکس</string>
+    <string name="task_remove_photo">حذف عکس</string>
+    <string name="task_delete">حذف کار</string>
+    <string name="task_title_required">عنوان کار را بنویس.</string>
+    <string name="task_photo_of_task">عکس کار</string>
+
+    <!-- Memory editor -->
+    <string name="memory_new_title">خاطره جدید</string>
+    <string name="memory_edit_title">ویرایش خاطره</string>
+    <string name="memory_caption_label">دل‌نوشته</string>
+    <string name="memory_caption_placeholder">این لحظه را توصیف کن…</string>
+    <string name="memory_photos_label">عکس‌ها</string>
+    <string name="memory_add_photos">افزودن عکس</string>
+    <string name="memory_photos_empty">هنوز عکسی انتخاب نشده</string>
+    <string name="memory_delete">حذف خاطره</string>
+    <string name="memory_save_needs_content">حداقل یک عکس یا یک دل‌نوشته ثبت کن.</string>
+    <string name="memory_photo_remove">حذف عکس</string>
+
+    <!-- Anniversary editor -->
+    <string name="anniversary_new_title">سالگرد جدید</string>
+    <string name="anniversary_edit_title">ویرایش سالگرد</string>
+    <string name="anniversary_title_label">عنوان سالگرد</string>
+    <string name="anniversary_title_placeholder">مثلاً سالگرد ازدواج</string>
+    <string name="anniversary_date_label">تاریخ اولین بار</string>
+    <string name="anniversary_reminder_label">یادآوری در روز سالگرد</string>
+    <string name="anniversary_reminder_hint">صبح روز سالگرد (ساعت ۹) اعلان می‌گیری.</string>
+    <string name="anniversary_delete">حذف سالگرد</string>
+    <string name="anniversary_title_required">عنوان سالگرد را بنویس.</string>
+
+    <!-- Date and time pickers -->
+    <string name="picker_prev_month">ماه قبل</string>
+    <string name="picker_next_month">ماه بعد</string>
+    <string name="picker_prev_year">سال قبل</string>
+    <string name="picker_next_year">سال بعد</string>
+    <string name="picker_confirm">تأیید</string>
+    <string name="picker_date_title">انتخاب روز</string>
+    <string name="time_picker_title">انتخاب ساعت</string>
+    <string name="time_picker_hour">ساعت</string>
+    <string name="time_picker_minute">دقیقه</string>
+    <string name="time_picker_clear">حذف ساعت</string>
+
+    <!-- Planner tab -->
+    <string name="planner_title">برنامه‌ریز من</string>
+    <string name="planner_tab_tasks">کارها</string>
+    <string name="planner_tab_memories">خاطرات</string>
+    <string name="planner_tab_anniversaries">سالگردها</string>
+    <string name="planner_new_task">کار جدید</string>
+    <string name="planner_new_memory">خاطره جدید</string>
+    <string name="planner_new_anniversary">سالگرد جدید</string>
+    <string name="planner_tasks_empty_title">هنوز کاری ثبت نکردی</string>
+    <string name="planner_tasks_empty_hint">کارهای روزانه‌ات را اینجا بنویس و برایشان یادآوری بگذار</string>
+    <string name="planner_memories_empty_title">هنوز خاطره‌ای نداری</string>
+    <string name="planner_memories_empty_hint">عکس‌ها و لحظه‌های قشنگ را به روزهای تقویمت وصل کن</string>
+    <string name="planner_anniversaries_empty_title">هنوز سالگردی ثبت نکردی</string>
+    <string name="planner_anniversaries_empty_hint">تولدها و مناسبت‌های مهم را بنویس تا هر سال یادت بیندازیم</string>
+    <string name="planner_days_left">%1$s روز دیگر</string>
+    <string name="planner_is_today">امروز!</string>
+    <string name="planner_years_count">%1$s سال</string>
+    <string name="planner_tasks_done_count">%1$s از %2$s انجام شده</string>
+
+    <!-- Reminder notifications -->
+    <string name="reminder_channel_name">یادآوری‌ها</string>
+    <string name="reminder_channel_desc">یادآوری کارها و سالگردها</string>
+    <string name="reminder_task_time">ساعت %1$s</string>
+    <string name="reminder_task_fallback">یادآوری کار</string>
+    <string name="reminder_done">انجام شد</string>
+    <string name="reminder_anniversary_title">سالگرد «%1$s»</string>
+    <string name="reminder_anniversary_body">امروز، %1$s</string>
+    <string name="reminder_anniversary_years">%1$s سال گذشته</string>
+    <string name="reminder_test_title">یادآوری آزمایشی</string>
+    <string name="reminder_test_body">اگر این اعلان را می‌بینی، یادآوری‌ها درست کار می‌کنند.</string>
+
+    <!-- Date notification -->
+    <string name="date_channel_name">تاریخ امروز</string>
+    <string name="date_channel_desc">نمایش دائمی تاریخ شمسی</string>
+    <string name="notification_gregorian">میلادی: %1$s</string>
+    <string name="notification_hijri">قمری: %1$s</string>
+    <string name="notification_event">مناسبت: %1$s</string>
+    <string name="notification_tasks">%1$s کار برای امروز</string>
+    <string name="notification_tasks_all_done">همهٔ کارهای امروز انجام شده</string>
+    <string name="notification_memories">%1$s خاطره</string>
+    <string name="notification_anniversary">سالگرد: %1$s</string>
 
     <!-- Settings -->
     <string name="settings_title">تنظیمات</string>
@@ -58,72 +175,53 @@
     <string name="settings_theme_dark">تیره</string>
     <string name="settings_notifications">اعلان‌ها</string>
     <string name="settings_date_notification">نمایش تاریخ در نوار وضعیت</string>
-    <string name="settings_date_notification_desc">تاریخ شمسی امروز را به‌صورت دائمی در اعلان‌ها نشان می‌دهد.</string>
-    <string name="settings_azan">تنظیمات اذان</string>
-    <string name="settings_prayers">نمازها</string>
-    <string name="settings_volume">بلندی صدا</string>
-    <string name="settings_volume_value">%1$s٪</string>
-    <string name="settings_calculation_method">روش محاسبه</string>
-    <string name="settings_asr_juristic">مذهب محاسبه عصر</string>
-    <string name="settings_asr_shafi">شافعی</string>
-    <string name="settings_asr_hanafi">حنفی</string>
-    <string name="settings_city">شهر پیش‌فرض</string>
+    <string name="settings_date_notification_desc">تاریخ شمسی امروز را به‌صورت دائمی نشان می‌دهد؛ با باز کردن اعلان، تاریخ قمری و میلادی هم دیده می‌شود.</string>
+    <string name="settings_reminders">یادآوری‌ها</string>
+    <string name="settings_reminder_test">ارسال یادآوری آزمایشی</string>
+    <string name="settings_reminder_test_desc">با یک ضربه بررسی کن اعلان‌ها درست نمایش داده می‌شوند.</string>
+    <string name="settings_reminder_test_action">ارسال</string>
+    <string name="settings_notifications_blocked">اجازهٔ اعلان داده نشده است.</string>
+    <string name="settings_calendar_section">تقویم</string>
     <string name="settings_week_start">شروع هفته: شنبه</string>
     <string name="settings_week_start_desc">شروع هفته در این برنامه ثابت و برابر شنبه است.</string>
     <string name="settings_about">درباره</string>
     <string name="settings_version">نسخه</string>
     <string name="settings_battery_optimization">بهینه‌سازی باتری</string>
-    <string name="settings_battery_optimization_desc">برای اطمینان از پخش به‌موقع اذان، برنامه را از بهینه‌سازی باتری مستثنی کنید.</string>
+    <string name="settings_battery_optimization_desc">برای اینکه یادآوری‌ها سر وقت برسند، برنامه را از بهینه‌سازی باتری مستثنی کن.</string>
     <string name="settings_battery_exempt">مستثنی از بهینه‌سازی</string>
     <string name="settings_exact_alarm">اجازه هشدار دقیق</string>
-    <string name="settings_exact_alarm_desc">برای پخش اذان در زمان دقیق لازم است.</string>
+    <string name="settings_exact_alarm_desc">برای رسیدن یادآوری‌ها در زمان دقیق لازم است.</string>
     <string name="settings_exact_alarm_granted">مجوز هشدار دقیق داده شده است.</string>
 
-    <!-- Per-prayer settings -->
-    <string name="prayer_enabled">فعال</string>
-    <string name="prayer_sound">صدا</string>
-    <string name="prayer_offset">تنظیم دقیقه (±)</string>
-    <string name="sound_azan">اذان</string>
-    <string name="sound_beep">بوق کوتاه</string>
-    <string name="sound_silent">فقط اعلان</string>
-
     <!-- Onboarding / permissions -->
-    <string name="onboarding_welcome">به تقویم و اذان خوش آمدید</string>
+    <string name="onboarding_welcome">به تقویم و برنامه خوش آمدید</string>
+    <string name="onboarding_subtitle">کارها، خاطره‌ها و سالگردهایت را روی روزهای تقویم بچین؛ ما سر وقت بهت یادآوری می‌کنیم.</string>
     <string name="onboarding_notifications_title">اجازه اعلان</string>
-    <string name="onboarding_notifications_desc">برای نمایش اذان و تاریخ در نوار وضعیت به این مجوز نیاز داریم.</string>
+    <string name="onboarding_notifications_desc">برای نمایش تاریخ در نوار وضعیت و فرستادن یادآوری کارها و سالگردها به این مجوز نیاز داریم.</string>
     <string name="onboarding_battery_title">بهینه‌سازی باتری</string>
-    <string name="onboarding_battery_desc">در برخی گوشی‌ها (شیائومی، سامسونگ، هواوی، اوپو) بهینه‌سازی باتری ممکن است مانع پخش اذان شود. برای اطمینان، برنامه را از این بهینه‌سازی مستثنی کنید.</string>
+    <string name="onboarding_battery_desc">در برخی گوشی‌ها (شیائومی، سامسونگ، هواوی، اوپو) بهینه‌سازی باتری ممکن است مانع رسیدن به‌موقع یادآوری‌ها شود. برای اطمینان، برنامه را از این بهینه‌سازی مستثنی کن.</string>
     <string name="onboarding_battery_action">مستثنی کردن</string>
     <string name="onboarding_skip">بعداً</string>
-    <string name="onboarding_continue">ادامه</string>
+    <string name="onboarding_continue">شروع کنیم</string>
     <string name="onboarding_allow">اجازه دادن</string>
-
-    <!-- Azan notification -->
-    <string name="azan_channel_name">اذان</string>
-    <string name="azan_channel_desc">اعلان اذان با صدا</string>
-    <string name="azan_notification_title">وقت اذان است</string>
-    <string name="azan_stop">توقف</string>
-    <string name="azan_notification_body">%1$s — ساعت %2$s</string>
-
-    <!-- Date notification -->
-    <string name="date_channel_name">تاریخ امروز</string>
-    <string name="date_channel_desc">نمایش دائمی تاریخ شمسی</string>
-    <string name="next_prayer_notification">نماز بعدی: %1$s ساعت %2$s</string>
 
     <!-- Widgets -->
     <string name="widget_date_label">تاریخ امروز</string>
-    <string name="widget_next_prayer_label">تاریخ و نماز بعدی</string>
+    <string name="widget_day_tasks_label">برنامهٔ امروز</string>
     <string name="widget_month_label">تقویم ماه</string>
+    <string name="widget_today_tasks_empty">امروز کاری نداری؛ روز خوبی داشته باشی!</string>
+    <string name="widget_today_tasks_more">و %1$s کار دیگر</string>
 
     <!-- Widget previews (shown in the launcher's widget picker) -->
     <string name="widget_preview_weekday">شنبه</string>
     <string name="widget_preview_day">۱۲ آذر</string>
     <string name="widget_preview_year">۱۴۰۵</string>
-    <string name="widget_preview_next_prayer">اذان صبح — ۰۴:۴۳</string>
+    <string name="widget_preview_today_task1">خرید هدیه تولد — ۱۷:۳۰</string>
+    <string name="widget_preview_today_task2">تماس با مامان — ۲۰:۰۰</string>
     <string name="widget_preview_month_title">آذر ۱۴۰۵</string>
     <string name="widget_preview_month_days">ش  ی  د  س  چ  پ  ج\n۱  ۲  ۳  ۴  ۵  ۶  ۷\n۸  ۹  ۱۰ ۱۱ ۱۲ ۱۳ ۱۴\n۱۵ ۱۶ ۱۷ ۱۸ ۱۹ ۲۰ ۲۱\n۲۲ ۲۳ ۲۴ ۲۵ ۲۶ ۲۷ ۲۸\n۲۹ ۳۰ ۱  ۲  ۳  ۴  ۵</string>
 
     <!-- About -->
-    <string name="about_description">تقویم شمسی، قمری و میلادی به همراه اوقات شرعی و اذان برای شهرهای ایران.</string>
+    <string name="about_description">تقویم شمسی، قمری و میلادی به همراه دفتر روزانه، کارها، خاطره‌ها و سالگردها.</string>
     <string name="about_data_source">منبع مناسبت‌ها: time.ir</string>
 </resources>

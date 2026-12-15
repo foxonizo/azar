@@ -1,41 +1,42 @@
 package ir.timeir.notification
 
 import android.annotation.SuppressLint
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import ir.timeir.MainActivity
 import ir.timeir.R
-import ir.timeir.data.AppSettings
-import ir.timeir.data.CitiesRepository
 import ir.timeir.data.EventsRepository
-import ir.timeir.data.PrayerTimesProvider
+import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.DateFormatters
-import ir.timeir.domain.prayer.PrayerSchedule
-import ir.timeir.domain.prayer.PrayerType
+import ir.timeir.domain.format.PersianDigits
+import ir.timeir.domain.planner.PlannerQueries
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
-import java.time.ZonedDateTime
 
 /**
  * The persistent, foreground-free ongoing notification that shows today's
- * Jalali date (with a dynamically-drawn day-number icon), the Gregorian and
- * Hijri dates, today's event if any, and the next prayer time.
+ * Shamsi date with a dynamically drawn day-number icon.
+ *
+ * Collapsed it shows only the Shamsi date in a large bold font; when expanded
+ * (pulled down) it also shows the Gregorian and Hijri dates and a summary of
+ * the day. Tapping it opens the planner board for today.
  */
 class DateNotification(
-    private val context: Context,
+    context: Context,
     private val settingsRepository: SettingsRepository,
     private val eventsRepository: EventsRepository,
-    private val citiesRepository: CitiesRepository,
-    private val prayerProvider: PrayerTimesProvider,
+    private val plannerRepository: PlannerRepository,
 ) {
-    private val notificationManager = NotificationManagerCompat.from(context)
+    private val appContext = context.applicationContext
+    private val notificationManager = NotificationManagerCompat.from(appContext)
 
     // canPost() checks POST_NOTIFICATIONS/notification settings, so this is safe;
     // lint cannot see through that helper.
@@ -46,7 +47,7 @@ class DateNotification(
             notificationManager.cancel(ID)
             return
         }
-        if (!NotificationChannels.canPost(context)) return
+        if (!NotificationChannels.canPost(appContext)) return
 
         val today = JalaliDate.fromGregorian(LocalDate.now())
         val gregorian = today.toGregorian()
@@ -56,61 +57,83 @@ class DateNotification(
         val eventTitle = todaysEvents.firstOrNull { it.rule.isHoliday }?.rule?.title
             ?: todaysEvents.firstOrNull()?.rule?.title
 
-        val body = buildString {
-            append(DateFormatters.gregorian(gregorian))
-            append("  ·  ")
-            append(DateFormatters.hijri(hijri))
-            if (eventTitle != null) {
-                append('\n')
-                append(eventTitle)
+        val planner = plannerRepository.snapshot()
+        val tasks = PlannerQueries.tasksOn(planner, gregorian)
+        val openTasks = tasks.count { !it.done }
+        val memories = PlannerQueries.memoriesOn(planner, gregorian)
+        val anniversaries = PlannerQueries.anniversariesOn(planner, gregorian)
+
+        val shamsi = DateFormatters.jalaliWithWeekday(today)
+        val gregorianLine = appContext.getString(
+            R.string.notification_gregorian,
+            DateFormatters.gregorian(gregorian),
+        )
+        val hijriLine = appContext.getString(
+            R.string.notification_hijri,
+            DateFormatters.hijri(hijri),
+        )
+
+        val summary = buildList {
+            eventTitle?.let { add(appContext.getString(R.string.notification_event, it)) }
+            if (openTasks > 0) {
+                add(appContext.getString(R.string.notification_tasks, PersianDigits.toPersian(openTasks)))
+            } else if (tasks.isNotEmpty()) {
+                add(appContext.getString(R.string.notification_tasks_all_done))
             }
-            nextPrayerText(settings)?.let {
-                append('\n')
-                append(it)
+            if (memories.isNotEmpty()) {
+                add(appContext.getString(R.string.notification_memories, PersianDigits.toPersian(memories.size)))
+            }
+            anniversaries.forEach { add(appContext.getString(R.string.notification_anniversary, it.title)) }
+        }.joinToString("  ·  ")
+
+        // The notification shade follows the system dark mode, not the app's
+        // theme setting, so pick text colors from the system configuration.
+        val night = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val titleColor = Color.parseColor(if (night) "#FFB9AEFF" else "#FF4B3FD6")
+        val textColor = Color.parseColor(if (night) "#FFEAE6F5" else "#FF26243A")
+        val mutedColor = Color.parseColor(if (night) "#FFC6C0DA" else "#FF5F5A78")
+
+        val collapsed = RemoteViews(appContext.packageName, R.layout.notification_date_collapsed).apply {
+            setTextViewText(R.id.notification_date_title, shamsi)
+            setTextColor(R.id.notification_date_title, textColor)
+        }
+        val expanded = RemoteViews(appContext.packageName, R.layout.notification_date_expanded).apply {
+            setTextViewText(R.id.notification_date_big, shamsi)
+            setTextColor(R.id.notification_date_big, titleColor)
+            setTextViewText(R.id.notification_date_gregorian, gregorianLine)
+            setTextColor(R.id.notification_date_gregorian, textColor)
+            setTextViewText(R.id.notification_date_hijri, hijriLine)
+            setTextColor(R.id.notification_date_hijri, textColor)
+            if (summary.isNotEmpty()) {
+                setTextViewText(R.id.notification_date_extra, summary)
+                setTextColor(R.id.notification_date_extra, mutedColor)
+                setViewVisibility(R.id.notification_date_extra, View.VISIBLE)
+            } else {
+                setViewVisibility(R.id.notification_date_extra, View.GONE)
             }
         }
 
-        val icon = IconCompat.createWithBitmap(DayNumberIcon.create(context, today.day))
-        val notification = NotificationCompat.Builder(context, NotificationChannels.DATE)
+        val icon = IconCompat.createWithBitmap(DayNumberIcon.create(appContext, today.day))
+        val notification = NotificationCompat.Builder(appContext, NotificationChannels.DATE)
             .setSmallIcon(icon)
-            .setContentTitle(DateFormatters.jalaliWithWeekday(today))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle(shamsi)
+            .setContentText(gregorianLine)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(collapsed)
+            .setCustomBigContentView(expanded)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setContentIntent(openAppIntent())
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(ReminderNotifier.openDateIntent(appContext, gregorian, ID))
             .build()
 
         notificationManager.notify(ID, notification)
     }
 
     fun cancel() = notificationManager.cancel(ID)
-
-    private suspend fun nextPrayerText(settings: AppSettings): String? {
-        val city = citiesRepository.findById(settings.cityId) ?: return null
-        val parameters = prayerProvider.parameters(settings)
-        val (today, tomorrow) = prayerProvider.todayAndTomorrow(city, parameters)
-        val now = ZonedDateTime.now(city.timezone)
-        val next = PrayerSchedule.nextTrigger(now, today, tomorrow, PrayerType.AZAN_TYPES)
-            ?: return null
-        return context.getString(
-            R.string.next_prayer_notification,
-            next.type.persianName,
-            DateFormatters.time(next.time.hour, next.time.minute),
-        )
-    }
-
-    private fun openAppIntent(): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        return PendingIntent.getActivity(
-            context, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-    }
 
     companion object {
         const val ID = 1001

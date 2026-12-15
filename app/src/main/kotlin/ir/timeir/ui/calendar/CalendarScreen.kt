@@ -8,22 +8,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,66 +39,159 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import ir.timeir.R
+import ir.timeir.di.appContainer
 import ir.timeir.di.appViewModel
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
+import ir.timeir.domain.event.EventOccurrence
 import ir.timeir.domain.format.CalendarNames
+import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
+import ir.timeir.domain.planner.PlannerData
+import ir.timeir.domain.planner.PlannerQueries
+import ir.timeir.ui.planner.PlannerViewModel
+import ir.timeir.ui.planner.SoftIconBadge
+import ir.timeir.ui.planner.TaskPalette
+import ir.timeir.ui.theme.appTextStyle
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private const val MIN_YEAR = 1300
 private const val MAX_YEAR = 1500
 private val PAGE_COUNT = (MAX_YEAR - MIN_YEAR + 1) * 12
 
+/**
+ * Test tag on the grid cell of the current day. Several pages of the month pager
+ * are composed at once, so a day number alone is ambiguous in UI tests.
+ */
+internal const val TODAY_CELL_TEST_TAG = "calendar_today_cell"
+
 private fun pageOf(year: Int, month: Int) = (year - MIN_YEAR) * 12 + (month - 1)
 private fun monthOf(page: Int) = (MIN_YEAR + page / 12) to (page % 12 + 1)
 
+/** Everything that puts a colored dot under a day in the month grid. */
+private data class DayMarker(
+    val hasEvent: Boolean = false,
+    val isHoliday: Boolean = false,
+    val hasTask: Boolean = false,
+    val hasMemory: Boolean = false,
+    val hasAnniversary: Boolean = false,
+) {
+    val isEmpty: Boolean get() = !hasEvent && !hasTask && !hasMemory && !hasAnniversary
+}
+
 @Composable
-fun CalendarScreen(viewModel: CalendarViewModel = appViewModel()) {
-    val today = viewModel.today
+fun CalendarScreen(
+    onOpenDay: (LocalDate) -> Unit,
+    viewModel: CalendarViewModel = appViewModel(),
+    plannerViewModel: PlannerViewModel = appViewModel(),
+) {
+    val planner by plannerViewModel.data.collectAsState()
+    var today by remember { mutableStateOf(JalaliDate.fromGregorian(LocalDate.now())) }
+    // Coming back to the app on a new day must move "today" without a restart.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        today = JalaliDate.fromGregorian(LocalDate.now())
+    }
     val todayPage = pageOf(today.year, today.month)
     val pagerState = rememberPagerState(initialPage = todayPage) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val currentMonth = monthOf(pagerState.currentPage)
-    var selectedDay by remember { mutableStateOf<JalaliDate?>(null) }
+    val todayGregorian = remember(today) { today.toGregorian() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         MonthHeader(
             year = currentMonth.first,
             month = currentMonth.second,
             isToday = pagerState.currentPage == todayPage,
             onBackToToday = { scope.launch { pagerState.animateScrollToPage(todayPage) } },
         )
-        WeekdayHeader()
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            val (year, month) = monthOf(page)
-            val events = viewModel.eventsForMonth(year, month)
-            MonthGrid(
-                year = year,
-                month = month,
-                today = today,
-                selectedDay = selectedDay,
-                events = events,
-                onDayClick = { selectedDay = it },
-            )
-        }
-    }
 
-    selectedDay?.let { day ->
-        DaySheet(
-            day = day,
-            occurrences = viewModel.eventsForDate(day),
-            onDismiss = { selectedDay = null },
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 2.dp,
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
+                WeekdayHeader()
+                Spacer(modifier = Modifier.height(4.dp))
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                ) { page ->
+                    val (year, month) = monthOf(page)
+                    val events = viewModel.eventsForMonth(year, month)
+                    val markers = markersForMonth(planner, events, year, month)
+                    MonthGrid(
+                        year = year,
+                        month = month,
+                        today = today,
+                        markers = markers,
+                        onDayClick = { day -> onOpenDay(JalaliDate(year, month, day).toGregorian()) },
+                    )
+                }
+            }
+        }
+
+        TodayPeekCard(
+            date = todayGregorian,
+            planner = planner,
+            onClick = { onOpenDay(todayGregorian) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }
+}
+
+private fun markersForMonth(
+    planner: PlannerData,
+    events: Map<Int, List<EventOccurrence>>,
+    year: Int,
+    month: Int,
+): Map<Int, DayMarker> {
+    val result = HashMap<Int, DayMarker>()
+    fun update(day: Int, transform: (DayMarker) -> DayMarker) {
+        result[day] = transform(result[day] ?: DayMarker())
+    }
+    for ((day, list) in events) {
+        update(day) { it.copy(hasEvent = true, isHoliday = it.isHoliday || list.any { e -> e.rule.isHoliday }) }
+    }
+    fun jalaliOf(date: LocalDate): JalaliDate = JalaliDate.fromGregorian(date)
+    for (task in planner.tasks) {
+        val j = jalaliOf(task.date)
+        if (j.year == year && j.month == month) update(j.day) { it.copy(hasTask = true) }
+    }
+    for (memory in planner.memories) {
+        val j = jalaliOf(memory.date)
+        if (j.year == year && j.month == month) update(j.day) { it.copy(hasMemory = true) }
+    }
+    for (anniversary in planner.anniversaries) {
+        if (anniversary.month != month) continue
+        val day = JalaliDate.fromGregorian(ir.timeir.domain.planner.AnniversaryDates.occurrenceInYear(anniversary, year)).day
+        update(day) { it.copy(hasAnniversary = true) }
+    }
+    return result
 }
 
 @Composable
@@ -113,41 +212,41 @@ private fun MonthHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "${CalendarNames.jalaliMonths[month - 1]} ${PersianDigits.toPersian(year)}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 text = gregorianRange,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = hijriRange,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (!isToday) {
-            IconButton(onClick = onBackToToday) {
-                Icon(
-                    imageVector = Icons.Filled.Today,
-                    contentDescription = stringResource(R.string.back_to_today),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+            FilledTonalButton(
+                onClick = onBackToToday,
+                shape = CircleShape,
+            ) {
+                Icon(Icons.Filled.Today, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.today))
             }
         }
     }
 }
 
 @Composable
-private fun gregorianRangeText(first: java.time.LocalDate, last: java.time.LocalDate): String {
+private fun gregorianRangeText(first: LocalDate, last: LocalDate): String {
     val months = CalendarNames.gregorianMonths
     val to = stringResource(R.string.range_to)
     return if (first.monthValue == last.monthValue) {
@@ -175,13 +274,14 @@ private fun hijriRangeText(first: ir.timeir.domain.calendar.HijriDate, last: ir.
 @Composable
 private fun WeekdayHeader() {
     val weekdays = stringArrayResource(R.array.weekday_short)
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
         weekdays.forEachIndexed { index, label ->
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
                 color = if (index == 6) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -194,28 +294,25 @@ private fun MonthGrid(
     year: Int,
     month: Int,
     today: JalaliDate,
-    selectedDay: JalaliDate?,
-    events: Map<Int, List<ir.timeir.domain.event.EventOccurrence>>,
-    onDayClick: (JalaliDate) -> Unit,
+    markers: Map<Int, DayMarker>,
+    onDayClick: (Int) -> Unit,
 ) {
     val first = JalaliDate(year, month, 1)
     val leadingBlanks = first.weekday.ordinal
     val daysInMonth = first.monthLength
+    val weeks = (leadingBlanks + daysInMonth + 6) / 7
 
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
-        repeat(totalCells / 7) { week ->
-            Row(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        repeat(weeks) { week ->
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 for (col in 0 until 7) {
-                    val cellIndex = week * 7 + col
-                    val dayNumber = (cellIndex - leadingBlanks + 1).takeIf { it in 1..daysInMonth }
+                    val dayNumber = (week * 7 + col - leadingBlanks + 1).takeIf { it in 1..daysInMonth }
                     DayCell(
                         day = dayNumber,
                         isFriday = col == 6,
                         isToday = dayNumber != null && dayNumber == today.day && year == today.year && month == today.month,
-                        isSelected = dayNumber != null && selectedDay?.let { it.year == year && it.month == month && it.day == dayNumber } == true,
-                        occurrences = dayNumber?.let { events[it] } ?: emptyList(),
-                        onClick = { if (dayNumber != null) onDayClick(JalaliDate(year, month, dayNumber)) },
+                        marker = dayNumber?.let { markers[it] } ?: DayMarker(),
+                        onClick = { if (dayNumber != null) onDayClick(dayNumber) },
                     )
                 }
             }
@@ -228,69 +325,145 @@ private fun RowScope.DayCell(
     day: Int?,
     isFriday: Boolean,
     isToday: Boolean,
-    isSelected: Boolean,
-    occurrences: List<ir.timeir.domain.event.EventOccurrence>,
+    marker: DayMarker,
     onClick: () -> Unit,
 ) {
-    val isHoliday = occurrences.any { it.rule.isHoliday }
-    val background = when {
-        day == null -> Color.Transparent
-        isToday -> MaterialTheme.colorScheme.primary
-        isSelected -> MaterialTheme.colorScheme.primaryContainer
-        else -> Color.Transparent
-    }
+    val scheme = MaterialTheme.colorScheme
+    val background = if (isToday) scheme.primary else Color.Transparent
     val textColor = when {
         day == null -> Color.Transparent
-        isToday -> MaterialTheme.colorScheme.onPrimary
-        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-        isFriday || isHoliday -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.onSurface
+        isToday -> scheme.onPrimary
+        isFriday || marker.isHoliday -> scheme.error
+        else -> scheme.onSurface
     }
-    val dotColor = if (isHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
 
-    val description = if (day == null) null else buildString {
-        append(PersianDigits.toPersian(day))
-        if (occurrences.isNotEmpty()) {
-            append("، ")
-            append(occurrences.joinToString("، ") { it.rule.title })
-        }
-    }
+    val taskDot = TaskPalette.accent(ir.timeir.domain.planner.TaskColor.VIOLET)
+    val description = if (day == null) null else PersianDigits.toPersian(day)
 
     Box(
         modifier = Modifier
             .weight(1f)
-            .aspectRatio(1f)
-            .padding(2.dp)
-            .clip(CircleShape)
-            .background(background)
-            .then(if (day != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .then(
-                if (description != null) {
-                    Modifier.semantics { contentDescription = description }
-                } else {
-                    Modifier
-                },
-            ),
+            .fillMaxHeight()
+            .padding(2.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (day != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(background)
+                    .clickable(onClick = onClick)
+                    .then(
+                        if (description != null) {
+                            Modifier.semantics { contentDescription = description }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(if (isToday) Modifier.testTag(TODAY_CELL_TEST_TAG) else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
                     text = PersianDigits.toPersian(day),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
+                    style = appTextStyle(size = 18, lineHeight = 24, weight = if (isToday) FontWeight.Bold else FontWeight.Medium),
                     color = textColor,
+                    maxLines = 1,
                 )
-                if (occurrences.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(dotColor),
-                    )
+                if (!marker.isEmpty) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        if (marker.hasEvent) Dot(if (isToday) scheme.onPrimary else scheme.error)
+                        if (marker.hasTask) Dot(if (isToday) scheme.onPrimary else taskDot)
+                        if (marker.hasMemory) Dot(if (isToday) scheme.onPrimary else scheme.secondary)
+                        if (marker.hasAnniversary) Dot(if (isToday) scheme.onPrimary else scheme.tertiary)
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Dot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(5.dp)
+            .clip(CircleShape)
+            .background(color),
+    )
+}
+
+@Composable
+private fun TodayPeekCard(
+    date: LocalDate,
+    planner: PlannerData,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = appContainer()
+    val jalali = remember(date) { JalaliDate.fromGregorian(date) }
+    val tasks = PlannerQueries.tasksOn(planner, date)
+    val openTasks = tasks.count { !it.done }
+    val memories = PlannerQueries.memoriesOn(planner, date)
+    val anniversaries = PlannerQueries.anniversariesOn(planner, date)
+    val events = remember(jalali) { container.eventsRepository.eventsForDate(jalali) }
+    val eventTitle = events.firstOrNull { it.rule.isHoliday }?.rule?.title ?: events.firstOrNull()?.rule?.title
+
+    val tasksText = stringResource(R.string.calendar_peek_tasks, PersianDigits.toPersian(openTasks))
+    val memoriesText = stringResource(R.string.calendar_peek_memories, PersianDigits.toPersian(memories.size))
+    val anniversariesText =
+        stringResource(R.string.calendar_peek_anniversaries, PersianDigits.toPersian(anniversaries.size))
+    val summary = buildList {
+        if (openTasks > 0) add(tasksText)
+        if (memories.isNotEmpty()) add(memoriesText)
+        if (anniversaries.isNotEmpty()) add(anniversariesText)
+        eventTitle?.let { add(it) }
+    }.joinToString("  ·  ")
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SoftIconBadge(
+                icon = Icons.Filled.CalendarToday,
+                tint = MaterialTheme.colorScheme.primary,
+                background = MaterialTheme.colorScheme.primaryContainer,
+                size = 42.dp,
+                iconSize = 20.dp,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.today) + " · " + DateFormatters.jalaliWithWeekday(jalali),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = summary.ifEmpty { stringResource(R.string.calendar_peek_empty) },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Filled.ChevronLeft,
+                contentDescription = stringResource(R.string.calendar_open_day),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
         }
     }
 }

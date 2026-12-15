@@ -1,13 +1,9 @@
 package ir.timeir.domain.format
 
-import ir.timeir.domain.city.City
-import ir.timeir.domain.city.CitySearch
-import ir.timeir.domain.prayer.GeoCoordinates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneId
 
 class PersianDigitsTest {
 
@@ -59,56 +55,6 @@ class TextNormalizerTest {
     @Test
     fun `maps arabic digits to persian`() {
         assertEquals("۲۲", TextNormalizer.normalize("٢٢"))
-    }
-}
-
-class CitySearchTest {
-
-    private val cities = listOf(
-        city("tehran", "تهران", "تهران"),
-        city("tabriz", "تبریز", "آذربایجان شرقی"),
-        city("shiraz", "شیراز", "فارس"),
-        city("kerman", "کرمان", "کرمان"),
-        city("kermanshah", "کرمانشاه", "کرمانشاه"),
-    )
-
-    private fun city(id: String, name: String, province: String) =
-        City(id, name, province, GeoCoordinates(35.0, 51.0), ZoneId.of("Asia/Tehran"))
-
-    @Test
-    fun `search by persian name`() {
-        val result = CitySearch.search("تهران", cities)
-        assertEquals(listOf("تهران"), result.map { it.name })
-    }
-
-    @Test
-    fun `search normalizes arabic characters`() {
-        // Type the Arabic ي (U+064A) form of شیراز
-        val result = CitySearch.search("شيراز", cities) // Arabic ي
-        assertEquals(listOf("شیراز"), result.map { it.name })
-    }
-
-    @Test
-    fun `prefix match ranks before substring`() {
-        val result = CitySearch.search("کرمان", cities)
-        // Both "کرمان" and "کرمانشاه" start with کرمان; shorter (exact) first.
-        assertEquals("کرمان", result.first().name)
-    }
-
-    @Test
-    fun `search by province`() {
-        val result = CitySearch.search("فارس", cities)
-        assertEquals(listOf("شیراز"), result.map { it.name })
-    }
-
-    @Test
-    fun `empty query returns all`() {
-        assertEquals(cities.size, CitySearch.search("", cities).size)
-    }
-
-    @Test
-    fun `no match returns empty`() {
-        assertTrue(CitySearch.search("ناموجود", cities).isEmpty())
     }
 }
 

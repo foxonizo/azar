@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand (Persian turquoise). -->
-    <color name="brand">#0E7490</color>
-    <color name="ic_launcher_background">#0E7490</color>
+    <!-- Brand violet, matching the Compose theme. -->
+    <color name="brand">#6D5DF6</color>
+    <color name="ic_launcher_background">#6D5DF6</color>
 </resources>

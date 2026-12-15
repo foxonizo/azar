@@ -1,51 +1,62 @@
 package ir.timeir.di
 
 import android.content.Context
-import ir.timeir.alarm.AlarmScheduler
-import ir.timeir.data.CitiesRepository
 import ir.timeir.data.EventsRepository
-import ir.timeir.data.PrayerTimesProvider
+import ir.timeir.data.PhotoStore
+import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
-import ir.timeir.domain.prayer.AdhanPrayerTimesCalculator
-import ir.timeir.domain.prayer.PrayerTimesCalculator
 import ir.timeir.notification.DateNotification
+import ir.timeir.notification.NotificationChannels
+import ir.timeir.notification.ReminderNotifier
+import ir.timeir.reminder.ReminderDelivery
+import ir.timeir.reminder.ReminderScheduler
 import ir.timeir.widget.WidgetUpdater
 
 /**
  * Manual dependency container. A single [AppContainer] is owned by
- * [ir.timeir.TimeIrApp] and shared across activities, receivers, the service and
- * the widgets. Manual DI was chosen over Hilt to keep the build simple (no KSP)
- * and because the framework components (receivers, service, Glance widgets)
- * already need programmatic access to shared instances; see DECISIONS.md.
+ * [ir.timeir.TimeIrApp] and shared across activities, receivers and the Glance
+ * widgets. Manual DI was chosen over Hilt to keep the build simple (no KSP) and
+ * because the framework components (receivers, Glance widgets) already need
+ * programmatic access to shared instances; see DECISIONS.md.
  */
 class AppContainer(context: Context) {
 
-    val settingsRepository: SettingsRepository = SettingsRepository(context.applicationContext)
-    val citiesRepository: CitiesRepository = CitiesRepository(context.applicationContext)
-    val eventsRepository: EventsRepository = EventsRepository(context.applicationContext)
+    private val appContext: Context = context.applicationContext
 
-    val prayerTimesCalculator: PrayerTimesCalculator = AdhanPrayerTimesCalculator()
-    val prayerTimesProvider: PrayerTimesProvider = PrayerTimesProvider(prayerTimesCalculator)
+    val settingsRepository: SettingsRepository = SettingsRepository(appContext)
+    val eventsRepository: EventsRepository = EventsRepository(appContext)
+    val photoStore: PhotoStore = PhotoStore(appContext)
+    val plannerRepository: PlannerRepository = PlannerRepository(appContext, photoStore)
 
-    val alarmScheduler: AlarmScheduler = AlarmScheduler(
-        context.applicationContext, settingsRepository, citiesRepository, prayerTimesProvider,
-    )
+    val reminderScheduler: ReminderScheduler = ReminderScheduler(appContext, plannerRepository)
+    val reminderDelivery: ReminderDelivery = ReminderDelivery(appContext, plannerRepository)
 
     val dateNotification: DateNotification = DateNotification(
-        context.applicationContext, settingsRepository, eventsRepository, citiesRepository, prayerTimesProvider,
+        appContext, settingsRepository, eventsRepository, plannerRepository,
     )
 
-    val widgetUpdater: WidgetUpdater = WidgetUpdater(context.applicationContext)
+    val widgetUpdater: WidgetUpdater = WidgetUpdater(appContext)
 
     /**
-     * Recomputes everything that depends on settings (alarm times, the ongoing
-     * date notification and all three widgets). Called after any setting that
-     * changes the computed prayer times, so the UI, the notification, the
-     * widgets and the scheduled alarms never disagree.
+     * Recomputes everything derived from user data and settings: scheduled
+     * reminders, the ongoing date notification and all three widgets. Called on
+     * app start, from maintenance/alarm receivers, after onboarding and after
+     * every planner or settings change, so nothing shows stale values.
      */
     suspend fun refreshDerivedState() {
-        alarmScheduler.rescheduleAll()
+        reminderScheduler.rescheduleAll()
         dateNotification.update()
         widgetUpdater.updateAll()
+    }
+
+    /**
+     * Posts an immediate reminder notification (used by the Settings test
+     * button). Returns false when notifications are not allowed, so the UI can
+     * tell the user why nothing appeared.
+     */
+    fun sendTestReminder(): Boolean {
+        if (!NotificationChannels.canPost(appContext)) return false
+        ReminderNotifier.notifyTest(appContext)
+        return true
     }
 }
