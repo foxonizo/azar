@@ -6,12 +6,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
-import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
 import ir.timeir.notification.DateNotificationService
 import ir.timeir.ui.navigation.AzarNavHost
@@ -57,8 +62,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
-            val darkTheme = when (settings.themeMode) {
+            // `null` until DataStore emits the persisted settings, so returning
+            // users never see the onboarding/permission page flash on launch.
+            val settings by container.settingsRepository.settings.collectAsState(initial = null)
+            val darkTheme = when (settings?.themeMode ?: ThemeMode.SYSTEM) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -120,16 +127,21 @@ private fun AppRoot(
     onOpenDateConsumed: () -> Unit,
 ) {
     val container = appContainer()
-    val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
-
-    if (!settings.onboardingCompleted) {
-        OnboardingScreen()
-    } else {
-        AzarNavHost(
-            openDate = openDate,
-            openSummary = openSummary,
-            openHealth = openHealth,
-            onOpenDateConsumed = onOpenDateConsumed,
-        )
+    val settings by container.settingsRepository.settings.collectAsState(initial = null)
+    val current = settings
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        when {
+            current == null -> Box(modifier = Modifier.fillMaxSize())
+            !current.onboardingCompleted -> OnboardingScreen()
+            else -> AzarNavHost(
+                openDate = openDate,
+                openSummary = openSummary,
+                openHealth = openHealth,
+                onOpenDateConsumed = onOpenDateConsumed,
+            )
+        }
     }
 }
