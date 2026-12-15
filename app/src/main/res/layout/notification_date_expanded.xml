@@ -2,7 +2,7 @@
 <!--
   Expanded (pulled-down) state of the ongoing date notification: the Shamsi date
   as the headline, then the Gregorian and Hijri equivalents and a short summary
-  of the day (events, tasks, memories, anniversaries).
+  of the day (events, tasks, work time, journal pages, anniversaries).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/vazirmatn_bold"
         android:maxLines="1"
-        android:textSize="22sp"
+        android:textSize="28sp"
         android:textStyle="bold"
         tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 
@@ -32,7 +32,7 @@
         android:layout_marginTop="8dp"
         android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="18sp"
         tools:text="میلادی: ۱۴ دسامبر ۲۰۲۶" />
 
     <TextView
@@ -42,7 +42,7 @@
         android:layout_marginTop="2dp"
         android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="18sp"
         tools:text="قمری: ۴ رجب ۱۴۴۸" />
 
     <TextView
@@ -52,6 +52,7 @@
         android:layout_marginTop="8dp"
         android:fontFamily="@font/vazirmatn_regular"
         android:lineSpacingExtra="2dp"
-        android:textSize="14sp"
+        android:textSize="16sp"
         tools:text="مناسبت: شب یلدا · ۳ کار برای امروز" />
 </LinearLayout>
+

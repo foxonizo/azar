@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ir.timeir.data.AppSettings
 import ir.timeir.di.AppContainer
+import ir.timeir.domain.city.City
 import ir.timeir.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,17 +14,40 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val settingsRepository = container.settingsRepository
-    private val dateNotification = container.dateNotification
 
     val settings: StateFlow<AppSettings> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     fun setTheme(mode: ThemeMode) = launch { settingsRepository.setThemeMode(mode) }
 
+    /**
+     * Stores the date-notification switch. [ir.timeir.MainActivity] keeps the
+     * foreground service in sync with the setting, which is what starts/stops
+     * the actual ongoing notification.
+     */
     fun setDateNotification(enabled: Boolean) = launch {
         settingsRepository.setDateNotificationEnabled(enabled)
-        if (enabled) dateNotification.update() else dateNotification.cancel()
     }
+
+    fun setWorkLogReminder(enabled: Boolean) = launch {
+        settingsRepository.setWorkLogReminderEnabled(enabled)
+        container.refreshDerivedState()
+    }
+
+    fun setPrayerTimesEnabled(enabled: Boolean) = launch {
+        settingsRepository.setPrayerTimesEnabled(enabled)
+    }
+
+    fun setPrayerCity(cityId: String) = launch {
+        settingsRepository.setPrayerCityId(cityId)
+    }
+
+    /** City list for the picker, filtered by [query]. */
+    fun searchCities(query: String): List<City> =
+        if (query.isBlank()) container.citiesRepository.all() else container.citiesRepository.search(query)
+
+    /** Persian name of the configured city, or an empty string when unknown. */
+    fun cityName(cityId: String): String = container.citiesRepository.findById(cityId)?.name.orEmpty()
 
     /** Posts an immediate test reminder; returns false when notifications are blocked. */
     fun sendTestReminder(): Boolean = container.sendTestReminder()

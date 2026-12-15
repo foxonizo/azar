@@ -1,8 +1,10 @@
 package ir.timeir
 
+import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +19,10 @@ import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
+import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
+import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -47,8 +53,10 @@ class AppUiTest {
             container.settingsRepository.setOnboardingCompleted()
             val data = container.plannerRepository.snapshot()
             data.tasks.forEach { container.plannerRepository.deleteTask(it.id) }
-            data.memories.forEach { container.plannerRepository.deleteMemory(it.id) }
+            data.journal.forEach { container.plannerRepository.deleteJournalPage(it.id) }
             data.anniversaries.forEach { container.plannerRepository.deleteAnniversary(it.id) }
+            container.settingsRepository.setPrayerTimesEnabled(true)
+            container.settingsRepository.setPrayerCityId("tehran")
             container.refreshDerivedState()
         }
         rule.waitUntil(timeoutMillis = 15_000) {
@@ -69,19 +77,21 @@ class AppUiTest {
     }
 
     @Test
-    fun tapping_today_opens_the_day_board_with_tasks_memories_anniversaries_and_events() {
+    fun tapping_today_opens_the_day_board_with_work_personal_tasks_journal_and_events() {
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
 
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("دفتر روز").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("کارهای روز").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("کارهای کاری").onFirst().assertIsDisplayed()
 
         // Scroll the board to the sections below the fold.
         val board = rule.onAllNodes(hasScrollAction()).onFirst()
-        board.performScrollToNode(hasText("خاطره‌ها"))
-        rule.onAllNodesWithText("خاطره‌ها").onFirst().assertIsDisplayed()
+        board.performScrollToNode(hasText("کارهای شخصی"))
+        rule.onAllNodesWithText("کارهای شخصی").onFirst().assertIsDisplayed()
+        board.performScrollToNode(hasText("دفتر خاطرات"))
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().assertIsDisplayed()
         board.performScrollToNode(hasText("سالگردها"))
         rule.onAllNodesWithText("سالگردها").onFirst().assertIsDisplayed()
         board.performScrollToNode(hasText("مناسبت‌های تقویم"))
@@ -112,18 +122,19 @@ class AppUiTest {
     }
 
     @Test
-    fun planner_tab_shows_tasks_memories_and_anniversaries_with_their_empty_states() {
+    fun planner_tab_shows_work_journal_and_anniversaries_with_their_empty_states() {
         openTab("برنامه")
 
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("برنامه‌ریز من").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("برنامه‌ریز من").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("هنوز کاری ثبت نکردی").onFirst().assertIsDisplayed()
+        // The work tab is the default one.
+        rule.onAllNodesWithText("هنوز کار کاری ثبت نکردی").onFirst().assertIsDisplayed()
 
-        rule.onAllNodesWithText("خاطرات").onFirst().performClick()
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithText("هنوز خاطره‌ای نداری").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("هنوز صفحه‌ای نداری").onFirst().assertIsDisplayed()
 
         rule.onAllNodesWithText("سالگردها").onFirst().performClick()
         rule.waitForIdle()
@@ -156,5 +167,93 @@ class AppUiTest {
             .performScrollToNode(hasText("نسخه", substring = true))
         rule.onAllNodesWithText("نسخه", substring = true).onFirst().assertIsDisplayed()
         rule.onAllNodesWithText(BuildConfig.VERSION_NAME, substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun calendar_tab_opens_the_upward_menu_with_prayer_times_and_calendar() {
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("اوقات شرعی").onFirst().assertIsDisplayed()
+        rule.onAllNodes(hasTestTag(CALENDAR_MENU_ITEM_TEST_TAG)).onFirst().assertIsDisplayed()
+
+        // Choosing «اوقات شرعی» opens the prayer screen of the configured city.
+        rule.onNodeWithTag(PRAYER_MENU_ITEM_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("اوقات امروز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("تهران").onFirst().assertIsDisplayed()
+
+        // The same menu leads back to the calendar.
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(CALENDAR_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(CALENDAR_MENU_ITEM_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun turning_prayer_times_off_hides_the_menu_entry() {
+        runBlocking { app.container.settingsRepository.setPrayerTimesEnabled(false) }
+        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            val settings = runBlocking { app.container.settingsRepository.settings.first() }
+            !settings.prayerTimesEnabled
+        }
+
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+        org.junit.Assert.assertTrue(
+            "no menu may open when prayer times are disabled",
+            rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isEmpty(),
+        )
+        // Leave the default for the other tests.
+        runBlocking { app.container.settingsRepository.setPrayerTimesEnabled(true) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun the_date_notification_tap_opens_the_summary_and_the_summary_opens_the_day_board() {
+        val today = LocalDate.now().toString()
+        // MainActivity is singleTask, so tapping the notification delivers its
+        // extras to the existing instance through onNewIntent; feed the same
+        // extras in directly to exercise that handler. The intent keeps the
+        // launcher action/category/component of the original launch intent so
+        // ActivityScenario still recognises the activity afterwards.
+        rule.activityRule.scenario.onActivity { activity ->
+            activity.onNewIntent(
+                Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                    component = android.content.ComponentName(activity, MainActivity::class.java)
+                    putExtra(MainActivity.EXTRA_OPEN_DATE, today)
+                    putExtra(MainActivity.EXTRA_OPEN_SUMMARY, true)
+                },
+            )
+        }
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("خلاصهٔ روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("خلاصهٔ روز").onFirst().assertIsDisplayed()
+        // Counts of the day and the official events at the bottom.
+        rule.onAllNodesWithText("کارها").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("صفحه‌های دفتر").onFirst().assertIsDisplayed()
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("مناسبت‌های روز"))
+        rule.onAllNodesWithText("مناسبت‌های روز").onFirst().assertIsDisplayed()
+
+        // The summary links on to the full day board.
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("مشاهدهٔ برنامهٔ کامل روز"))
+        rule.onAllNodesWithText("مشاهدهٔ برنامهٔ کامل روز").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("کارهای کاری").onFirst().assertIsDisplayed()
     }
 }

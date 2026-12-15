@@ -87,10 +87,10 @@ private data class DayMarker(
     val hasEvent: Boolean = false,
     val isHoliday: Boolean = false,
     val hasTask: Boolean = false,
-    val hasMemory: Boolean = false,
+    val hasJournal: Boolean = false,
     val hasAnniversary: Boolean = false,
 ) {
-    val isEmpty: Boolean get() = !hasEvent && !hasTask && !hasMemory && !hasAnniversary
+    val isEmpty: Boolean get() = !hasEvent && !hasTask && !hasJournal && !hasAnniversary
 }
 
 @Composable
@@ -182,9 +182,9 @@ private fun markersForMonth(
         val j = jalaliOf(task.date)
         if (j.year == year && j.month == month) update(j.day) { it.copy(hasTask = true) }
     }
-    for (memory in planner.memories) {
-        val j = jalaliOf(memory.date)
-        if (j.year == year && j.month == month) update(j.day) { it.copy(hasMemory = true) }
+    for (page in planner.journal) {
+        val j = jalaliOf(page.date)
+        if (j.year == year && j.month == month) update(j.day) { it.copy(hasJournal = true) }
     }
     for (anniversary in planner.anniversaries) {
         if (anniversary.month != month) continue
@@ -376,7 +376,7 @@ private fun RowScope.DayCell(
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (marker.hasEvent) Dot(if (isToday) scheme.onPrimary else scheme.error)
                         if (marker.hasTask) Dot(if (isToday) scheme.onPrimary else taskDot)
-                        if (marker.hasMemory) Dot(if (isToday) scheme.onPrimary else scheme.secondary)
+                        if (marker.hasJournal) Dot(if (isToday) scheme.onPrimary else scheme.secondary)
                         if (marker.hasAnniversary) Dot(if (isToday) scheme.onPrimary else scheme.tertiary)
                     }
                 }
@@ -406,18 +406,18 @@ private fun TodayPeekCard(
     val jalali = remember(date) { JalaliDate.fromGregorian(date) }
     val tasks = PlannerQueries.tasksOn(planner, date)
     val openTasks = tasks.count { !it.done }
-    val memories = PlannerQueries.memoriesOn(planner, date)
+    val journalPages = PlannerQueries.journalPagesOn(planner, date)
     val anniversaries = PlannerQueries.anniversariesOn(planner, date)
     val events = remember(jalali) { container.eventsRepository.eventsForDate(jalali) }
     val eventTitle = events.firstOrNull { it.rule.isHoliday }?.rule?.title ?: events.firstOrNull()?.rule?.title
 
     val tasksText = stringResource(R.string.calendar_peek_tasks, PersianDigits.toPersian(openTasks))
-    val memoriesText = stringResource(R.string.calendar_peek_memories, PersianDigits.toPersian(memories.size))
+    val journalText = stringResource(R.string.calendar_peek_journal, PersianDigits.toPersian(journalPages.size))
     val anniversariesText =
         stringResource(R.string.calendar_peek_anniversaries, PersianDigits.toPersian(anniversaries.size))
     val summary = buildList {
         if (openTasks > 0) add(tasksText)
-        if (memories.isNotEmpty()) add(memoriesText)
+        if (journalPages.isNotEmpty()) add(journalText)
         if (anniversaries.isNotEmpty()) add(anniversariesText)
         eventTitle?.let { add(it) }
     }.joinToString("  ·  ")

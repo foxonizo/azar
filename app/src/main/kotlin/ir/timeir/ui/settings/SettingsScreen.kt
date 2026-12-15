@@ -23,6 +23,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,12 +35,14 @@ import androidx.compose.ui.unit.dp
 import ir.timeir.BuildConfig
 import ir.timeir.R
 import ir.timeir.di.appViewModel
+import ir.timeir.ui.prayer.CityPickerDialog
 import ir.timeir.ui.theme.ThemeMode
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
     val settings by viewModel.settings.collectAsState()
     val context = LocalContext.current
+    var cityPickerOpen by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -91,6 +96,17 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
         }
         item {
             SettingRow(
+                title = stringResource(R.string.settings_work_reminder),
+                description = stringResource(R.string.settings_work_reminder_desc),
+            ) {
+                Switch(
+                    checked = settings.workLogReminderEnabled,
+                    onCheckedChange = viewModel::setWorkLogReminder,
+                )
+            }
+        }
+        item {
+            SettingRow(
                 title = stringResource(R.string.settings_battery_optimization),
                 description = stringResource(R.string.settings_battery_optimization_desc),
             ) {
@@ -120,6 +136,31 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
                                 ),
                             )
                         }) { Text(stringResource(R.string.onboarding_allow)) }
+                    }
+                }
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.settings_prayer_section)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_prayer_show),
+                description = stringResource(R.string.settings_prayer_show_desc),
+            ) {
+                Switch(
+                    checked = settings.prayerTimesEnabled,
+                    onCheckedChange = viewModel::setPrayerTimesEnabled,
+                )
+            }
+        }
+        if (settings.prayerTimesEnabled) {
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_prayer_city),
+                    description = stringResource(R.string.settings_prayer_city_desc),
+                ) {
+                    TextButton(onClick = { cityPickerOpen = true }) {
+                        Text(viewModel.cityName(settings.prayerCityId))
                     }
                 }
             }
@@ -159,6 +200,18 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
                 )
             }
         }
+    }
+
+    if (cityPickerOpen) {
+        CityPickerDialog(
+            currentCityId = settings.prayerCityId,
+            onPick = { cityId ->
+                viewModel.setPrayerCity(cityId)
+                cityPickerOpen = false
+            },
+            onDismiss = { cityPickerOpen = false },
+            searchCities = viewModel::searchCities,
+        )
     }
 }
 

@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ir.timeir.di.AppContainer
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.TaskItem
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,10 +14,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Shared ViewModel for the planner surfaces (day board, planner tab, calendar
- * peek card). It exposes the stored planner data and funnels every change
- * through the repository, then recomputes reminders, the date notification and
- * the widgets.
+ * Shared ViewModel for the planner surfaces (day board, day summary, planner
+ * tab, calendar peek card, journal). It exposes the stored planner data and
+ * funnels every change through the repository, then recomputes reminders, the
+ * date notification and the widgets.
  */
 class PlannerViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -35,9 +35,15 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
 
     fun deleteTask(id: String) = mutate { repository.deleteTask(id) }
 
-    fun saveMemory(memory: MemoryItem) = mutate { repository.saveMemory(memory) }
+    /** Starts or stops the work timer of a work task. */
+    fun toggleWorkTimer(id: String) = mutate { repository.toggleWorkTimer(id) }
 
-    fun deleteMemory(id: String) = mutate { repository.deleteMemory(id) }
+    /** Adds [minutes] to the work log of [task] and saves the task if needed. */
+    fun logWork(task: TaskItem, minutes: Int) = mutate { repository.addWorkSession(task, minutes) }
+
+    fun saveJournalPage(page: JournalPage) = mutate { repository.saveJournalPage(page) }
+
+    fun deleteJournalPage(id: String) = mutate { repository.deleteJournalPage(id) }
 
     fun saveAnniversary(anniversary: Anniversary) = mutate { repository.saveAnniversary(anniversary) }
 
@@ -54,9 +60,25 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Deletes photos that were imported for an editor sheet the user cancelled. */
-    fun discardPhotos(photoIds: Collection<String>) {
-        container.photoStore.delete(photoIds)
+    /** Copies a picked video and its thumbnail; delivers the id or null. */
+    fun importVideo(uri: Uri, onImported: (String?) -> Unit) {
+        viewModelScope.launch {
+            val id = container.photoStore.importVideo(uri)
+            onImported(id)
+        }
+    }
+
+    /** Saves a hand-drawn page as a transparent PNG; delivers the new id or null. */
+    fun saveDrawing(bitmap: android.graphics.Bitmap, onSaved: (String?) -> Unit) {
+        viewModelScope.launch {
+            val id = container.photoStore.saveDrawing(bitmap)
+            onSaved(id)
+        }
+    }
+
+    /** Deletes media that was imported for an editor sheet the user cancelled. */
+    fun discardMedia(mediaIds: Collection<String>) {
+        container.photoStore.delete(mediaIds)
     }
 
     private fun mutate(block: suspend () -> Unit) {

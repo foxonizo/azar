@@ -23,10 +23,21 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalAlign
+import ir.timeir.domain.planner.JournalBlock
+import ir.timeir.domain.planner.JournalBlockKind
+import ir.timeir.domain.planner.JournalFont
+import ir.timeir.domain.planner.JournalPage
+import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.TaskColor
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_ADD_PAGE_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_EDITOR_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
+import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
+import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
+import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_DATE_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_TIME_TAG
 import kotlinx.coroutines.runBlocking
@@ -61,10 +72,11 @@ class ScreenshotTest {
             val container = app.container
             container.settingsRepository.setOnboardingCompleted()
             container.settingsRepository.setDateNotificationEnabled(false)
+            container.settingsRepository.setPrayerTimesEnabled(true)
             val repo = container.plannerRepository
             val old = repo.snapshot()
             old.tasks.forEach { repo.deleteTask(it.id) }
-            old.memories.forEach { repo.deleteMemory(it.id) }
+            old.journal.forEach { repo.deleteJournalPage(it.id) }
             old.anniversaries.forEach { repo.deleteAnniversary(it.id) }
 
             stamp = System.currentTimeMillis()
@@ -72,11 +84,39 @@ class ScreenshotTest {
             val todayJalali = JalaliDate.fromGregorian(today)
 
             val giftPhoto = savePhoto("task-gift-$stamp", 0)
-            val sunsetA = savePhoto("mem-sunset-a-$stamp", 1)
-            val sunsetB = savePhoto("mem-sunset-b-$stamp", 2)
-            val cafe = savePhoto("mem-cafe-$stamp", 3)
-            val park = savePhoto("mem-park-$stamp", 4)
+            val sunsetA = savePhoto("journal-sunset-a-$stamp", 1)
+            val sunsetB = savePhoto("journal-sunset-b-$stamp", 2)
+            val cafe = savePhoto("journal-cafe-$stamp", 3)
+            val park = savePhoto("journal-park-$stamp", 4)
 
+            // Work tasks: one with a real logged time, one not started yet.
+            repo.saveTask(
+                TaskItem(
+                    date = today,
+                    title = "طراحی صفحهٔ فروشگاه",
+                    note = "نسخهٔ موبایل و حالت تاریک",
+                    time = LocalTime.of(9, 0),
+                    reminder = true,
+                    color = TaskColor.VIOLET,
+                    work = true,
+                    estimateMinutes = 180,
+                    loggedMinutes = 95,
+                    createdAt = 1,
+                ),
+            )
+            repo.saveTask(
+                TaskItem(
+                    date = today,
+                    title = "بازبینی قرارداد همکاری",
+                    time = LocalTime.of(14, 0),
+                    reminder = true,
+                    color = TaskColor.SKY,
+                    work = true,
+                    estimateMinutes = 45,
+                    createdAt = 2,
+                ),
+            )
+            // Personal tasks.
             repo.saveTask(
                 TaskItem(
                     date = today,
@@ -86,7 +126,7 @@ class ScreenshotTest {
                     reminder = true,
                     color = TaskColor.ROSE,
                     photoIds = listOf(giftPhoto),
-                    createdAt = 1,
+                    createdAt = 3,
                 ),
             )
             repo.saveTask(
@@ -96,7 +136,7 @@ class ScreenshotTest {
                     time = LocalTime.of(20, 0),
                     reminder = true,
                     color = TaskColor.MINT,
-                    createdAt = 2,
+                    createdAt = 4,
                 ),
             )
             repo.saveTask(
@@ -107,7 +147,7 @@ class ScreenshotTest {
                     reminder = true,
                     done = true,
                     color = TaskColor.SKY,
-                    createdAt = 3,
+                    createdAt = 5,
                 ),
             )
             repo.saveTask(
@@ -116,7 +156,7 @@ class ScreenshotTest {
                     title = "خرید نان",
                     note = "از نانوایی سر کوچه",
                     color = TaskColor.PEACH,
-                    createdAt = 4,
+                    createdAt = 6,
                 ),
             )
             repo.saveTask(
@@ -126,7 +166,9 @@ class ScreenshotTest {
                     time = LocalTime.of(10, 0),
                     reminder = true,
                     color = TaskColor.VIOLET,
-                    createdAt = 5,
+                    work = true,
+                    estimateMinutes = 60,
+                    createdAt = 7,
                 ),
             )
             repo.saveTask(
@@ -137,31 +179,82 @@ class ScreenshotTest {
                     reminder = true,
                     color = TaskColor.MINT,
                     done = true,
-                    createdAt = 6,
+                    createdAt = 8,
                 ),
             )
 
-            repo.saveMemory(
-                MemoryItem(
+            repo.saveJournalPage(
+                JournalPage(
                     date = today,
-                    caption = "غروب قشنگ امروز با دوست‌های خوبم",
-                    photoIds = listOf(sunsetA, sunsetB),
+                    title = "غروب امروز",
+                    paper = JournalPaper.LINED,
+                    blocks = listOf(
+                        JournalBlock(
+                            kind = JournalBlockKind.TEXT,
+                            text = "امروز بالاخره آن صفحهٔ فروشگاه را تمام کردم و بعدش با دوست‌های خوبم رفتیم لبِ بام.",
+                            font = JournalFont.LALEZAR,
+                            fontSize = 22,
+                            color = 0xFF4A3AA8,
+                            align = JournalAlign.START,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.PHOTO,
+                            mediaId = sunsetA,
+                            caption = "غروب قشنگ امروز",
+                            widthFraction = 0.78f,
+                            rotation = -3f,
+                            shadow = true,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.PHOTO,
+                            mediaId = sunsetB,
+                            caption = "همان آسمان، کمی بعدتر",
+                            widthFraction = 0.55f,
+                            rotation = 4f,
+                            shadow = true,
+                        ),
+                    ),
                     createdAt = 10,
                 ),
             )
-            repo.saveMemory(
-                MemoryItem(
+            repo.saveJournalPage(
+                JournalPage(
                     date = today,
-                    caption = "کافه‌نشینی و خنده‌های امروز",
-                    photoIds = listOf(cafe),
+                    title = "کافه و خنده",
+                    paper = JournalPaper.DOTTED,
+                    blocks = listOf(
+                        JournalBlock(
+                            kind = JournalBlockKind.TEXT,
+                            text = "کافه‌نشینی و خنده‌های امروز؛ باید این روز را جایی بنویسم که یادم بماند.",
+                            font = JournalFont.VAZIR,
+                            fontSize = 17,
+                            bold = true,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.PHOTO,
+                            mediaId = cafe,
+                            caption = "کافهٔ همیشگی",
+                            widthFraction = 0.8f,
+                            rotation = 2f,
+                        ),
+                    ),
                     createdAt = 11,
                 ),
             )
-            repo.saveMemory(
-                MemoryItem(
+            repo.saveJournalPage(
+                JournalPage(
                     date = today.minusDays(3),
-                    caption = "پارک و بستنی",
-                    photoIds = listOf(park),
+                    title = "پارک و بستنی",
+                    paper = JournalPaper.PLAIN,
+                    blocks = listOf(
+                        JournalBlock(
+                            kind = JournalBlockKind.PHOTO,
+                            mediaId = park,
+                            caption = "بستنی بعد از پیاده‌روی",
+                            widthFraction = 0.6f,
+                            rotation = -4f,
+                        ),
+                    ),
                     createdAt = 12,
                 ),
             )
@@ -277,91 +370,135 @@ class ScreenshotTest {
         Thread.sleep(300)
     }
 
+    /** Opens the calendar tab through its upward menu when prayer times are on. */
+    private fun openCalendar() {
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitForIdle()
+        Thread.sleep(200)
+        val menu = rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes()
+        if (menu.isNotEmpty()) {
+            rule.onNodeWithTag(CALENDAR_MENU_ITEM_TEST_TAG).performClick()
+            rule.waitForIdle()
+        }
+        Thread.sleep(300)
+    }
 
-    /** The vertical LazyColumn of the day board (not the horizontal memory strip). */
+    /** The vertical LazyColumn of the day board (not the horizontal page strip). */
     private fun boardList() = rule.onAllNodes(
         hasScrollAction() and SemanticsMatcher("vertical scroller") { node ->
             node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
         },
     ).onFirst()
+
     private fun goBack() {
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         Thread.sleep(300)
     }
 
+    private fun openTodayBoard() {
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runCatching { rule.onNodeWithTag(TODAY_CELL_TEST_TAG).fetchSemanticsNode() }.isSuccess
+        }
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** Pops detail screens until the calendar (or any main tab) is visible. */
+    private fun backToCalendar() {
+        repeat(5) {
+            if (rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()) {
+                return
+            }
+            val onMainTab = rule.onAllNodes(hasTestTag(CALENDAR_NAV_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+            if (onMainTab) {
+                openCalendar()
+                return
+            }
+            goBack()
+        }
+        throw AssertionError("could not get back to the calendar")
+    }
+
     @Test
     fun captureAllScreens() {
         capture("01-calendar")
 
-        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
-        }
+        openTodayBoard()
         capture("02-day-board-top")
 
-        boardList().performScrollToNode(hasText("سالگردها"))
-        capture("03-day-board-bottom")
+        boardList().performScrollToNode(hasText("دفتر خاطرات"))
+        capture("03-day-board-journal")
 
-        boardList().performScrollToNode(hasText("خاطره‌ها"))
-        capture("04-day-board-memories")
+        boardList().performScrollToNode(hasText("مناسبت‌های تقویم"))
+        capture("04-day-board-bottom")
 
-        goBack()
-        // The board is gone once the calendar's today cell is back.
-        rule.waitUntil(timeoutMillis = 8_000) {
-            runCatching {
-                rule.onNodeWithTag(TODAY_CELL_TEST_TAG).fetchSemanticsNode()
-            }.isSuccess
-        }
+        backToCalendar()
 
         openTab("برنامه")
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("برنامه‌ریز من").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("05-planner-tasks")
+        capture("05-planner-work")
 
-        rule.onAllNodesWithText("خاطرات").onFirst().performClick()
+        rule.onAllNodesWithText("شخصی").onFirst().performClick()
         rule.waitForIdle()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodesWithText("خاطرات").fetchSemanticsNodes().isNotEmpty()
-        }
-        capture("06-planner-memories")
+        capture("06-planner-personal")
+
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
+        rule.waitForIdle()
+        capture("07-planner-journal")
 
         rule.onAllNodesWithText("سالگردها").onFirst().performClick()
         rule.waitForIdle()
-        capture("07-planner-anniversaries")
+        capture("08-planner-anniversaries")
 
         openTab("تنظیمات")
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("ظاهر").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("08-settings")
+        capture("09-settings")
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("شهر اوقات شرعی"))
+        rule.waitForIdle()
+        capture("09-settings-prayer")
 
         openTab("تبدیل تاریخ")
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("نتیجه").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("09-converter")
+        capture("10-converter")
 
-        // Task editor sheet opened from the planner tab.
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("سن دقیق"))
+        rule.waitForIdle()
+        capture("11-age-calculator")
+
+        // Work-task editor opened from the planner tab.
         openTab("برنامه")
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("برنامه‌ریز من").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onAllNodesWithText("کارها").onFirst().performClick()
+        // The tab state is restored, so make sure the work tab is selected.
+        rule.onAllNodesWithText("کاری").onFirst().performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithText("خرید هدیه تولد").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("طراحی صفحهٔ فروشگاه").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("طراحی صفحهٔ فروشگاه").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("ویرایش کار").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("10-task-editor")
+        capture("12-work-task-editor")
 
         // Jalali date picker opened from the sheet.
         rule.onNodeWithTag(TASK_EDITOR_DATE_TAG).performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("انصراف").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("11-date-picker")
+        capture("13-date-picker")
         rule.onAllNodesWithText("انصراف").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("انصراف").fetchSemanticsNodes().isEmpty()
@@ -372,58 +509,75 @@ class ScreenshotTest {
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("انتخاب ساعت").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("12-time-picker")
+        capture("14-time-picker")
         rule.onAllNodesWithText("انصراف").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("انتخاب ساعت").fetchSemanticsNodes().isEmpty()
         }
 
-        // Close the task sheet and reopen today's board for the other editors.
-        rule.waitUntil(timeoutMillis = 4_000) {
-            rule.onAllNodesWithText("ویرایش کار").fetchSemanticsNodes().isNotEmpty()
-        }
+        // Close the task sheet and head back to the calendar.
         goBack()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodesWithText("ویرایش کار").fetchSemanticsNodes().isEmpty()
         }
-        openTab("تقویم")
-        rule.waitUntil(timeoutMillis = 8_000) {
-            runCatching { rule.onNodeWithTag(TODAY_CELL_TEST_TAG).fetchSemanticsNode() }.isSuccess
-        }
-        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
-        }
-        boardList().performScrollToNode(hasText("خاطره‌ها"))
+        openCalendar()
+        openTodayBoard()
+
+        // The journal book, then its page editor.
+        boardList().performScrollToNode(hasText("دفتر خاطرات"))
         rule.waitForIdle()
-        rule.onAllNodesWithText("افزودن خاطره").onFirst().performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodesWithText("خاطره جدید").fetchSemanticsNodes().isNotEmpty()
+        rule.onAllNodesWithText("نوشتن صفحه").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
-        capture("13-memory-editor")
+        capture("15-journal-book")
+
+        rule.onNodeWithTag(JOURNAL_ADD_PAGE_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_EDITOR_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("16-journal-editor")
         goBack()
         rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodesWithText("خاطره جدید").fetchSemanticsNodes().isEmpty()
+            rule.onAllNodes(hasTestTag(JOURNAL_EDITOR_TEST_TAG)).fetchSemanticsNodes().isEmpty()
         }
-        // Back may have closed only the sheet or popped the whole board; make
-        // sure today's board is the visible screen before scrolling it.
+        goBack()
+        // Back may have closed only the dialog or also popped the book; make
+        // sure the day board is visible before scrolling it. The board keeps
+        // its scroll position, so the work header may be above the fold.
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("دفتر خاطرات").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         if (rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
-            rule.waitUntil(timeoutMillis = 10_000) {
-                rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
-            }
+            openTodayBoard()
         }
+
         boardList().performScrollToNode(hasText("سالگردها"))
         rule.waitForIdle()
         rule.onAllNodesWithText("افزودن سالگرد").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("سالگرد جدید").fetchSemanticsNodes().isNotEmpty()
         }
-        capture("14-anniversary-editor")
+        capture("17-anniversary-editor")
+        goBack()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("سالگرد جدید").fetchSemanticsNodes().isEmpty()
+        }
+
+        // Upward calendar menu and the prayer-times screen.
+        backToCalendar()
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("18-calendar-menu")
+        rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("اوقات شرعی").fetchSemanticsNodes().isNotEmpty()
+        }
+        Thread.sleep(500)
+        capture("19-prayer-times")
     }
 
     @Test
@@ -433,13 +587,11 @@ class ScreenshotTest {
         }
         rule.waitForIdle()
         Thread.sleep(500)
-        capture("15-calendar-dark")
+        openCalendar()
+        capture("20-calendar-dark")
 
-        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای روز").fetchSemanticsNodes().isNotEmpty()
-        }
-        capture("16-day-board-dark")
+        openTodayBoard()
+        capture("21-day-board-dark")
 
         runBlocking {
             app.container.settingsRepository.setThemeMode(ir.timeir.ui.theme.ThemeMode.SYSTEM)

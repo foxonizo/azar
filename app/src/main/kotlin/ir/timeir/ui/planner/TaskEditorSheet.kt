@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ir.timeir.R
 import ir.timeir.domain.calendar.JalaliDate
@@ -81,6 +84,7 @@ fun TaskEditorSheet(
     date: LocalDate,
     viewModel: PlannerViewModel,
     onDismiss: () -> Unit,
+    defaultWork: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
@@ -90,6 +94,10 @@ fun TaskEditorSheet(
     var reminder by remember { mutableStateOf(initial?.reminder ?: true) }
     var color by remember { mutableStateOf(initial?.color ?: TaskColor.VIOLET) }
     var photoIds by remember { mutableStateOf(initial?.photoIds.orEmpty()) }
+    var work by remember { mutableStateOf(initial?.work ?: defaultWork) }
+    var estimateText by remember {
+        mutableStateOf(initial?.estimateMinutes?.takeIf { it > 0 }?.toString().orEmpty())
+    }
     val importedIds = remember { mutableStateListOf<String>() }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -110,11 +118,11 @@ fun TaskEditorSheet(
 
     fun removePhoto(id: String) {
         photoIds = photoIds - id
-        if (importedIds.remove(id)) viewModel.discardPhotos(listOf(id))
+        if (importedIds.remove(id)) viewModel.discardMedia(listOf(id))
     }
 
     fun dismissWithoutSaving() {
-        if (!saved) viewModel.discardPhotos(importedIds.toList())
+        if (!saved) viewModel.discardMedia(importedIds.toList())
         onDismiss()
     }
 
@@ -136,6 +144,10 @@ fun TaskEditorSheet(
                 done = initial?.done ?: false,
                 color = color,
                 photoIds = photoIds,
+                work = work,
+                estimateMinutes = estimateText.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                loggedMinutes = initial?.loggedMinutes ?: 0,
+                workStartedAt = initial?.workStartedAt,
                 createdAt = initial?.createdAt ?: 0L,
             ),
         )
@@ -235,6 +247,48 @@ fun TaskEditorSheet(
                         enabled = time != null,
                     )
                 }
+            }
+
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Work,
+                        contentDescription = null,
+                        tint = if (work) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.task_work_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.task_work_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = work, onCheckedChange = { work = it })
+                }
+            }
+
+            if (work) {
+                OutlinedTextField(
+                    value = estimateText,
+                    onValueChange = { input ->
+                        estimateText = input.filter { it.isDigit() }.take(4)
+                    },
+                    label = { Text(stringResource(R.string.task_estimate_label)) },
+                    placeholder = { Text(stringResource(R.string.task_estimate_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             Text(

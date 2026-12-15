@@ -1,6 +1,7 @@
 package ir.timeir.ui.planner
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,18 +11,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,43 +52,40 @@ import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.TaskItem
 import java.time.LocalDate
 
-private enum class PlannerTab { TASKS, MEMORIES, ANNIVERSARIES }
+private enum class PlannerTab { WORK, PERSONAL, JOURNAL, ANNIVERSARIES }
 
 /**
- * The planner tab: every task, memory and anniversary in one place, grouped by
- * day or sorted by what is coming next. A floating button adds a new item to
- * the current tab.
+ * The planner tab: work tasks, personal tasks, journal pages and anniversaries
+ * in one place. Work and personal tasks are deliberately separate tabs; the FAB
+ * adds an item to the current tab.
  */
 @Composable
 fun PlannerScreen(
     onOpenDay: (LocalDate) -> Unit,
+    onOpenJournal: (LocalDate) -> Unit,
     viewModel: PlannerViewModel = appViewModel(),
 ) {
     val data by viewModel.data.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(PlannerTab.TASKS) }
+    var tab by rememberSaveable { mutableStateOf(PlannerTab.WORK) }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { today = LocalDate.now() }
 
     var taskSheetOpen by remember { mutableStateOf(false) }
     var taskToEdit by remember { mutableStateOf<TaskItem?>(null) }
-    var memorySheetOpen by remember { mutableStateOf(false) }
-    var memoryToEdit by remember { mutableStateOf<MemoryItem?>(null) }
+    var newTaskIsWork by remember { mutableStateOf(true) }
     var anniversarySheetOpen by remember { mutableStateOf(false) }
     var anniversaryToEdit by remember { mutableStateOf<Anniversary?>(null) }
 
-    val addTask = {
+    val addTask = { work: Boolean ->
+        newTaskIsWork = work
         taskToEdit = null
         taskSheetOpen = true
-    }
-    val addMemory = {
-        memoryToEdit = null
-        memorySheetOpen = true
     }
     val addAnniversary = {
         anniversaryToEdit = null
@@ -122,8 +121,9 @@ fun PlannerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PlannerTab.entries.forEach { entry ->
                     FilterChip(
@@ -133,35 +133,47 @@ fun PlannerScreen(
                             Text(
                                 text = stringResource(entry.labelRes),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }
 
             when (tab) {
-                PlannerTab.TASKS -> TasksTab(
+                PlannerTab.WORK -> TasksTab(
                     data = data,
                     today = today,
-                    onAdd = addTask,
+                    work = true,
+                    onAdd = { addTask(true) },
                     onOpenDay = onOpenDay,
                     onToggle = { viewModel.setTaskDone(it.id, !it.done) },
                     onEdit = {
                         taskToEdit = it
+                        newTaskIsWork = true
                         taskSheetOpen = true
                     },
+                    onToggleTimer = { viewModel.toggleWorkTimer(it.id) },
                 )
 
-                PlannerTab.MEMORIES -> MemoriesTab(
+                PlannerTab.PERSONAL -> TasksTab(
                     data = data,
-                    onAdd = addMemory,
+                    today = today,
+                    work = false,
+                    onAdd = { addTask(false) },
                     onOpenDay = onOpenDay,
+                    onToggle = { viewModel.setTaskDone(it.id, !it.done) },
                     onEdit = {
-                        memoryToEdit = it
-                        memorySheetOpen = true
+                        taskToEdit = it
+                        newTaskIsWork = false
+                        taskSheetOpen = true
                     },
+                    onToggleTimer = null,
+                )
+
+                PlannerTab.JOURNAL -> JournalTab(
+                    data = data,
+                    onOpenJournal = onOpenJournal,
+                    onOpenDay = onOpenDay,
                 )
 
                 PlannerTab.ANNIVERSARIES -> AnniversariesTab(
@@ -179,8 +191,9 @@ fun PlannerScreen(
         ExtendedFloatingActionButton(
             onClick = {
                 when (tab) {
-                    PlannerTab.TASKS -> addTask()
-                    PlannerTab.MEMORIES -> addMemory()
+                    PlannerTab.WORK -> addTask(true)
+                    PlannerTab.PERSONAL -> addTask(false)
+                    PlannerTab.JOURNAL -> onOpenJournal(today)
                     PlannerTab.ANNIVERSARIES -> addAnniversary()
                 }
             },
@@ -196,16 +209,9 @@ fun PlannerScreen(
         TaskEditorSheet(
             initial = taskToEdit,
             date = today,
+            defaultWork = newTaskIsWork,
             viewModel = viewModel,
             onDismiss = { taskSheetOpen = false },
-        )
-    }
-    if (memorySheetOpen) {
-        MemoryEditorSheet(
-            initial = memoryToEdit,
-            date = today,
-            viewModel = viewModel,
-            onDismiss = { memorySheetOpen = false },
         )
     }
     if (anniversarySheetOpen) {
@@ -220,15 +226,17 @@ fun PlannerScreen(
 
 private val PlannerTab.labelRes: Int
     get() = when (this) {
-        PlannerTab.TASKS -> R.string.planner_tab_tasks
-        PlannerTab.MEMORIES -> R.string.planner_tab_memories
+        PlannerTab.WORK -> R.string.planner_tab_work
+        PlannerTab.PERSONAL -> R.string.planner_tab_personal
+        PlannerTab.JOURNAL -> R.string.planner_tab_journal
         PlannerTab.ANNIVERSARIES -> R.string.planner_tab_anniversaries
     }
 
 private val PlannerTab.addLabelRes: Int
     get() = when (this) {
-        PlannerTab.TASKS -> R.string.planner_new_task
-        PlannerTab.MEMORIES -> R.string.planner_new_memory
+        PlannerTab.WORK -> R.string.planner_new_work_task
+        PlannerTab.PERSONAL -> R.string.planner_new_task
+        PlannerTab.JOURNAL -> R.string.planner_new_journal_page
         PlannerTab.ANNIVERSARIES -> R.string.planner_new_anniversary
     }
 
@@ -236,20 +244,35 @@ private val PlannerTab.addLabelRes: Int
 private fun TasksTab(
     data: PlannerData,
     today: LocalDate,
+    work: Boolean,
     onAdd: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onToggle: (TaskItem) -> Unit,
     onEdit: (TaskItem) -> Unit,
+    onToggleTimer: ((TaskItem) -> Unit)?,
 ) {
-    if (data.tasks.isEmpty()) {
+    val days = PlannerQueries.tasksByDay(data, work)
+    if (days.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyHint(
-                icon = Icons.Filled.Checklist,
-                title = stringResource(R.string.planner_tasks_empty_title),
-                hint = stringResource(R.string.planner_tasks_empty_hint),
-                actionLabel = stringResource(R.string.planner_new_task),
-                onAction = onAdd,
-            )
+            if (work) {
+                EmptyHint(
+                    icon = Icons.Filled.Work,
+                    title = stringResource(R.string.planner_work_empty_title),
+                    hint = stringResource(R.string.planner_work_empty_hint),
+                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    iconBackground = MaterialTheme.colorScheme.tertiaryContainer,
+                    actionLabel = stringResource(R.string.planner_new_work_task),
+                    onAction = onAdd,
+                )
+            } else {
+                EmptyHint(
+                    icon = Icons.Filled.Checklist,
+                    title = stringResource(R.string.planner_tasks_empty_title),
+                    hint = stringResource(R.string.planner_tasks_empty_hint),
+                    actionLabel = stringResource(R.string.planner_new_task),
+                    onAction = onAdd,
+                )
+            }
         }
         return
     }
@@ -258,7 +281,6 @@ private fun TasksTab(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val days = PlannerQueries.tasksByDay(data)
         days.forEach { (date, tasks) ->
             item(key = "header-$date") {
                 DayHeaderRow(
@@ -268,11 +290,17 @@ private fun TasksTab(
                     onClick = { onOpenDay(date) },
                 )
             }
-            items(tasks, key = { "task-${it.id}" }) { task ->
+            if (work) {
+                item(key = "work-summary-$date") {
+                    WorkDaySummary(data = data, date = date, tasks = tasks)
+                }
+            }
+            items(tasks, key = { "${if (work) "work" else "task"}-${it.id}" }) { task ->
                 TaskCard(
                     task = task,
                     onToggle = { onToggle(task) },
                     onClick = { onEdit(task) },
+                    onToggleTimer = onToggleTimer?.let { toggle -> { toggle(task) } },
                 )
             }
         }
@@ -281,51 +309,90 @@ private fun TasksTab(
 
 @Composable
 private fun doneDetail(tasks: List<TaskItem>): String? {
-    val done = tasks.count { it.done }
-    if (done == 0) return null
+    if (tasks.isEmpty()) return null
     return stringResource(
         R.string.planner_tasks_done_count,
-        PersianDigits.toPersian(done),
+        PersianDigits.toPersian(tasks.count { it.done }),
         PersianDigits.toPersian(tasks.size),
     )
 }
 
 @Composable
-private fun MemoriesTab(
+private fun WorkDaySummary(data: PlannerData, date: LocalDate, tasks: List<TaskItem>) {
+    // Recomposes each second only while a timer of this day is running.
+    val now = rememberRunningNow(tasks.any { it.isWorkRunning })
+    val worked = PlannerQueries.workedMinutesOn(data, date, now)
+    val estimate = tasks.sumOf { it.estimateMinutes }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SoftIconBadge(
+                icon = Icons.Filled.Work,
+                tint = MaterialTheme.colorScheme.tertiary,
+                background = MaterialTheme.colorScheme.tertiaryContainer,
+                size = 32.dp,
+                iconSize = 16.dp,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (worked > 0) {
+                    stringResource(R.string.planner_work_summary, minutesLabel(worked), minutesLabel(estimate))
+                } else {
+                    stringResource(R.string.planner_work_summary_none)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun JournalTab(
     data: PlannerData,
-    onAdd: () -> Unit,
+    onOpenJournal: (LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
-    onEdit: (MemoryItem) -> Unit,
 ) {
-    if (data.memories.isEmpty()) {
+    val days = PlannerQueries.journalByDay(data)
+    if (days.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             EmptyHint(
-                icon = Icons.Filled.PhotoLibrary,
-                title = stringResource(R.string.planner_memories_empty_title),
-                hint = stringResource(R.string.planner_memories_empty_hint),
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                title = stringResource(R.string.planner_journal_empty_title),
+                hint = stringResource(R.string.planner_journal_empty_hint),
                 iconTint = MaterialTheme.colorScheme.secondary,
                 iconBackground = MaterialTheme.colorScheme.secondaryContainer,
-                actionLabel = stringResource(R.string.planner_new_memory),
-                onAction = onAdd,
+                actionLabel = stringResource(R.string.planner_new_journal_page),
+                onAction = { onOpenJournal(LocalDate.now()) },
             )
         }
         return
     }
+    val today = LocalDate.now()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val days = PlannerQueries.memoriesByDay(data)
-        val today = LocalDate.now()
-        days.forEach { (date, memories) ->
+        days.forEach { (date, pages) ->
             item(key = "header-$date") {
-                DayHeaderRow(date = date, today = today, detail = null, onClick = { onOpenDay(date) })
+                DayHeaderRow(
+                    date = date,
+                    today = today,
+                    detail = stringResource(R.string.day_journal_pages_count, PersianDigits.toPersian(pages.size)),
+                    onClick = { onOpenDay(date) },
+                )
             }
             item(key = "row-$date") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(memories, key = { "memory-${it.id}" }) { memory ->
-                        MemoryCard(memory = memory, onClick = { onEdit(memory) })
+                    items(pages, key = { "page-${it.id}" }) { page: JournalPage ->
+                        JournalPageCard(page = page, onClick = { onOpenJournal(date) })
                     }
                 }
             }

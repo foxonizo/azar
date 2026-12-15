@@ -40,6 +40,7 @@ fun PhotoImage(
     corner: Dp = 18.dp,
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
+    showBackground: Boolean = true,
 ) {
     val store = appContainer().photoStore
     var bitmap by remember(photoId) { mutableStateOf(store.cached(photoId)) }
@@ -50,7 +51,13 @@ fun PhotoImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(corner))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(
+                if (showBackground) {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(targetState = bitmap, label = "photo-$photoId") { image ->

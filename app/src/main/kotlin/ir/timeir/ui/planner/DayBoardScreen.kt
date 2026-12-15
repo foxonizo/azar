@@ -18,9 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +55,7 @@ import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.ui.theme.Vazirmatn
@@ -61,27 +63,29 @@ import java.time.LocalDate
 
 /**
  * The "cute board" of a single day: a pastel hero with the three calendar
- * dates, then the day's tasks, memories (photos), anniversaries and official
- * calendar events. Everything can be added, ticked, edited and deleted here.
+ * dates, then the day's work tasks (with the day's work log), personal tasks,
+ * journal pages, anniversaries and official calendar events.
  */
 @Composable
 fun DayBoardScreen(
     date: LocalDate,
     onBack: () -> Unit,
+    onOpenJournal: (LocalDate) -> Unit,
     viewModel: PlannerViewModel = appViewModel(),
 ) {
     val data by viewModel.data.collectAsState()
-    val container = appContainer()
     val jalali = remember(date) { JalaliDate.fromGregorian(date) }
+    val container = appContainer()
     val events = remember(date) { container.eventsRepository.eventsForDate(jalali) }
-    val tasks = PlannerQueries.tasksOn(data, date)
-    val memories = PlannerQueries.memoriesOn(data, date)
+    val workTasks = PlannerQueries.workTasksOn(data, date)
+    val personalTasks = PlannerQueries.personalTasksOn(data, date)
+    val journalPages = PlannerQueries.journalPagesOn(data, date)
     val anniversaries = PlannerQueries.anniversariesOn(data, date)
+    val estimateMinutes = PlannerQueries.estimateMinutesOn(data, date)
 
     var taskSheetOpen by remember { mutableStateOf(false) }
     var taskToEdit by remember { mutableStateOf<TaskItem?>(null) }
-    var memorySheetOpen by remember { mutableStateOf(false) }
-    var memoryToEdit by remember { mutableStateOf<MemoryItem?>(null) }
+    var newTaskIsWork by remember { mutableStateOf(false) }
     var anniversarySheetOpen by remember { mutableStateOf(false) }
     var anniversaryToEdit by remember { mutableStateOf<Anniversary?>(null) }
 
@@ -107,20 +111,75 @@ fun DayBoardScreen(
         ) {
             item(key = "hero") { DayHero(jalali = jalali, events = events) }
 
-            item(key = "tasks-header") {
+            item(key = "work-header") {
                 SectionTitle(
-                    title = stringResource(R.string.day_tasks_section),
-                    count = tasks.size,
-                    actionLabel = stringResource(R.string.day_add_task),
+                    title = stringResource(R.string.day_work_section),
+                    count = workTasks.size,
+                    actionLabel = stringResource(R.string.day_add_work_task),
                     actionIcon = Icons.Filled.Add,
                     onAction = {
+                        newTaskIsWork = true
                         taskToEdit = null
                         taskSheetOpen = true
                     },
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            if (tasks.isEmpty()) {
+            item(key = "work-summary") {
+                // Recomposes each second only while a work timer is running.
+                val now = rememberRunningNow(workTasks.any { it.isWorkRunning })
+                WorkSummary(
+                    workedMinutes = PlannerQueries.workedMinutesOn(data, date, now),
+                    estimateMinutes = estimateMinutes,
+                    hasWork = workTasks.isNotEmpty(),
+                )
+            }
+            if (workTasks.isEmpty()) {
+                item(key = "work-empty") {
+                    EmptyHint(
+                        icon = Icons.Filled.Work,
+                        title = stringResource(R.string.day_work_empty),
+                        hint = stringResource(R.string.day_work_empty_hint),
+                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconBackground = MaterialTheme.colorScheme.tertiaryContainer,
+                        actionLabel = stringResource(R.string.day_add_work_task),
+                        onAction = {
+                            newTaskIsWork = true
+                            taskToEdit = null
+                            taskSheetOpen = true
+                        },
+                    )
+                }
+            } else {
+                items(workTasks, key = { "work-${it.id}" }) { task ->
+                    TaskCard(
+                        task = task,
+                        onToggle = { viewModel.setTaskDone(task.id, !task.done) },
+                        onClick = {
+                            newTaskIsWork = true
+                            taskToEdit = task
+                            taskSheetOpen = true
+                        },
+                        onToggleTimer = { viewModel.toggleWorkTimer(task.id) },
+                    )
+                }
+            }
+
+            item(key = "tasks-header") {
+                SectionTitle(
+                    title = stringResource(R.string.day_tasks_section),
+                    count = personalTasks.size,
+                    actionLabel = stringResource(R.string.day_add_task),
+                    actionIcon = Icons.Filled.Add,
+                    onAction = {
+                        newTaskIsWork = false
+                        taskToEdit = null
+                        taskSheetOpen = true
+                    },
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            if (personalTasks.isEmpty()) {
                 item(key = "tasks-empty") {
                     EmptyHint(
                         icon = Icons.Filled.Check,
@@ -130,17 +189,19 @@ fun DayBoardScreen(
                         iconBackground = MaterialTheme.colorScheme.primaryContainer,
                         actionLabel = stringResource(R.string.day_add_task),
                         onAction = {
+                            newTaskIsWork = false
                             taskToEdit = null
                             taskSheetOpen = true
                         },
                     )
                 }
             } else {
-                items(tasks, key = { "task-${it.id}" }) { task ->
+                items(personalTasks, key = { "task-${it.id}" }) { task ->
                     TaskCard(
                         task = task,
                         onToggle = { viewModel.setTaskDone(task.id, !task.done) },
                         onClick = {
+                            newTaskIsWork = false
                             taskToEdit = task
                             taskSheetOpen = true
                         },
@@ -148,47 +209,33 @@ fun DayBoardScreen(
                 }
             }
 
-            item(key = "memories-header") {
+            item(key = "journal-header") {
                 SectionTitle(
-                    title = stringResource(R.string.day_memories_section),
-                    count = memories.size,
-                    actionLabel = stringResource(R.string.day_add_memory),
+                    title = stringResource(R.string.day_journal_section),
+                    count = journalPages.size,
+                    actionLabel = stringResource(R.string.day_add_journal_page),
                     actionIcon = Icons.Filled.Add,
-                    onAction = {
-                        memoryToEdit = null
-                        memorySheetOpen = true
-                    },
+                    onAction = { onOpenJournal(date) },
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
-            if (memories.isEmpty()) {
-                item(key = "memories-empty") {
+            if (journalPages.isEmpty()) {
+                item(key = "journal-empty") {
                     EmptyHint(
-                        icon = Icons.Filled.Cake,
-                        title = stringResource(R.string.day_memories_empty),
-                        hint = stringResource(R.string.day_memories_empty_hint),
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        title = stringResource(R.string.day_journal_empty),
+                        hint = stringResource(R.string.day_journal_empty_hint),
                         iconTint = MaterialTheme.colorScheme.secondary,
                         iconBackground = MaterialTheme.colorScheme.secondaryContainer,
-                        actionLabel = stringResource(R.string.day_add_memory),
-                        onAction = {
-                            memoryToEdit = null
-                            memorySheetOpen = true
-                        },
+                        actionLabel = stringResource(R.string.day_add_journal_page),
+                        onAction = { onOpenJournal(date) },
                     )
                 }
             } else {
-                item(key = "memories-row") {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(memories, key = { "memory-${it.id}" }) { memory ->
-                            MemoryCard(
-                                memory = memory,
-                                onClick = {
-                                    memoryToEdit = memory
-                                    memorySheetOpen = true
-                                },
-                            )
+                item(key = "journal-row") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(journalPages, key = { "page-${it.id}" }) { page ->
+                            JournalPageCard(page = page, onClick = { onOpenJournal(date) })
                         }
                     }
                 }
@@ -256,16 +303,9 @@ fun DayBoardScreen(
         TaskEditorSheet(
             initial = taskToEdit,
             date = date,
+            defaultWork = newTaskIsWork,
             viewModel = viewModel,
             onDismiss = { taskSheetOpen = false },
-        )
-    }
-    if (memorySheetOpen) {
-        MemoryEditorSheet(
-            initial = memoryToEdit,
-            date = date,
-            viewModel = viewModel,
-            onDismiss = { memorySheetOpen = false },
         )
     }
     if (anniversarySheetOpen) {
@@ -278,85 +318,46 @@ fun DayBoardScreen(
     }
 }
 
+/** The day's work log: worked vs estimated minutes and a zero-work hint. */
 @Composable
-private fun DayHero(jalali: JalaliDate, events: List<EventOccurrence>) {
-    val gregorian = jalali.toGregorian()
-    val hijri = HijriCalendar.fromGregorian(gregorian)
-    val holiday = events.firstOrNull { it.rule.isHoliday }
-    val isRedDay = jalali.weekday == Weekday.FRIDAY || holiday != null
+private fun WorkSummary(workedMinutes: Int, estimateMinutes: Int, hasWork: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val gradient = Brush.linearGradient(
-        listOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer),
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .background(gradient)
-            .padding(horizontal = 18.dp, vertical = 18.dp),
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.width(82.dp),
-            ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SoftIconBadge(
+                icon = Icons.Filled.Work,
+                tint = scheme.tertiary,
+                background = scheme.tertiaryContainer,
+                size = 38.dp,
+                iconSize = 19.dp,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = PersianDigits.toPersian(jalali.day),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = Vazirmatn,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 54.sp,
-                        lineHeight = 62.sp,
-                    ),
-                    color = if (isRedDay) scheme.error else scheme.primary,
-                    maxLines = 1,
+                    text = if (workedMinutes > 0) {
+                        stringResource(R.string.day_work_logged_summary, minutesLabel(workedMinutes))
+                    } else {
+                        stringResource(R.string.day_work_logged_none)
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = if (workedMinutes > 0) scheme.onSurface else scheme.onSurfaceVariant,
                 )
-                Text(
-                    text = "${CalendarNames.jalaliMonths[jalali.month - 1]} ${PersianDigits.toPersian(jalali.year)}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                Text(
-                    text = jalali.weekday.persianName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isRedDay) scheme.error else scheme.onSurface,
-                )
-                HeroPill(text = "${stringResource(R.string.gregorian_label)}: ${DateFormatters.gregorian(gregorian)}")
-                HeroPill(text = "${stringResource(R.string.hijri_label)}: ${DateFormatters.hijri(hijri)}")
-                holiday?.let {
-                    HeroPill(
-                        text = "${stringResource(R.string.holiday_label)} · ${it.rule.title}",
-                        container = scheme.error.copy(alpha = 0.14f),
-                        content = scheme.error,
+                if (hasWork && estimateMinutes > 0) {
+                    Text(
+                        text = stringResource(R.string.day_work_estimate_summary, minutesLabel(estimateMinutes)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
                     )
                 }
             }
         }
-    }
-}
-
-
-@Composable
-private fun HeroPill(
-    text: String,
-    container: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-    content: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    Surface(shape = CircleShape, color = container) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-        )
     }
 }

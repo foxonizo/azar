@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,12 +22,20 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,22 +51,59 @@ import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.AnniversaryDates
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.ui.components.PhotoImage
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-/** Pastel task card with a round checkbox, time pill, reminder bell and photo preview. */
+/**
+ * Wall-clock milliseconds that ticks every second while [running] is true, so a
+ * running work timer updates the minutes it shows without any background work
+ * when no timer is running. Place it in a small composable scope: only that
+ * scope recomposes on each tick.
+ */
+@Composable
+fun rememberRunningNow(running: Boolean): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(running) {
+        now = System.currentTimeMillis()
+        while (running) {
+            delay(1_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+/** Formats a minute count as "۴۵ دقیقه" or "۲ ساعت و ۵ دقیقه". */
+@Composable
+fun minutesLabel(minutes: Int): String {
+    val safe = minutes.coerceAtLeast(0)
+    val hours = safe / 60
+    val rest = safe % 60
+    return if (hours > 0) {
+        stringResource(R.string.hours_minutes, PersianDigits.toPersian(hours), PersianDigits.toPersian(rest))
+    } else {
+        stringResource(R.string.minutes_short, PersianDigits.toPersian(rest))
+    }
+}
+
+/** Pastel task card with a round checkbox, time pill, reminder bell and work timer. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskCard(
     task: TaskItem,
     onToggle: () -> Unit,
     onClick: () -> Unit,
+    onToggleTimer: (() -> Unit)? = null,
 ) {
     val accent = TaskPalette.accent(task.color)
     val soft = TaskPalette.soft(task.color)
     val onSoft = TaskPalette.onSoft(task.color)
     val pillContainer = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+    val now = rememberRunningNow(task.isWorkRunning)
+    val workedMinutes = task.workedMinutes(now)
 
     Surface(
         onClick = onClick,
@@ -107,11 +154,12 @@ fun TaskCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (task.time != null || task.photoIds.isNotEmpty()) {
+                if (task.time != null || task.photoIds.isNotEmpty() || task.work) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         task.time?.let { time ->
                             InfoPill(
@@ -126,7 +174,23 @@ fun TaskCard(
                                 imageVector = Icons.Filled.NotificationsActive,
                                 contentDescription = stringResource(R.string.task_reminder_label),
                                 tint = accent,
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(17.dp).align(Alignment.CenterVertically),
+                            )
+                        }
+                        if (task.work) {
+                            InfoPill(
+                                icon = Icons.Filled.AccessTime,
+                                text = if (task.estimateMinutes > 0) {
+                                    stringResource(
+                                        R.string.task_work_logged_summary,
+                                        minutesLabel(workedMinutes),
+                                        minutesLabel(task.estimateMinutes),
+                                    )
+                                } else {
+                                    stringResource(R.string.task_work_logged, minutesLabel(workedMinutes))
+                                },
+                                tint = accent,
+                                background = pillContainer,
                             )
                         }
                         task.photoIds.firstOrNull()?.let { photoId ->
@@ -150,74 +214,65 @@ fun TaskCard(
                     }
                 }
             }
+            if (task.work && onToggleTimer != null) {
+                IconButton(onClick = onToggleTimer) {
+                    Icon(
+                        imageVector = if (task.isWorkRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(
+                            if (task.isWorkRunning) R.string.task_work_stop else R.string.task_work_start,
+                        ),
+                        tint = accent,
+                    )
+                }
+            }
         }
     }
 }
 
-/** Photo card for a memory, used in horizontal strips on the board and in lists. */
+/** Preview card of one journal page, used in the day board strip and the planner list. */
 @Composable
-fun MemoryCard(memory: MemoryItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun JournalPageCard(page: JournalPage, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
         shadowElevation = 1.dp,
-        modifier = modifier.width(180.dp),
+        modifier = modifier.width(190.dp),
     ) {
         Column {
-            if (memory.photoIds.isNotEmpty()) {
-                Box {
-                    PhotoImage(
-                        photoId = memory.photoIds.first(),
-                        modifier = Modifier.fillMaxWidth().height(128.dp),
-                        corner = 24.dp,
-                        contentDescription = stringResource(R.string.day_photo_of_memory),
-                    )
-                    if (memory.photoIds.size > 1) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.55f),
-                            modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.day_more_photos,
-                                    PersianDigits.toPersian(memory.photoIds.size - 1),
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
+            page.previewMediaId?.let { mediaId ->
+                PhotoImage(
+                    photoId = mediaId,
+                    modifier = Modifier.fillMaxWidth().height(124.dp),
+                    corner = 24.dp,
+                    contentDescription = stringResource(R.string.journal_photo_of_page),
+                )
             }
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                if (memory.caption.isNotBlank()) {
+                if (page.title.isNotBlank()) {
                     Text(
-                        text = memory.caption,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 2,
+                        text = page.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                } else if (memory.photoIds.isEmpty()) {
+                }
+                if (page.textPreview.isNotBlank()) {
                     Text(
-                        text = stringResource(R.string.day_memory_no_photo),
+                        text = page.textPreview,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (memory.photoIds.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                } else if (page.previewMediaId == null) {
                     Text(
-                        text = stringResource(
-                            R.string.day_memory_photos_count,
-                            PersianDigits.toPersian(memory.photoIds.size),
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
+                        text = stringResource(R.string.journal_page_empty),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                     )
                 }
             }
