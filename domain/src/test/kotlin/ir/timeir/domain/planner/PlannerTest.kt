@@ -136,17 +136,83 @@ class PlannerQueriesTest {
     }
 
     @Test
-    fun `memories on a day are newest first`() {
+    fun `journal pages on a day are oldest first and the book is ordered by day`() {
         val data = PlannerData(
-            memories = listOf(
-                MemoryItem(id = "old", date = day, caption = "old", createdAt = 100),
-                MemoryItem(id = "new", date = day, caption = "new", createdAt = 300),
-                MemoryItem(id = "mid", date = day, caption = "mid", createdAt = 200),
-                MemoryItem(id = "other", date = nextDay, createdAt = 999),
+            journal = listOf(
+                JournalPage(id = "old", date = day, createdAt = 100),
+                JournalPage(id = "new", date = day, createdAt = 300),
+                JournalPage(id = "mid", date = day, createdAt = 200),
+                JournalPage(id = "other", date = nextDay, createdAt = 999),
             ),
         )
-        assertEquals(listOf("new", "mid", "old"), PlannerQueries.memoriesOn(data, day).map { it.id })
-        assertEquals(listOf(nextDay, day), PlannerQueries.memoriesByDay(data).map { it.first })
+        assertEquals(listOf("old", "mid", "new"), PlannerQueries.journalPagesOn(data, day).map { it.id })
+        assertEquals(listOf("old", "mid", "new", "other"), PlannerQueries.journalPagesSorted(data).map { it.id })
+        assertEquals(listOf(nextDay, day), PlannerQueries.journalByDay(data).map { it.first })
+    }
+
+    @Test
+    fun `work tasks are kept apart from personal tasks`() {
+        val data = PlannerData(
+            tasks = listOf(
+                task("personal", time = LocalTime.of(9, 0)),
+                task("work", time = LocalTime.of(10, 0)).copy(work = true),
+            ),
+        )
+        assertEquals(listOf("personal"), PlannerQueries.personalTasksOn(data, day).map { it.id })
+        assertEquals(listOf("work"), PlannerQueries.workTasksOn(data, day).map { it.id })
+        assertEquals(listOf(day to listOf("personal")), PlannerQueries.tasksByDay(data, work = false).map { it.first to it.second.map { t -> t.id } })
+        assertEquals(listOf(day to listOf("work")), PlannerQueries.tasksByDay(data, work = true).map { it.first to it.second.map { t -> t.id } })
+    }
+
+    @Test
+    fun `worked minutes include a running timer and are capped`() {
+        val now = 1_000_000L
+        val finished = task("finished", time = null).copy(work = true, loggedMinutes = 45)
+        val running = task("running", time = null).copy(
+            work = true,
+            loggedMinutes = 15,
+            workStartedAt = now - 10 * 60_000L,
+        )
+        val longRunning = task("long", time = null).copy(
+            work = true,
+            workStartedAt = now - 99 * 60 * 60_000L,
+        )
+        val data = PlannerData(tasks = listOf(finished, running, longRunning))
+        assertEquals(45, finished.workedMinutes(now))
+        assertEquals(25, running.workedMinutes(now))
+        assertEquals(12 * 60, longRunning.workedMinutes(now))
+        assertEquals(45 + 25 + 12 * 60, PlannerQueries.workedMinutesOn(data, day, now))
+    }
+
+    @Test
+    fun `work log nudge skips thursday and friday`() {
+        // 2026-12-17 is a Thursday and 2026-12-18 a Friday.
+        val thursday = LocalDate.of(2026, 12, 17)
+        val friday = LocalDate.of(2026, 12, 18)
+        val saturday = LocalDate.of(2026, 12, 19)
+        assertFalse(ReminderRule.isWorkDay(thursday))
+        assertFalse(ReminderRule.isWorkDay(friday))
+        assertTrue(ReminderRule.isWorkDay(saturday))
+        assertNull(ReminderRule.workLogReminderAt(thursday, TEHRAN))
+        assertNull(ReminderRule.workLogReminderAt(friday, TEHRAN))
+        assertEquals(
+            ZonedDateTime.of(saturday, LocalTime.of(20, 0), TEHRAN).toInstant().toEpochMilli(),
+            ReminderRule.workLogReminderAt(saturday, TEHRAN),
+        )
+
+        val now = ZonedDateTime.of(friday, LocalTime.of(21, 0), TEHRAN).toInstant()
+        val next = ReminderRule.nextWorkLogReminder(now, TEHRAN)!!
+        assertEquals(saturday, next.date)
+        assertEquals(ReminderKind.WORK_LOG, next.kind)
+    }
+
+    @Test
+    fun `work log nudge is only added when enabled`() {
+        val now = ZonedDateTime.of(LocalDate.of(2026, 12, 20), LocalTime.of(12, 0), TEHRAN).toInstant()
+        assertTrue(ReminderRule.pendingReminders(PlannerData(), now, TEHRAN).isEmpty())
+        val withNudge = ReminderRule.pendingReminders(PlannerData(), now, TEHRAN, workLogReminder = true)
+        assertEquals(1, withNudge.size)
+        assertEquals(ReminderKind.WORK_LOG, withNudge.single().kind)
     }
 
     @Test

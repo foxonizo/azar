@@ -11,17 +11,43 @@ object PlannerQueries {
         .thenBy { it.time }
         .thenBy { it.createdAt }
 
-    /** Tasks of one day in display order. */
+    /** All tasks of one day in display order. */
     fun tasksOn(data: PlannerData, date: LocalDate): List<TaskItem> =
         data.tasks.filter { it.date == date }.sortedWith(taskOrder)
 
-    /** Memories of one day, newest first, plus any without photos last. */
-    fun memoriesOn(data: PlannerData, date: LocalDate): List<MemoryItem> =
-        data.memories.filter { it.date == date }.sortedByDescending { it.createdAt }
+    /** Personal (non-work) tasks of one day. */
+    fun personalTasksOn(data: PlannerData, date: LocalDate): List<TaskItem> =
+        tasksOn(data, date).filter { !it.work }
+
+    /** Work tasks of one day. */
+    fun workTasksOn(data: PlannerData, date: LocalDate): List<TaskItem> =
+        tasksOn(data, date).filter { it.work }
+
+    /** Total worked minutes of the work tasks on [date], including running timers. */
+    fun workedMinutesOn(data: PlannerData, date: LocalDate, nowMillis: Long): Int =
+        data.tasks.filter { it.work && it.date == date }.sumOf { it.workedMinutes(nowMillis) }
+
+    /** Total estimated minutes of the work tasks on [date]. */
+    fun estimateMinutesOn(data: PlannerData, date: LocalDate): Int =
+        data.tasks.filter { it.work && it.date == date }.sumOf { it.estimateMinutes }
 
     /** Anniversaries that fall on [date] (see [AnniversaryDates.occursOn]). */
     fun anniversariesOn(data: PlannerData, date: LocalDate): List<Anniversary> =
         data.anniversaries.filter { AnniversaryDates.occursOn(it, date) }
+
+    /** Journal pages of one day, oldest first. */
+    fun journalPagesOn(data: PlannerData, date: LocalDate): List<JournalPage> =
+        data.journal.filter { it.date == date }.sortedBy { it.createdAt }
+
+    /** The whole journal ordered like a book: by day, then by creation time. */
+    fun journalPagesSorted(data: PlannerData): List<JournalPage> =
+        data.journal.sortedWith(compareBy<JournalPage> { it.date }.thenBy { it.createdAt })
+
+    /** All journal pages grouped by day, newest day first. */
+    fun journalByDay(data: PlannerData): List<Pair<LocalDate, List<JournalPage>>> =
+        data.journal.groupBy { it.date }.entries
+            .sortedByDescending { it.key }
+            .map { (date, pages) -> date to pages.sortedBy { it.createdAt } }
 
     /** Open tasks on or after [from], ordered by date then time. */
     fun upcomingTasks(data: PlannerData, from: LocalDate): List<TaskItem> =
@@ -41,11 +67,12 @@ object PlannerQueries {
     fun tasksByDay(data: PlannerData): List<Pair<LocalDate, List<TaskItem>>> =
         data.tasks.groupBy { it.date }.toSortedMap().map { (date, tasks) -> date to tasks.sortedWith(taskOrder) }
 
-    /** All memories grouped by day, newest day first and newest first within a day. */
-    fun memoriesByDay(data: PlannerData): List<Pair<LocalDate, List<MemoryItem>>> =
-        data.memories.groupBy { it.date }.entries
-            .sortedByDescending { it.key }
-            .map { (date, items) -> date to items.sortedByDescending { it.createdAt } }
+    /** Tasks of one kind (work or personal) grouped by day. */
+    fun tasksByDay(data: PlannerData, work: Boolean): List<Pair<LocalDate, List<TaskItem>>> =
+        data.tasks.filter { it.work == work }
+            .groupBy { it.date }
+            .toSortedMap()
+            .map { (date, tasks) -> date to tasks.sortedWith(taskOrder) }
 
     /** Anniversaries paired with their next occurrence on or after [from], soonest first. */
     fun anniversariesByNext(data: PlannerData, from: LocalDate): List<Pair<Anniversary, LocalDate>> =

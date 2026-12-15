@@ -23,6 +23,10 @@ glance = "1.1.1"
 serialization = "1.7.3"
 coroutines = "1.9.0"
 
+# --- Prayer times ----------------------------------------------------------
+# Tiny pure-Java astronomy library (28 KB); no native code, no services.
+adhan = "1.2.1"
+
 # --- Testing ---------------------------------------------------------------
 junit = "4.13.2"
 androidxTestCore = "1.6.1"
@@ -59,6 +63,9 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 # Glance
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+
+# Prayer times
+adhan = { group = "com.batoulapps.adhan", name = "adhan", version.ref = "adhan" }
 
 # Kotlin ecosystem
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
