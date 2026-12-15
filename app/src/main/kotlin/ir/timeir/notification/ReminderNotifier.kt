@@ -24,6 +24,7 @@ import java.time.LocalDate
 object ReminderNotifier {
 
     const val TEST_NOTIFICATION_ID = 3999
+    const val WORK_LOG_NOTIFICATION_ID = 4999
 
     private const val TASK_ID_BASE = 3_000
     private const val ANNIVERSARY_ID_BASE = 5_000
@@ -103,6 +104,28 @@ object ReminderNotifier {
         NotificationManagerCompat.from(context).notify(id, notification)
     }
 
+    /**
+     * Evening nudge posted when work tasks were planned for today but no work
+     * was logged. Never fires Thursday/Friday (see `ReminderRule`).
+     */
+    @SuppressLint("MissingPermission")
+    fun notifyNoWork(context: Context, date: LocalDate) {
+        if (!NotificationChannels.canPost(context)) return
+        val title = context.getString(R.string.reminder_no_work_title)
+        val body = context.getString(R.string.reminder_no_work_body)
+        val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(openDateIntent(context, date, WORK_LOG_NOTIFICATION_ID))
+            .build()
+        NotificationManagerCompat.from(context).notify(WORK_LOG_NOTIFICATION_ID, notification)
+    }
+
     /** Immediate reminder notification triggered from Settings to verify setup. */
     @SuppressLint("MissingPermission")
     fun notifyTest(context: Context) {
@@ -134,6 +157,24 @@ object ReminderNotifier {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_OPEN_DATE, date.toString())
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /**
+     * Opens the app on the **day summary** of [date] (three calendars, counts
+     * and the day's events) instead of jumping straight to the planner board.
+     */
+    fun openSummaryIntent(context: Context, date: LocalDate, requestCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_OPEN_DATE, date.toString())
+            putExtra(MainActivity.EXTRA_OPEN_SUMMARY, true)
         }
         return PendingIntent.getActivity(
             context,

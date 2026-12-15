@@ -24,7 +24,7 @@ object WidgetData {
     data class TodayPlan(
         val tasks: List<TaskItem>,
         val openTasks: Int,
-        val memoriesCount: Int,
+        val journalPages: Int,
         val anniversaries: List<String>,
     )
 
@@ -42,7 +42,7 @@ object WidgetData {
         return TodayPlan(
             tasks = tasks,
             openTasks = tasks.count { !it.done },
-            memoriesCount = PlannerQueries.memoriesOn(data, today).size,
+            journalPages = PlannerQueries.journalPagesOn(data, today).size,
             anniversaries = PlannerQueries.anniversariesOn(data, today).map { it.title },
         )
     }
@@ -58,7 +58,7 @@ object WidgetData {
     /** Day-of-month sets per kind that should show a dot in the month widget. */
     data class MonthMarkers(
         val taskDays: Set<Int> = emptySet(),
-        val memoryDays: Set<Int> = emptySet(),
+        val journalDays: Set<Int> = emptySet(),
         val anniversaryDays: Set<Int> = emptySet(),
     )
 
@@ -83,7 +83,7 @@ object WidgetData {
             .toSet()
         return MonthMarkers(
             taskDays = data.tasks.mapNotNull { dayInMonth(it.date) }.toSet(),
-            memoryDays = data.memories.mapNotNull { dayInMonth(it.date) }.toSet(),
+            journalDays = data.journal.mapNotNull { dayInMonth(it.date) }.toSet(),
             anniversaryDays = anniversaryDays,
         )
     }

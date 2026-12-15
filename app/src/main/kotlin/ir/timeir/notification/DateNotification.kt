@@ -1,6 +1,7 @@
 package ir.timeir.notification
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
@@ -22,12 +23,15 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 /**
- * The persistent, foreground-free ongoing notification that shows today's
- * Shamsi date with a dynamically drawn day-number icon.
+ * The persistent ongoing notification that shows today's Shamsi date with a
+ * dynamically drawn day-number icon.
  *
- * Collapsed it shows only the Shamsi date in a large bold font; when expanded
- * (pulled down) it also shows the Gregorian and Hijri dates and a summary of
- * the day. Tapping it opens the planner board for today.
+ * It is posted by [DateNotificationService] as the service's foreground
+ * notification, which is what keeps it in the shade after the app is dismissed
+ * from the recent-tasks list. Collapsed it shows only the Shamsi date in a
+ * large bold font; when expanded it also shows the Gregorian and Hijri dates
+ * and a summary of the day. Tapping it opens the day summary, which links on to
+ * the full planning board.
  */
 class DateNotification(
     context: Context,
@@ -42,12 +46,22 @@ class DateNotification(
     // lint cannot see through that helper.
     @SuppressLint("MissingPermission")
     suspend fun update() {
-        val settings = settingsRepository.settings.first()
-        if (!settings.dateNotificationEnabled) {
+        val notification = build() ?: run {
             notificationManager.cancel(ID)
             return
         }
-        if (!NotificationChannels.canPost(appContext)) return
+        notificationManager.notify(ID, notification)
+    }
+
+    /**
+     * Builds the full ongoing notification, or null when the user turned it off
+     * or notifications are blocked.
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun build(): Notification? {
+        val settings = settingsRepository.settings.first()
+        if (!settings.dateNotificationEnabled) return null
+        if (!NotificationChannels.canPost(appContext)) return null
 
         val today = JalaliDate.fromGregorian(LocalDate.now())
         val gregorian = today.toGregorian()
@@ -60,8 +74,9 @@ class DateNotification(
         val planner = plannerRepository.snapshot()
         val tasks = PlannerQueries.tasksOn(planner, gregorian)
         val openTasks = tasks.count { !it.done }
-        val memories = PlannerQueries.memoriesOn(planner, gregorian)
+        val pages = PlannerQueries.journalPagesOn(planner, gregorian)
         val anniversaries = PlannerQueries.anniversariesOn(planner, gregorian)
+        val workedMinutes = PlannerQueries.workedMinutesOn(planner, gregorian, System.currentTimeMillis())
 
         val shamsi = DateFormatters.jalaliWithWeekday(today)
         val gregorianLine = appContext.getString(
@@ -80,8 +95,11 @@ class DateNotification(
             } else if (tasks.isNotEmpty()) {
                 add(appContext.getString(R.string.notification_tasks_all_done))
             }
-            if (memories.isNotEmpty()) {
-                add(appContext.getString(R.string.notification_memories, PersianDigits.toPersian(memories.size)))
+            if (workedMinutes > 0) {
+                add(appContext.getString(R.string.notification_worked, PersianDigits.toPersian(workedMinutes)))
+            }
+            if (pages.isNotEmpty()) {
+                add(appContext.getString(R.string.notification_journal, PersianDigits.toPersian(pages.size)))
             }
             anniversaries.forEach { add(appContext.getString(R.string.notification_anniversary, it.title)) }
         }.joinToString("  ·  ")
@@ -115,7 +133,7 @@ class DateNotification(
         }
 
         val icon = IconCompat.createWithBitmap(DayNumberIcon.create(appContext, today.day))
-        val notification = NotificationCompat.Builder(appContext, NotificationChannels.DATE)
+        return NotificationCompat.Builder(appContext, NotificationChannels.DATE)
             .setSmallIcon(icon)
             .setContentTitle(shamsi)
             .setContentText(gregorianLine)
@@ -127,10 +145,27 @@ class DateNotification(
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(ReminderNotifier.openDateIntent(appContext, gregorian, ID))
+            .setContentIntent(ReminderNotifier.openSummaryIntent(appContext, gregorian, ID))
             .build()
+    }
 
-        notificationManager.notify(ID, notification)
+    /**
+     * A minimal notification used the instant the foreground service starts,
+     * before the asynchronous full build completes.
+     */
+    fun placeholder(): Notification {
+        val today = JalaliDate.fromGregorian(LocalDate.now())
+        val shamsi = DateFormatters.jalaliWithWeekday(today)
+        return NotificationCompat.Builder(appContext, NotificationChannels.DATE)
+            .setSmallIcon(IconCompat.createWithBitmap(DayNumberIcon.create(appContext, today.day)))
+            .setContentTitle(shamsi)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(ReminderNotifier.openSummaryIntent(appContext, today.toGregorian(), ID))
+            .build()
     }
 
     fun cancel() = notificationManager.cancel(ID)

@@ -2,9 +2,12 @@ package ir.timeir.reminder
 
 import android.content.Context
 import ir.timeir.data.PlannerRepository
+import ir.timeir.data.SettingsRepository
 import ir.timeir.domain.planner.AnniversaryDates
+import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.notification.ReminderNotifier
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 /**
@@ -15,6 +18,7 @@ import java.time.LocalDate
 class ReminderDelivery(
     context: Context,
     private val plannerRepository: PlannerRepository,
+    private val settingsRepository: SettingsRepository,
 ) {
     private val appContext = context.applicationContext
 
@@ -39,6 +43,19 @@ class ReminderDelivery(
                 if (!AnniversaryDates.occursOn(anniversary, date)) return false
                 val years = AnniversaryDates.yearsSince(anniversary, date)
                 ReminderNotifier.notifyAnniversary(appContext, anniversary, date, years)
+                true
+            }
+
+            ReminderKind.WORK_LOG -> {
+                if (!settingsRepository.settings.first().workLogReminderEnabled) return false
+                if (!ir.timeir.domain.planner.ReminderRule.isWorkDay(date)) return false
+                val workTasks = PlannerQueries.workTasksOn(data, date)
+                // Nothing planned means nothing to nag about; planned work with
+                // zero logged minutes is exactly the case the reminder exists for.
+                if (workTasks.isEmpty()) return false
+                val worked = PlannerQueries.workedMinutesOn(data, date, System.currentTimeMillis())
+                if (worked > 0) return false
+                ReminderNotifier.notifyNoWork(appContext, date)
                 true
             }
         }

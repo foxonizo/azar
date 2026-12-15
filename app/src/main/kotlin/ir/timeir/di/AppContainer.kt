@@ -1,10 +1,13 @@
 package ir.timeir.di
 
 import android.content.Context
+import ir.timeir.data.CitiesRepository
 import ir.timeir.data.EventsRepository
 import ir.timeir.data.PhotoStore
 import ir.timeir.data.PlannerRepository
+import ir.timeir.data.PrayerTimesProvider
 import ir.timeir.data.SettingsRepository
+import ir.timeir.domain.prayer.AdhanPrayerTimesCalculator
 import ir.timeir.notification.DateNotification
 import ir.timeir.notification.NotificationChannels
 import ir.timeir.notification.ReminderNotifier
@@ -25,11 +28,15 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository = SettingsRepository(appContext)
     val eventsRepository: EventsRepository = EventsRepository(appContext)
+    val citiesRepository: CitiesRepository = CitiesRepository(appContext)
     val photoStore: PhotoStore = PhotoStore(appContext)
     val plannerRepository: PlannerRepository = PlannerRepository(appContext, photoStore)
+    val prayerTimesProvider: PrayerTimesProvider = PrayerTimesProvider(AdhanPrayerTimesCalculator())
 
-    val reminderScheduler: ReminderScheduler = ReminderScheduler(appContext, plannerRepository)
-    val reminderDelivery: ReminderDelivery = ReminderDelivery(appContext, plannerRepository)
+    val reminderScheduler: ReminderScheduler =
+        ReminderScheduler(appContext, plannerRepository, settingsRepository)
+    val reminderDelivery: ReminderDelivery =
+        ReminderDelivery(appContext, plannerRepository, settingsRepository)
 
     val dateNotification: DateNotification = DateNotification(
         appContext, settingsRepository, eventsRepository, plannerRepository,

@@ -4,15 +4,20 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalBlock
+import ir.timeir.domain.planner.JournalBlockKind
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.TaskColor
 import ir.timeir.domain.planner.TaskItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -134,10 +139,17 @@ class PlannerRepositoryTest {
     }
 
     @Test
-    fun `memories and anniversaries survive a round trip through the JSON store`() = runBlocking {
+    fun `journal pages and anniversaries survive a round trip through the JSON store`() = runBlocking {
         clock = 5_000L
-        val memoryId = repository.saveMemory(
-            MemoryItem(date = day, caption = "  روز قشنگ  ", photoIds = listOf("x", "y")),
+        val pageId = repository.saveJournalPage(
+            JournalPage(
+                date = day,
+                title = "  روز قشنگ  ",
+                blocks = listOf(
+                    JournalBlock(kind = JournalBlockKind.TEXT, text = "  سلام دنیا  "),
+                    JournalBlock(kind = JournalBlockKind.PHOTO, mediaId = "x"),
+                ),
+            ),
         )
         val anniversaryId = repository.saveAnniversary(
             Anniversary(title = "  سالگرد ازدواج ", month = 9, day = 12, startYear = 1398, reminder = true),
@@ -148,11 +160,12 @@ class PlannerRepositoryTest {
         val reader = PlannerRepository(context, photoStore, now = { clock }, dataStore = dataStore)
         val snapshot = reader.snapshot()
 
-        val memory = snapshot.memories.single()
-        assertEquals(memoryId, memory.id)
-        assertEquals("روز قشنگ", memory.caption)
-        assertEquals(listOf("x", "y"), memory.photoIds)
-        assertEquals(5_000L, memory.createdAt)
+        val page = snapshot.journal.single()
+        assertEquals(pageId, page.id)
+        assertEquals("روز قشنگ", page.title)
+        assertEquals("سلام دنیا", page.blocks.first().text)
+        assertEquals("x", page.blocks.last().mediaId)
+        assertEquals(5_000L, page.createdAt)
 
         val anniversary = snapshot.anniversaries.single()
         assertEquals(anniversaryId, anniversary.id)
@@ -162,21 +175,92 @@ class PlannerRepositoryTest {
         assertEquals(1398, anniversary.startYear)
         assertTrue(anniversary.reminder)
 
-        repository.deleteMemory(memoryId)
+        repository.deleteJournalPage(pageId)
         repository.deleteAnniversary(anniversaryId)
-        assertTrue(reader.snapshot().memories.isEmpty())
+        assertTrue(reader.snapshot().journal.isEmpty())
         assertTrue(reader.snapshot().anniversaries.isEmpty())
     }
 
     @Test
-    fun `updating a memory deletes removed photos`() = runBlocking {
+    fun `updating a journal page deletes media that was removed`() = runBlocking {
         val a = photoFile("a")
         val b = photoFile("b")
-        val id = repository.saveMemory(MemoryItem(date = day, photoIds = listOf("a", "b")))
-        repository.saveMemory(MemoryItem(id = id, date = day, caption = "فقط یکی", photoIds = listOf("a"), createdAt = 1_000L))
-        assertEquals(listOf("a"), repository.snapshot().memories.single().photoIds)
+        val id = repository.saveJournalPage(
+            JournalPage(
+                date = day,
+                blocks = listOf(
+                    JournalBlock(kind = JournalBlockKind.PHOTO, mediaId = "a"),
+                    JournalBlock(kind = JournalBlockKind.PHOTO, mediaId = "b"),
+                ),
+            ),
+        )
+        repository.saveJournalPage(
+            JournalPage(
+                id = id,
+                date = day,
+                blocks = listOf(JournalBlock(kind = JournalBlockKind.PHOTO, mediaId = "a")),
+                createdAt = 1_000L,
+            ),
+        )
+        assertEquals(
+            listOf("a"),
+            repository.snapshot().journal.single().blocks.map { it.mediaId },
+        )
         assertTrue(a.exists())
         assertFalse(b.exists())
+    }
+
+    @Test
+    fun `legacy memories are read as journal pages and dropped by the next save`() = runBlocking {
+        val key = stringPreferencesKey("planner_json")
+        dataStore.edit { prefs ->
+            prefs[key] = """
+                {"version":1,"tasks":[],"memories":[{"id":"m1","date":"2026-03-21","caption":"خاطرهٔ قدیمی","photoIds":["p1","p2"],"createdAt":100}],"anniversaries":[]}
+            """.trimIndent()
+        }
+
+        // Reading the old document exposes the memory as a journal page: the
+        // caption becomes a text block and every photo a Polaroid photo block.
+        val page = repository.snapshot().journal.single()
+        assertEquals("memory-m1", page.id)
+        assertEquals(LocalDate.of(2026, 3, 21), page.date)
+        assertEquals(100L, page.createdAt)
+        assertEquals(3, page.blocks.size)
+        assertEquals(JournalBlockKind.TEXT, page.blocks[0].kind)
+        assertEquals("خاطرهٔ قدیمی", page.blocks[0].text)
+        assertEquals(listOf("p1", "p2"), page.blocks.drop(1).map { it.mediaId })
+        assertTrue(page.blocks.drop(1).all { it.kind == JournalBlockKind.PHOTO })
+
+        // The next write persists the migrated page and forgets the old list.
+        repository.saveTask(TaskItem(date = day, title = "کار"))
+        val raw = dataStore.data.first()[key].orEmpty()
+        assertFalse("the legacy list must be dropped", raw.contains("memories"))
+        assertEquals("memory-m1", repository.snapshot().journal.single().id)
+        assertEquals("خاطرهٔ قدیمی", repository.snapshot().journal.single().blocks.first().text)
+    }
+
+    @Test
+    fun `the work timer keeps elapsed time on stop and addWorkSession adds to it`() = runBlocking {
+        clock = 10_000L
+        val id = repository.saveTask(
+            TaskItem(date = day, title = "کار مهم", work = true, estimateMinutes = 90),
+        )
+        repository.toggleWorkTimer(id)
+        assertTrue(repository.snapshot().tasks.single().isWorkRunning)
+
+        // 25 minutes later the timer is stopped: the session is folded into loggedMinutes.
+        clock = 10_000L + 25 * 60_000L
+        repository.toggleWorkTimer(id)
+        val stopped = repository.snapshot().tasks.single()
+        assertFalse(stopped.isWorkRunning)
+        assertEquals(25, stopped.loggedMinutes)
+        assertEquals(90, stopped.estimateMinutes)
+        assertTrue(stopped.work)
+
+        // A manually logged session adds to the total and keeps the task stored.
+        repository.addWorkSession(stopped, 15)
+        assertEquals(40, repository.snapshot().tasks.single().loggedMinutes)
+        assertEquals(40, repository.snapshot().tasks.single().workedMinutes(clock))
     }
 
     @Test

@@ -42,8 +42,8 @@ class DayTasksWidget : GlanceAppWidget() {
 
         val dateLine = "${today.weekday.persianName} ${DateFormatters.jalaliDayMonth(today)}"
         val extra = buildList {
-            if (plan.memoriesCount > 0) {
-                add(context.getString(R.string.notification_memories, PersianDigits.toPersian(plan.memoriesCount)))
+            if (plan.journalPages > 0) {
+                add(context.getString(R.string.notification_journal, PersianDigits.toPersian(plan.journalPages)))
             }
             plan.anniversaries.forEach { add(context.getString(R.string.notification_anniversary, it)) }
         }.joinToString("  ·  ")

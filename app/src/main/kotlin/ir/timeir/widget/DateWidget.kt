@@ -95,7 +95,7 @@ internal fun holiday() = ColorProvider(
     night = Color(0xFFFFB4AB),
 )
 
-internal fun memoryDot() = ColorProvider(
+internal fun journalDot() = ColorProvider(
     day = Color(0xFFE85C86),
     night = Color(0xFFFF9DB8),
 )

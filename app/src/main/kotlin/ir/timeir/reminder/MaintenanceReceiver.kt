@@ -4,15 +4,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import ir.timeir.TimeIrApp
+import ir.timeir.notification.DateNotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * Runs on BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, DATE_CHANGED,
  * MY_PACKAGE_REPLACED, the daily midnight alarm and exact-alarm permission
  * changes. Re-schedules reminders, refreshes the persistent date notification
- * and updates the widgets.
+ * and updates the widgets. After a reboot it also restarts the small foreground
+ * service that owns the date notification.
  */
 class MaintenanceReceiver : BroadcastReceiver() {
 
@@ -25,6 +28,11 @@ class MaintenanceReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 container.refreshDerivedState()
+                val rebooted = intent.action == Intent.ACTION_BOOT_COMPLETED ||
+                    intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+                if (rebooted && container.settingsRepository.settings.first().dateNotificationEnabled) {
+                    DateNotificationService.start(context)
+                }
             } finally {
                 pending.finish()
             }

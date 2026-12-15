@@ -10,12 +10,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.lifecycleScope
 import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
+import ir.timeir.notification.DateNotificationService
 import ir.timeir.ui.navigation.TimeIrNavHost
 import ir.timeir.ui.onboarding.OnboardingScreen
 import ir.timeir.ui.theme.ThemeMode
 import ir.timeir.ui.theme.TimeIrTheme
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -23,11 +28,30 @@ class MainActivity : ComponentActivity() {
     /** A day requested by a notification tap; consumed by the nav host. */
     private val openDate = mutableStateOf<LocalDate?>(null)
 
+    /** Whether the requested day should open as the summary instead of the board. */
+    private val openSummary = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openDate.value = intent.openDateOrNull()
+        openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
         val container = (application as TimeIrApp).container
+
+        // The date notification is owned by a foreground service so it survives
+        // dismissal from the recent-tasks list. Keep the service in sync with
+        // the setting; starting it from a visible activity is always allowed.
+        lifecycleScope.launch {
+            container.settingsRepository.settings.collectLatest { settings ->
+                if (settings.dateNotificationEnabled) {
+                    DateNotificationService.start(this@MainActivity)
+                } else {
+                    DateNotificationService.stop(this@MainActivity)
+                    container.dateNotification.cancel()
+                }
+            }
+        }
+
         setContent {
             val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
             val darkTheme = when (settings.themeMode) {
@@ -38,16 +62,32 @@ class MainActivity : ComponentActivity() {
             TimeIrTheme(darkTheme = darkTheme) {
                 AppRoot(
                     openDate = openDate.value,
-                    onOpenDateConsumed = { openDate.value = null },
+                    openSummary = openSummary.value,
+                    onOpenDateConsumed = {
+                        openDate.value = null
+                        openSummary.value = false
+                    },
                 )
             }
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
+    override fun onResume() {
+        super.onResume()
+        // A restart after the service was reclaimed re-posts the notification
+        // immediately instead of waiting for the next setting emission.
+        lifecycleScope.launch {
+            val container = (application as TimeIrApp).container
+            val enabled = container.settingsRepository.settings.first().dateNotificationEnabled
+            if (enabled) DateNotificationService.start(this@MainActivity)
+        }
+    }
+
+    public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         openDate.value = intent.openDateOrNull() ?: openDate.value
+        openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
     }
 
     private fun Intent.openDateOrNull(): LocalDate? =
@@ -56,17 +96,28 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** ISO local date (yyyy-MM-dd) of the planner day to open. */
         const val EXTRA_OPEN_DATE = "ir.timeir.extra.OPEN_DATE"
+
+        /** When true, [EXTRA_OPEN_DATE] opens the day summary instead of the board. */
+        const val EXTRA_OPEN_SUMMARY = "ir.timeir.extra.OPEN_SUMMARY"
     }
 }
 
 @Composable
-private fun AppRoot(openDate: LocalDate?, onOpenDateConsumed: () -> Unit) {
+private fun AppRoot(
+    openDate: LocalDate?,
+    openSummary: Boolean,
+    onOpenDateConsumed: () -> Unit,
+) {
     val container = appContainer()
     val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
 
     if (!settings.onboardingCompleted) {
         OnboardingScreen()
     } else {
-        TimeIrNavHost(openDate = openDate, onOpenDateConsumed = onOpenDateConsumed)
+        TimeIrNavHost(
+            openDate = openDate,
+            openSummary = openSummary,
+            onOpenDateConsumed = onOpenDateConsumed,
+        )
     }
 }

@@ -108,7 +108,7 @@ class MonthWidget : GlanceAppWidget() {
                                         )
                                         Row(horizontalAlignment = Alignment.Horizontal.CenterHorizontally) {
                                             if (day in markers.taskDays) Dot(brand())
-                                            if (day in markers.memoryDays) Dot(memoryDot())
+                                            if (day in markers.journalDays) Dot(journalDot())
                                             if (day in markers.anniversaryDays) Dot(anniversaryDot())
                                         }
                                     }

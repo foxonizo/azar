@@ -9,9 +9,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import ir.timeir.data.PhotoStore
 import ir.timeir.data.PlannerRepository
+import ir.timeir.data.SettingsRepository
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.ReminderKind
+import ir.timeir.domain.planner.ReminderRule
 import ir.timeir.domain.planner.TaskItem
+import ir.timeir.notification.ReminderNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +32,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -51,6 +56,7 @@ class ReminderSchedulerTest {
     private lateinit var scope: CoroutineScope
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var repository: PlannerRepository
+    private lateinit var settingsRepository: SettingsRepository
     private lateinit var scheduler: ReminderScheduler
     private lateinit var delivery: ReminderDelivery
 
@@ -69,8 +75,10 @@ class ReminderSchedulerTest {
             PhotoStore(context, File(tempFolder.root, "photos")),
             dataStore = dataStore,
         )
-        scheduler = ReminderScheduler(context, repository)
-        delivery = ReminderDelivery(context, repository)
+        settingsRepository = SettingsRepository(context)
+        runBlocking { settingsRepository.setWorkLogReminderEnabled(true) }
+        scheduler = ReminderScheduler(context, repository, settingsRepository)
+        delivery = ReminderDelivery(context, repository, settingsRepository)
     }
 
     @After
@@ -83,6 +91,20 @@ class ReminderSchedulerTest {
             val operation = alarm.operation ?: return@filter false
             shadowOf(operation).savedIntent.action == ReminderScheduler.ACTION_REMINDER
         }
+
+    /** The kind carried by an armed reminder alarm. */
+    private fun ShadowAlarmManager.ScheduledAlarm.kind(): ReminderKind? {
+        val operation = operation ?: return null
+        val raw = shadowOf(operation).savedIntent
+            .getStringExtra(ReminderScheduler.EXTRA_KIND) ?: return null
+        return runCatching { ReminderKind.valueOf(raw) }.getOrNull()
+    }
+
+    /** Task and anniversary alarms only; the daily work-log nudge is tested separately. */
+    private fun plannerAlarms() = reminderAlarms().filter {
+        val kind = it.kind()
+        kind == ReminderKind.TASK || kind == ReminderKind.ANNIVERSARY
+    }
 
     private fun midnightAlarm() = shadowOf(alarmManager).scheduledAlarms
         .firstOrNull { alarm ->
@@ -116,7 +138,7 @@ class ReminderSchedulerTest {
 
         scheduler.rescheduleAll()
 
-        val alarms = reminderAlarms()
+        val alarms = plannerAlarms()
         // One task reminder + one anniversary reminder.
         assertEquals(2, alarms.size)
         val triggers = alarms.map { it.triggerAtTime }.sorted()
@@ -151,14 +173,93 @@ class ReminderSchedulerTest {
         val firstId = repository.saveTask(TaskItem(date = tomorrow, title = "اول", time = LocalTime.of(8, 0)))
         val secondId = repository.saveTask(TaskItem(date = dayAfter, title = "دوم", time = LocalTime.of(8, 0)))
         scheduler.rescheduleAll()
-        assertEquals(setOf(tomorrowTrigger, dayAfterTrigger), reminderAlarms().map { it.triggerAtTime }.toSet())
+        assertEquals(setOf(tomorrowTrigger, dayAfterTrigger), plannerAlarms().map { it.triggerAtTime }.toSet())
 
         // Completing the first task and deleting the second leaves no reminder alarms.
         repository.setTaskDone(firstId, true)
         repository.deleteTask(secondId)
         scheduler.rescheduleAll()
-        assertTrue("no reminder may stay armed", reminderAlarms().isEmpty())
+        assertTrue("no reminder may stay armed", plannerAlarms().isEmpty())
         assertNotNull("midnight refresh stays armed", midnightAlarm())
+    }
+
+    @Test
+    fun `the evening nudge fires only on a work day with planned work and zero logged minutes`() = runBlocking {
+        // Pick a Saturday..Wednesday so the assertion holds whatever day the test runs.
+        val workDay = generateSequence(LocalDate.now(ZoneId.systemDefault())) { it.plusDays(1) }
+            .first { ReminderRule.isWorkDay(it) }
+
+        // No work task planned: nothing to nag about.
+        assertTrue(!delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, workDay))
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+
+        // A planned work task with no logged time triggers the nudge.
+        val taskId = repository.saveTask(
+            TaskItem(date = workDay, title = "کار عقب‌افتاده", work = true, estimateMinutes = 60),
+        )
+        assertTrue(delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, workDay))
+        val posted = shadowOf(notificationManager).allNotifications.single()
+        assertEquals(
+            "امروز کاری ثبت نکردی",
+            posted.extras.getCharSequence("android.title").toString(),
+        )
+        assertEquals(
+            ReminderNotifier.WORK_LOG_NOTIFICATION_ID,
+            shadowOf(notificationManager).activeNotifications.single().id,
+        )
+        notificationManager.cancelAll()
+
+        // Thursday is a weekend: the same state must not notify.
+        val thursday = generateSequence(workDay) { it.plusDays(1) }
+            .first { it.dayOfWeek == java.time.DayOfWeek.THURSDAY }
+        repository.saveTask(TaskItem(date = thursday, title = "کار پنجشنبه", work = true))
+        assertTrue(!delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, thursday))
+        val friday = thursday.plusDays(1)
+        repository.saveTask(TaskItem(date = friday, title = "کار جمعه", work = true))
+        assertTrue(!delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, friday))
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+
+        // Logging some work clears the nudge for that day.
+        repository.addWorkSession(repository.snapshot().tasks.first { it.id == taskId }, 25)
+        assertTrue(!delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, workDay))
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+
+        // Turning the setting off also silences it, even with zero logged work.
+        val logged = repository.snapshot().tasks.first { it.id == taskId }
+        repository.saveTask(logged.copy(loggedMinutes = 0, workStartedAt = null))
+        settingsRepository.setWorkLogReminderEnabled(false)
+        assertTrue(!delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, workDay))
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+        // Restore the default: SettingsRepository's DataStore is a process-wide
+        // singleton, so a change here would leak into the other tests.
+        settingsRepository.setWorkLogReminderEnabled(true)
+    }
+
+    @Test
+    fun `the work log nudge is armed for the next work day and disappears when disabled`() = runBlocking {
+        scheduler.rescheduleAll()
+
+        val workAlarms = reminderAlarms().filter { it.kind() == ReminderKind.WORK_LOG }
+        assertEquals(1, workAlarms.size)
+        val nudge = Instant.ofEpochMilli(workAlarms.single().triggerAtTime)
+            .atZone(ZoneId.systemDefault())
+        assertEquals(ReminderRule.WORK_LOG_HOUR, nudge.hour)
+        assertEquals(0, nudge.minute)
+        assertTrue("no nudge on Thursday/Friday", ReminderRule.isWorkDay(nudge.toLocalDate()))
+
+        // Thursday 20:00 is never used, so the next nudge skips to Saturday.
+        val next = ReminderRule.nextWorkLogReminder(Instant.now(), ZoneId.systemDefault())
+        assertNotNull(next)
+        assertTrue(ReminderRule.isWorkDay(next!!.date))
+
+        settingsRepository.setWorkLogReminderEnabled(false)
+        scheduler.rescheduleAll()
+        assertTrue(
+            "disabling the setting must remove the nudge",
+            reminderAlarms().none { it.kind() == ReminderKind.WORK_LOG },
+        )
+        // Restore the default so the change does not leak into other tests.
+        settingsRepository.setWorkLogReminderEnabled(true)
     }
 
     @Test

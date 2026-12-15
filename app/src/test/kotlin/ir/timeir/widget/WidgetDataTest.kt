@@ -2,7 +2,7 @@ package ir.timeir.widget
 
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.TaskItem
 import kotlinx.coroutines.runBlocking
@@ -53,7 +53,7 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `markers map tasks memories and anniversaries to their day in the month`() {
+    fun `markers map tasks journal pages and anniversaries to their day in the month`() {
         val azar5 = JalaliDate(1405, 9, 5).toGregorian()
         val azar20 = JalaliDate(1405, 9, 20).toGregorian()
         val dayInDey = JalaliDate(1405, 10, 2).toGregorian()
@@ -63,14 +63,14 @@ class WidgetDataTest {
                 TaskItem(id = "t2", date = azar5, title = "b"),
                 TaskItem(id = "t3", date = dayInDey, title = "c"),
             ),
-            memories = listOf(MemoryItem(id = "m1", date = azar20)),
+            journal = listOf(JournalPage(id = "p1", date = azar20)),
             anniversaries = listOf(
                 Anniversary(id = "a1", title = "esfand", month = 12, day = 30, startYear = 1400),
             ),
         )
         val azar = WidgetData.markers(data, 1405, 9)
         assertEquals(setOf(5), azar.taskDays)
-        assertEquals(setOf(20), azar.memoryDays)
+        assertEquals(setOf(20), azar.journalDays)
         assertTrue(azar.anniversaryDays.isEmpty())
 
         val esfand1405 = WidgetData.markers(data, 1405, 12)
@@ -79,6 +79,6 @@ class WidgetDataTest {
 
         val dey = WidgetData.markers(data, 1405, 10)
         assertEquals(setOf(2), dey.taskDays)
-        assertTrue(dey.memoryDays.isEmpty())
+        assertTrue(dey.journalDays.isEmpty())
     }
 }

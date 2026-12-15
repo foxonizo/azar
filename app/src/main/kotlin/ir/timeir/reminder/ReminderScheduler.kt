@@ -6,8 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import ir.timeir.data.PlannerRepository
+import ir.timeir.data.SettingsRepository
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.ReminderRule
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -25,6 +27,7 @@ import java.time.ZonedDateTime
 class ReminderScheduler(
     context: Context,
     private val plannerRepository: PlannerRepository,
+    private val settingsRepository: SettingsRepository,
 ) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
@@ -39,7 +42,8 @@ class ReminderScheduler(
         cancelPreviouslyScheduled()
         val data = plannerRepository.snapshot()
         val zone = ZoneId.systemDefault()
-        val pending = ReminderRule.pendingReminders(data, Instant.now(), zone)
+        val workLogReminder = settingsRepository.settings.first().workLogReminderEnabled
+        val pending = ReminderRule.pendingReminders(data, Instant.now(), zone, workLogReminder)
 
         val armedCodes = HashSet<String>()
         for (reminder in pending) {

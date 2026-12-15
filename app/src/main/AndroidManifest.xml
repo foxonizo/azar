@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Re-schedule reminders and refresh widgets after reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The tiny foreground service that keeps the date notification in the shade. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:name=".TimeIrApp"
@@ -37,6 +40,19 @@
         <receiver
             android:name=".reminder.ReminderReceiver"
             android:exported="false" />
+
+        <!-- Owns the ongoing date notification so it survives dismissal from the
+             recent-tasks list. stopWithTask=false keeps it alive when the task is
+             swiped away; only a force-stop or turning the setting off stops it. -->
+        <service
+            android:name=".notification.DateNotificationService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent Jalali date notification" />
+        </service>
 
         <!-- Reschedules reminders / refreshes the date notification and widgets
              on system events. -->

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.util.LruCache
@@ -15,13 +16,16 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Stores user photos as JPEG files in the app's private storage and decodes
- * them into downscaled bitmaps for the UI.
+ * Stores user media (photos, drawings, videos) in the app's private storage and
+ * decodes images into downscaled bitmaps for the UI.
  *
- * Picked photos are copied (and downscaled to at most [MAX_IMPORT_EDGE] px) at
- * import time. This keeps memories working after the picker's temporary read
- * grant expires, needs no storage permission, and lets widgets and
- * notifications read the same files.
+ * Picked photos are copied and downscaled to at most [MAX_IMPORT_EDGE] px at
+ * import time; drawings are saved as transparent PNGs; videos are copied up to
+ * [MAX_VIDEO_BYTES] with a JPEG thumbnail extracted from the first second. This
+ * keeps the journal working after the picker's temporary read grant expires,
+ * needs no storage permission, and lets widgets and notifications read the same
+ * files. No Media3/ExoPlayer dependency is used: playback goes through the
+ * platform `VideoView`.
  */
 class PhotoStore(
     context: Context,
@@ -41,11 +45,57 @@ class PhotoStore(
     suspend fun import(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
             val bitmap = decodeUri(uri) ?: return@runCatching null
+            val id = saveJpeg(bitmap)
+            bitmap.recycle()
+            id
+        }.getOrNull()
+    }
+
+    /**
+     * Copies the video behind [uri] (up to [MAX_VIDEO_BYTES]) into private
+     * storage and extracts a thumbnail. Returns the video id, or null on
+     * failure. The thumbnail is stored under the id returned by
+     * [thumbnailId] for the same video id.
+     */
+    suspend fun importVideo(uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
             root.mkdirs()
             val id = UUID.randomUUID().toString()
-            val target = File(root, "$id.jpg")
+            val target = File(root, "$id.mp4")
+            val copied = appContext.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        total += read
+                        if (total > MAX_VIDEO_BYTES) return@use false
+                        output.write(buffer, 0, read)
+                    }
+                    true
+                }
+            } ?: false
+            if (!copied) {
+                target.delete()
+                return@runCatching null
+            }
+            runCatching { writeVideoThumbnail(target, thumbnailId(id)) }
+            id
+        }.getOrNull()
+    }
+
+    /**
+     * Saves [bitmap] as a transparent PNG and returns its id. The bitmap is
+     * recycled by this call. Used by the journal drawing canvas.
+     */
+    suspend fun saveDrawing(bitmap: Bitmap): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            root.mkdirs()
+            val id = UUID.randomUUID().toString()
+            val target = File(root, "$id.png")
             val ok = target.outputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
             bitmap.recycle()
             if (ok && target.length() > 0L) id else {
@@ -55,11 +105,14 @@ class PhotoStore(
         }.getOrNull()
     }
 
+    /** The id of the thumbnail belonging to a video id. */
+    fun thumbnailId(videoId: String): String = "$videoId-thumb"
+
     /** A cached bitmap for [photoId], if it has already been decoded. */
     fun cached(photoId: String, maxEdge: Int = PREVIEW_EDGE): Bitmap? = cache.get(cacheKey(photoId, maxEdge))
 
     /**
-     * Loads and downscales the photo on the IO dispatcher. Results are kept in
+     * Loads and downscales the image on the IO dispatcher. Results are kept in
      * an in-memory LRU cache so scrolling does not decode again.
      */
     suspend fun load(photoId: String, maxEdge: Int = PREVIEW_EDGE): Bitmap? {
@@ -73,20 +126,74 @@ class PhotoStore(
         }
     }
 
-    /** Deletes the photos with the given ids; unknown ids are ignored. */
+    /** The playable video file of [videoId], or null when it is missing. */
+    fun videoFile(videoId: String): File? {
+        if (!videoId.matches(SAFE_ID)) return null
+        val file = File(root, "$videoId.mp4")
+        return if (file.exists()) file else null
+    }
+
+    /** Deletes every stored file (image, drawing or video) with the given ids. */
     fun delete(photoIds: Collection<String>) {
         if (photoIds.isEmpty()) return
         for (id in photoIds) {
-            file(id)?.delete()
+            if (!id.matches(SAFE_ID)) continue
+            for (extension in EXTENSIONS) File(root, "$id.$extension").delete()
+            // Videos keep a JPEG thumbnail next to the MP4.
+            File(root, "$id-thumb.jpg").delete()
             val prefix = "$id@"
             cache.snapshot().keys.filter { it.startsWith(prefix) }.forEach { cache.remove(it) }
         }
     }
 
-    /** The file of a stored photo, or null when [photoId] is not a safe id. */
+    /** The image file of a stored photo/drawing, or null when [photoId] is not a safe id. */
     fun file(photoId: String): File? {
         if (!photoId.matches(SAFE_ID)) return null
+        for (extension in IMAGE_EXTENSIONS) {
+            val candidate = File(root, "$photoId.$extension")
+            if (candidate.exists()) return candidate
+        }
         return File(root, "$photoId.jpg")
+    }
+
+    private fun saveJpeg(bitmap: Bitmap): String? {
+        root.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val target = File(root, "$id.jpg")
+        val ok = target.outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
+        }
+        if (ok && target.length() > 0L) return id
+        target.delete()
+        return null
+    }
+
+    private fun writeVideoThumbnail(video: File, thumbId: String) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(video.absolutePath)
+            val frame = retriever.getFrameAtTime(1_000_000L) ?: retriever.frameAtTime ?: return
+            val edge = max(frame.width, frame.height)
+            val scaled = if (edge > PREVIEW_EDGE && edge > 0) {
+                val scale = PREVIEW_EDGE.toFloat() / edge
+                Bitmap.createScaledBitmap(
+                    frame,
+                    (frame.width * scale).roundToInt().coerceAtLeast(1),
+                    (frame.height * scale).roundToInt().coerceAtLeast(1),
+                    true,
+                )
+            } else {
+                frame
+            }
+            val target = File(root, "$thumbId.jpg")
+            target.outputStream().use { out -> scaled.compress(Bitmap.CompressFormat.JPEG, 82, out) }
+            if (scaled !== frame) scaled.recycle()
+            frame.recycle()
+        } catch (_: Exception) {
+            // A missing thumbnail is not fatal: the journal shows a video icon.
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     private fun cacheKey(photoId: String, maxEdge: Int) = "$photoId@$maxEdge"
@@ -161,6 +268,12 @@ class PhotoStore(
         /** Longest edge of a bitmap decoded for cards and boards. */
         const val PREVIEW_EDGE = 720
 
-        private val SAFE_ID = Regex("[A-Za-z0-9-]{1,64}")
+        /** Cap for imported journal videos (30 MB) to keep storage bounded. */
+        const val MAX_VIDEO_BYTES = 30L * 1024 * 1024
+
+        private val SAFE_ID = Regex("[A-Za-z0-9-]{1,72}")
+
+        private val IMAGE_EXTENSIONS = listOf("jpg", "png")
+        private val EXTENSIONS = listOf("jpg", "png", "mp4")
     }
 }

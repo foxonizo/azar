@@ -7,7 +7,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ir.timeir.domain.planner.Anniversary
-import ir.timeir.domain.planner.MemoryItem
+import ir.timeir.domain.planner.JournalAlign
+import ir.timeir.domain.planner.JournalBlock
+import ir.timeir.domain.planner.JournalBlockKind
+import ir.timeir.domain.planner.JournalDirection
+import ir.timeir.domain.planner.JournalFont
+import ir.timeir.domain.planner.JournalPage
+import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.TaskColor
 import ir.timeir.domain.planner.TaskItem
@@ -25,13 +31,17 @@ import java.util.UUID
 private val Context.plannerDataStore by preferencesDataStore(name = "planner")
 
 /**
- * Stores the whole planner (tasks, memories, anniversaries) as one JSON document
+ * Stores the whole planner (tasks, journal, anniversaries) as one JSON document
  * in a Preferences DataStore. The data set is small and always read as a whole,
  * so a document is simpler than a relational database and needs no annotation
  * processor; see DECISIONS.md.
  *
  * Mutations are atomic: DataStore serializes [edit] calls, and each mutation
  * reads, transforms and writes the document in one transaction.
+ *
+ * The old `memories` list from version 1 is still read: each memory becomes a
+ * journal page (caption block + one photo block per photo) and is dropped the
+ * next time anything is saved.
  */
 class PlannerRepository(
     context: Context,
@@ -66,6 +76,8 @@ class PlannerRepository(
             title = task.title.trim(),
             note = task.note.trim(),
             reminder = task.reminder && task.time != null,
+            estimateMinutes = task.estimateMinutes.coerceAtLeast(0),
+            loggedMinutes = task.loggedMinutes.coerceAtLeast(0),
             createdAt = if (isNew) now() else task.createdAt,
         )
         val removedPhotos = ArrayList<String>()
@@ -96,34 +108,105 @@ class PlannerRepository(
         photoStore.delete(removedPhotos)
     }
 
-    /** Inserts or updates [memory]; a blank id creates a new one. */
-    suspend fun saveMemory(memory: MemoryItem): String {
-        val isNew = memory.id.isBlank()
-        val id = if (isNew) UUID.randomUUID().toString() else memory.id
-        val clean = memory.copy(
-            id = id,
-            caption = memory.caption.trim(),
-            createdAt = if (isNew) now() else memory.createdAt,
-        )
-        val removedPhotos = ArrayList<String>()
+    /**
+     * Logs a finished work session of [minutes] on a task. When the task is not
+     * stored yet it is saved first, so the timer can run on unsaved drafts.
+     */
+    suspend fun addWorkSession(task: TaskItem, minutes: Int): String {
+        val id = saveTask(task)
         edit { current ->
-            val existing = current.memories.firstOrNull { it.id == id }
-            if (existing != null) removedPhotos += existing.photoIds - clean.photoIds.toSet()
-            val stored = if (existing == null && !isNew) clean.copy(createdAt = now()) else clean
-            current.copy(memories = current.memories.filterNot { it.id == id } + stored)
+            current.copy(
+                tasks = current.tasks.map {
+                    if (it.id == id) {
+                        it.copy(
+                            loggedMinutes = (it.loggedMinutes + minutes.coerceAtLeast(0)),
+                            workStartedAt = null,
+                        )
+                    } else {
+                        it
+                    }
+                },
+            )
         }
-        photoStore.delete(removedPhotos)
         return id
     }
 
-    /** Removes a memory and its photos. */
-    suspend fun deleteMemory(id: String) {
-        var removedPhotos: List<String> = emptyList()
+    /** Starts or stops the work timer of [id], keeping elapsed time on stop. */
+    suspend fun toggleWorkTimer(id: String) {
+        val nowMillis = now()
         edit { current ->
-            removedPhotos = current.memories.firstOrNull { it.id == id }?.photoIds.orEmpty()
-            current.copy(memories = current.memories.filterNot { it.id == id })
+            current.copy(
+                tasks = current.tasks.map { task ->
+                    if (task.id != id) return@map task
+                    val started = task.workStartedAt
+                    if (started == null) {
+                        task.copy(workStartedAt = nowMillis)
+                    } else {
+                        val elapsed = ((nowMillis - started).coerceAtLeast(0L) / 60_000L).toInt()
+                            .coerceIn(0, TaskItem.MAX_SESSION_MINUTES)
+                        task.copy(
+                            loggedMinutes = (task.loggedMinutes + elapsed).coerceAtLeast(0),
+                            workStartedAt = null,
+                        )
+                    }
+                },
+            )
         }
-        photoStore.delete(removedPhotos)
+    }
+
+    /** Inserts or updates [page]; a blank id creates a new one. */
+    suspend fun saveJournalPage(page: JournalPage): String {
+        val isNew = page.id.isBlank()
+        val id = if (isNew) UUID.randomUUID().toString() else page.id
+        val timestamp = now()
+        val clean = page.copy(
+            id = id,
+            title = page.title.trim(),
+            blocks = page.blocks
+                .map { block ->
+                    block.copy(
+                        id = block.id.ifBlank { UUID.randomUUID().toString() },
+                        text = if (block.kind == JournalBlockKind.TEXT) block.text.trim() else block.text,
+                        caption = block.caption.trim(),
+                    )
+                }
+                .filterNot { it.kind == JournalBlockKind.TEXT && it.text.isBlank() },
+            createdAt = if (isNew) timestamp else page.createdAt,
+            updatedAt = timestamp,
+        )
+        val removedMedia = ArrayList<String>()
+        edit { current ->
+            val existing = current.journal.firstOrNull { it.id == id }
+            if (existing != null) {
+                val kept = clean.blocks.flatMap { listOf(it.mediaId, it.thumbId) }.filter { it.isNotBlank() }.toSet()
+                removedMedia += existing.blocks.flatMap { listOf(it.mediaId, it.thumbId) }
+                    .filter { it.isNotBlank() && it !in kept }
+            }
+            val stored = if (existing == null && !isNew) clean.copy(createdAt = timestamp) else clean
+            current.copy(journal = current.journal.filterNot { it.id == id } + stored)
+        }
+        photoStore.delete(removedMedia)
+        return id
+    }
+
+    /** Removes a journal page and all media only it referenced. */
+    suspend fun deleteJournalPage(id: String) {
+        val removedMedia = ArrayList<String>()
+        edit { current ->
+            val page = current.journal.firstOrNull { it.id == id }
+            if (page != null) {
+                val stillUsed = current.journal.asSequence()
+                    .filter { it.id != id }
+                    .flatMap { it.blocks.asSequence() }
+                    .flatMap { sequenceOf(it.mediaId, it.thumbId) }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                removedMedia += page.blocks.flatMap { listOf(it.mediaId, it.thumbId) }
+                    .filter { it.isNotBlank() && it !in stillUsed }
+            }
+            current.copy(journal = current.journal.filterNot { it.id == id })
+        }
+        photoStore.delete(removedMedia)
     }
 
     /** Inserts or updates [anniversary]; a blank id creates a new one. */
@@ -160,17 +243,20 @@ class PlannerRepository(
     }
 
     private fun decode(raw: String): PlannerData {
-        val stored = runCatching { json.decodeFromString<StoredPlanner>(raw) }.getOrNull() ?: return PlannerData()
+        val stored = runCatching { json.decodeFromString<StoredPlanner>(raw) }.getOrNull()
+            ?: return PlannerData()
+        val journal = stored.journal.mapNotNull(::decodePage) +
+            stored.memories.mapNotNull(::migrateMemory)
         return PlannerData(
             tasks = stored.tasks.mapNotNull(::decodeTask),
-            memories = stored.memories.mapNotNull(::decodeMemory),
+            journal = journal,
             anniversaries = stored.anniversaries.mapNotNull(::decodeAnniversary),
         )
     }
 
     private fun encode(data: PlannerData): StoredPlanner = StoredPlanner(
         tasks = data.tasks.map(::encodeTask),
-        memories = data.memories.map(::encodeMemory),
+        journal = data.journal.map(::encodePage),
         anniversaries = data.anniversaries.map(::encodeAnniversary),
     )
 
@@ -185,6 +271,10 @@ class PlannerRepository(
             done = dto.done,
             color = runCatching { TaskColor.valueOf(dto.color) }.getOrDefault(TaskColor.VIOLET),
             photoIds = dto.photoIds,
+            work = dto.work,
+            estimateMinutes = dto.estimateMinutes.coerceAtLeast(0),
+            loggedMinutes = dto.loggedMinutes.coerceAtLeast(0),
+            workStartedAt = dto.workStartedAt,
             createdAt = dto.createdAt,
         )
     }.getOrNull()
@@ -199,26 +289,99 @@ class PlannerRepository(
         done = task.done,
         color = task.color.name,
         photoIds = task.photoIds,
+        work = task.work,
+        estimateMinutes = task.estimateMinutes,
+        loggedMinutes = task.loggedMinutes,
+        workStartedAt = task.workStartedAt,
         createdAt = task.createdAt,
     )
 
-    private fun decodeMemory(dto: StoredMemory): MemoryItem? = runCatching {
-        MemoryItem(
+    private fun decodePage(dto: StoredPage): JournalPage? = runCatching {
+        JournalPage(
             id = dto.id,
             date = LocalDate.parse(dto.date),
-            caption = dto.caption,
-            photoIds = dto.photoIds,
+            title = dto.title,
+            paper = runCatching { JournalPaper.valueOf(dto.paper) }.getOrDefault(JournalPaper.LINED),
+            blocks = dto.blocks.mapNotNull(::decodeBlock),
             createdAt = dto.createdAt,
+            updatedAt = dto.updatedAt,
         )
     }.getOrNull()
 
-    private fun encodeMemory(memory: MemoryItem) = StoredMemory(
-        id = memory.id,
-        date = memory.date.toString(),
-        caption = memory.caption,
-        photoIds = memory.photoIds,
-        createdAt = memory.createdAt,
+    private fun encodePage(page: JournalPage) = StoredPage(
+        id = page.id,
+        date = page.date.toString(),
+        title = page.title,
+        paper = page.paper.name,
+        blocks = page.blocks.map(::encodeBlock),
+        createdAt = page.createdAt,
+        updatedAt = page.updatedAt,
     )
+
+    private fun decodeBlock(dto: StoredBlock): JournalBlock? = runCatching {
+        JournalBlock(
+            id = dto.id,
+            kind = JournalBlockKind.valueOf(dto.kind),
+            text = dto.text,
+            font = runCatching { JournalFont.valueOf(dto.font) }.getOrDefault(JournalFont.VAZIR),
+            fontSize = dto.fontSize.coerceIn(10, 48),
+            color = dto.color,
+            bold = dto.bold,
+            italic = dto.italic,
+            underline = dto.underline,
+            align = runCatching { JournalAlign.valueOf(dto.align) }.getOrDefault(JournalAlign.START),
+            direction = runCatching { JournalDirection.valueOf(dto.direction) }
+                .getOrDefault(JournalDirection.RTL),
+            mediaId = dto.mediaId,
+            thumbId = dto.thumbId,
+            caption = dto.caption,
+            widthFraction = dto.widthFraction.coerceIn(0.25f, 1f),
+            rotation = dto.rotation.coerceIn(-45f, 45f),
+            shadow = dto.shadow,
+        )
+    }.getOrNull()
+
+    private fun encodeBlock(block: JournalBlock) = StoredBlock(
+        id = block.id,
+        kind = block.kind.name,
+        text = block.text,
+        font = block.font.name,
+        fontSize = block.fontSize,
+        color = block.color,
+        bold = block.bold,
+        italic = block.italic,
+        underline = block.underline,
+        align = block.align.name,
+        direction = block.direction.name,
+        mediaId = block.mediaId,
+        thumbId = block.thumbId,
+        caption = block.caption,
+        widthFraction = block.widthFraction,
+        rotation = block.rotation,
+        shadow = block.shadow,
+    )
+
+    /** Converts a version-1 memory into a journal page. */
+    private fun migrateMemory(dto: StoredMemory): JournalPage? = runCatching {
+        val blocks = ArrayList<JournalBlock>()
+        if (dto.caption.isNotBlank()) {
+            blocks += JournalBlock(kind = JournalBlockKind.TEXT, text = dto.caption)
+        }
+        dto.photoIds.forEach { photoId ->
+            blocks += JournalBlock(
+                kind = JournalBlockKind.PHOTO,
+                mediaId = photoId,
+                widthFraction = 0.72f,
+            )
+        }
+        JournalPage(
+            id = "memory-${dto.id}",
+            date = LocalDate.parse(dto.date),
+            blocks = blocks,
+            createdAt = dto.createdAt,
+            updatedAt = dto.createdAt,
+        )
+    }.getOrNull()
 
     private fun decodeAnniversary(dto: StoredAnniversary): Anniversary? = runCatching {
         require(dto.month in 1..12 && dto.day in 1..31)
@@ -255,6 +418,10 @@ private data class StoredTask(
     val done: Boolean = false,
     val color: String = "VIOLET",
     val photoIds: List<String> = emptyList(),
+    val work: Boolean = false,
+    val estimateMinutes: Int = 0,
+    val loggedMinutes: Int = 0,
+    val workStartedAt: Long? = null,
     val createdAt: Long = 0L,
 )
 
@@ -265,6 +432,38 @@ private data class StoredMemory(
     val caption: String = "",
     val photoIds: List<String> = emptyList(),
     val createdAt: Long = 0L,
+)
+
+@Serializable
+private data class StoredBlock(
+    val id: String,
+    val kind: String,
+    val text: String = "",
+    val font: String = "VAZIR",
+    val fontSize: Int = 18,
+    val color: Long = 0xFF2B2740,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val underline: Boolean = false,
+    val align: String = "START",
+    val direction: String = "RTL",
+    val mediaId: String = "",
+    val thumbId: String = "",
+    val caption: String = "",
+    val widthFraction: Float = 0.72f,
+    val rotation: Float = 0f,
+    val shadow: Boolean = true,
+)
+
+@Serializable
+private data class StoredPage(
+    val id: String,
+    val date: String,
+    val title: String = "",
+    val paper: String = "LINED",
+    val blocks: List<StoredBlock> = emptyList(),
+    val createdAt: Long = 0L,
+    val updatedAt: Long = 0L,
 )
 
 @Serializable
@@ -280,8 +479,9 @@ private data class StoredAnniversary(
 
 @Serializable
 private data class StoredPlanner(
-    val version: Int = 1,
+    val version: Int = 2,
     val tasks: List<StoredTask> = emptyList(),
     val memories: List<StoredMemory> = emptyList(),
+    val journal: List<StoredPage> = emptyList(),
     val anniversaries: List<StoredAnniversary> = emptyList(),
 )
