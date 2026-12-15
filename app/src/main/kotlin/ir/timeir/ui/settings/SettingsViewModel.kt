@@ -42,6 +42,27 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         settingsRepository.setPrayerCityId(cityId)
     }
 
+    /** Master switch of the women's health feature; re-arms/cancels its reminders. */
+    fun setWomenHealthEnabled(enabled: Boolean) = launch {
+        settingsRepository.setWomenHealthEnabled(enabled)
+        container.refreshDerivedState()
+    }
+
+    fun setPeriodReminder(enabled: Boolean) = launch {
+        settingsRepository.setPeriodReminderEnabled(enabled)
+        container.refreshDerivedState()
+    }
+
+    fun setPmsReminder(enabled: Boolean) = launch {
+        settingsRepository.setPmsReminderEnabled(enabled)
+        container.refreshDerivedState()
+    }
+
+    fun setFertilityReminder(enabled: Boolean) = launch {
+        settingsRepository.setFertilityReminderEnabled(enabled)
+        container.refreshDerivedState()
+    }
+
     /** City list for the picker, filtered by [query]. */
     fun searchCities(query: String): List<City> =
         if (query.isBlank()) container.citiesRepository.all() else container.citiesRepository.search(query)

@@ -18,12 +18,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.PersianDigits
+import ir.timeir.domain.health.FlowLevel
+import ir.timeir.domain.health.HealthLog
+import ir.timeir.domain.health.Mood
+import ir.timeir.domain.health.Symptom
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
+import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
+import ir.timeir.ui.navigation.HEALTH_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,10 +65,20 @@ class AppUiTest {
             data.anniversaries.forEach { container.plannerRepository.deleteAnniversary(it.id) }
             container.settingsRepository.setPrayerTimesEnabled(true)
             container.settingsRepository.setPrayerCityId("tehran")
+            // Reset the women's health tracker to defaults for every test.
+            container.healthRepository.snapshot().logs.forEach { container.healthRepository.deleteLog(it.date) }
+            container.healthRepository.setProfile(28, 5)
+            container.settingsRepository.setWomenHealthEnabled(false)
+            container.settingsRepository.setPeriodReminderEnabled(true)
+            container.settingsRepository.setPmsReminderEnabled(true)
+            container.settingsRepository.setFertilityReminderEnabled(true)
             container.refreshDerivedState()
         }
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithText("تقویم").fetchSemanticsNodes().isNotEmpty()
+            // The first poll can run before the Compose root is attached; treat
+            // "no compose hierarchies yet" as "not ready" instead of failing.
+            runCatching { rule.onAllNodesWithText("تقویم").fetchSemanticsNodes().isNotEmpty() }
+                .getOrDefault(false)
         }
     }
 
@@ -81,10 +99,10 @@ class AppUiTest {
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
 
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("برنامه‌های کاری و درسی").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("دفتر روز").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("کارهای کاری").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("برنامه‌های کاری و درسی").onFirst().assertIsDisplayed()
 
         // Scroll the board to the sections below the fold.
         val board = rule.onAllNodes(hasScrollAction()).onFirst()
@@ -130,7 +148,7 @@ class AppUiTest {
         }
         rule.onAllNodesWithText("برنامه‌ریز من").onFirst().assertIsDisplayed()
         // The work tab is the default one.
-        rule.onAllNodesWithText("هنوز کار کاری ثبت نکردی").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("هنوز برنامهٔ کاری یا درسی ثبت نکردی").onFirst().assertIsDisplayed()
 
         rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
         rule.waitForIdle()
@@ -252,8 +270,77 @@ class AppUiTest {
             .performScrollToNode(hasText("مشاهدهٔ برنامهٔ کامل روز"))
         rule.onAllNodesWithText("مشاهدهٔ برنامهٔ کامل روز").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("برنامه‌های کاری و درسی").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onAllNodesWithText("کارهای کاری").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("برنامه‌های کاری و درسی").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun calendar_menu_opens_the_womens_health_screen_and_a_day_can_be_logged() {
+        val gregorianToday = LocalDate.now()
+        runBlocking {
+            val health = app.container.healthRepository
+            // Two periods 28 days apart: the previous one (-38..-34) and the
+            // latest one started 10 days ago (-10..-7). Today is therefore day
+            // 11 of the cycle and inside the fertile window (ovulation is in 4 days).
+            for (offset in listOf(38L, 37L, 36L, 35L, 34L)) {
+                health.saveLog(HealthLog(date = gregorianToday.minusDays(offset), flow = FlowLevel.MEDIUM))
+            }
+            for (offset in listOf(10L, 9L, 8L, 7L)) {
+                health.saveLog(HealthLog(date = gregorianToday.minusDays(offset), flow = FlowLevel.LIGHT))
+            }
+            health.saveLog(
+                HealthLog(
+                    date = gregorianToday.minusDays(9),
+                    flow = FlowLevel.MEDIUM,
+                    symptoms = listOf(Symptom.CRAMPS),
+                    mood = Mood.SENSITIVE,
+                    note = "کمی خسته",
+                ),
+            )
+            app.container.settingsRepository.setWomenHealthEnabled(true)
+            app.container.refreshDerivedState()
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { app.container.settingsRepository.settings.first().womenHealthEnabled }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("سلامت بانوان").onFirst().assertIsDisplayed()
+        rule.onNodeWithTag(HEALTH_MENU_ITEM_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("پایش سلامت بانوان").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("روز ۱۱ از چرخه").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("پریود بعدی").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("روزهای باروری", substring = true).onFirst().assertIsDisplayed()
+
+        // Open today's cell in the health calendar and log a heavy flow day.
+        val scroll = rule.onAllNodes(hasScrollAction()).onFirst()
+        val todayTag = healthDayTestTag(gregorianToday)
+        scroll.performScrollToNode(hasTestTag(todayTag))
+        rule.onNodeWithTag(todayTag).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ثبت روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("شدید").onFirst().performClick()
+        rule.onAllNodesWithText("ذخیره").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runBlocking {
+                app.container.healthRepository.snapshot().logOn(gregorianToday)?.flow == FlowLevel.HEAVY
+            }
+        }
+        assertEquals(
+            FlowLevel.HEAVY,
+            runBlocking { app.container.healthRepository.snapshot().logOn(gregorianToday)?.flow },
+        )
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ثبت روز").fetchSemanticsNodes().isEmpty()
+        }
     }
 }

@@ -21,9 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -178,20 +180,26 @@ fun TaskCard(
                             )
                         }
                         if (task.work) {
+                            // Actual logged time uses the task's accent color;
+                            // the estimate is a separate slate-colored pill so the
+                            // two numbers can never be confused on the card.
                             InfoPill(
-                                icon = Icons.Filled.AccessTime,
-                                text = if (task.estimateMinutes > 0) {
-                                    stringResource(
-                                        R.string.task_work_logged_summary,
-                                        minutesLabel(workedMinutes),
-                                        minutesLabel(task.estimateMinutes),
-                                    )
-                                } else {
-                                    stringResource(R.string.task_work_logged, minutesLabel(workedMinutes))
-                                },
+                                icon = Icons.Filled.Timer,
+                                text = stringResource(R.string.task_work_logged_pill, minutesLabel(workedMinutes)),
                                 tint = accent,
                                 background = pillContainer,
                             )
+                            if (task.estimateMinutes > 0) {
+                                InfoPill(
+                                    icon = Icons.Filled.HourglassBottom,
+                                    text = stringResource(
+                                        R.string.task_work_estimate_pill,
+                                        minutesLabel(task.estimateMinutes),
+                                    ),
+                                    tint = TaskPalette.estimateTint(),
+                                    background = TaskPalette.estimateContainer(),
+                                )
+                            }
                         }
                         task.photoIds.firstOrNull()?.let { photoId ->
                             PhotoImage(

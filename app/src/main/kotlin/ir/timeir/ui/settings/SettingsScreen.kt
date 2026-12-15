@@ -39,7 +39,10 @@ import ir.timeir.ui.prayer.CityPickerDialog
 import ir.timeir.ui.theme.ThemeMode
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
+fun SettingsScreen(
+    onOpenHealth: () -> Unit = {},
+    viewModel: SettingsViewModel = appViewModel(),
+) {
     val settings by viewModel.settings.collectAsState()
     val context = LocalContext.current
     var cityPickerOpen by remember { mutableStateOf(false) }
@@ -162,6 +165,61 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel()) {
                     TextButton(onClick = { cityPickerOpen = true }) {
                         Text(viewModel.cityName(settings.prayerCityId))
                     }
+                }
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.settings_health_section)) }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_health_show),
+                description = stringResource(R.string.settings_health_show_desc),
+            ) {
+                Switch(
+                    checked = settings.womenHealthEnabled,
+                    onCheckedChange = viewModel::setWomenHealthEnabled,
+                )
+            }
+        }
+        if (settings.womenHealthEnabled) {
+            item {
+                SettingRow(title = stringResource(R.string.settings_health_open)) {
+                    TextButton(onClick = onOpenHealth) {
+                        Text(stringResource(R.string.settings_health_open_action))
+                    }
+                }
+            }
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_health_period_reminder),
+                    description = stringResource(R.string.settings_health_period_reminder_desc),
+                ) {
+                    Switch(
+                        checked = settings.periodReminderEnabled,
+                        onCheckedChange = viewModel::setPeriodReminder,
+                    )
+                }
+            }
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_health_pms_reminder),
+                    description = stringResource(R.string.settings_health_pms_reminder_desc),
+                ) {
+                    Switch(
+                        checked = settings.pmsReminderEnabled,
+                        onCheckedChange = viewModel::setPmsReminder,
+                    )
+                }
+            }
+            item {
+                SettingRow(
+                    title = stringResource(R.string.settings_health_fertility_reminder),
+                    description = stringResource(R.string.settings_health_fertility_reminder_desc),
+                ) {
+                    Switch(
+                        checked = settings.fertilityReminderEnabled,
+                        onCheckedChange = viewModel::setFertilityReminder,
+                    )
                 }
             }
         }

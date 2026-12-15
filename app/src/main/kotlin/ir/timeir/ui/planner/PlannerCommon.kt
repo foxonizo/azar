@@ -67,28 +67,37 @@ fun SectionTitle(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        if (count != null && count > 0) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ) {
-                Text(
-                    text = ir.timeir.domain.format.PersianDigits.toPersian(count),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                )
+        // The title gets the space left by the action button and wraps to a
+        // second line when it is long (e.g. «برنامه‌های کاری و درسی»), so the
+        // count badge and action button always stay on screen.
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (count != null && count > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(
+                        text = ir.timeir.domain.format.PersianDigits.toPersian(count),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
         if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.width(8.dp))
             if (actionIcon != null) {
                 FilledTonalButton(
                     onClick = onAction,

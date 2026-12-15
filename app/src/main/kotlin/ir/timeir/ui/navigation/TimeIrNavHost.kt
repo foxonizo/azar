@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -40,6 +41,7 @@ import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
 import ir.timeir.ui.calendar.CalendarScreen
 import ir.timeir.ui.converter.ConverterScreen
+import ir.timeir.ui.health.HealthScreen
 import ir.timeir.ui.journal.JournalScreen
 import ir.timeir.ui.planner.DayBoardScreen
 import ir.timeir.ui.planner.PlannerScreen
@@ -63,6 +65,7 @@ private const val DAY_ROUTE = "day/{date}"
 private const val SUMMARY_ROUTE = "summary/{date}"
 private const val JOURNAL_ROUTE = "journal/{date}"
 private const val PRAYER_ROUTE = "prayer"
+private const val HEALTH_ROUTE = "health"
 
 /** Route of a planner day board; [date] is an ISO local date (yyyy-MM-dd). */
 fun dayRoute(date: LocalDate): String = "day/$date"
@@ -77,39 +80,50 @@ fun journalRoute(date: LocalDate): String = "journal/$date"
 const val CALENDAR_NAV_TEST_TAG = "calendar-nav"
 const val CALENDAR_MENU_TEST_TAG = "calendar-menu"
 const val PRAYER_MENU_ITEM_TEST_TAG = "prayer-menu-item"
+const val HEALTH_MENU_ITEM_TEST_TAG = "health-menu-item"
 const val CALENDAR_MENU_ITEM_TEST_TAG = "calendar-menu-item"
 
 /**
- * App navigation: four bottom-bar tabs plus full-screen day board, day summary
- * and journal book.
+ * App navigation: four bottom-bar tabs plus full-screen day board, day summary,
+ * journal book, prayer times and the women's health screen.
  *
- * The bottom-right "تقویم" tab opens an upward menu with «اوقات شرعی» and
- * «تقویم» (the prayer entry disappears when prayer times are turned off in
- * Settings).
+ * The bottom-right "تقویم" tab opens an upward menu with «اوقات شرعی»,
+ * «سلامت بانوان» and «تقویم»; a feature's entry disappears when it is turned
+ * off in Settings, and when both are off the tap goes straight to the calendar.
  *
  * [openDate] is set when a notification is tapped. Notifications open the day
  * summary ([openSummary] = true) so the user sees the day at a glance; task
- * reminders open the board directly.
+ * reminders open the board directly. [openHealth] opens the health screen from
+ * a cycle reminder notification.
  */
 @Composable
 fun TimeIrNavHost(
     openDate: LocalDate? = null,
     openSummary: Boolean = false,
+    openHealth: Boolean = false,
     onOpenDateConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val isMainRoute = Destination.entries.any { it.route == currentRoute } || currentRoute == PRAYER_ROUTE
+    val isMainRoute = Destination.entries.any { it.route == currentRoute } ||
+        currentRoute == PRAYER_ROUTE || currentRoute == HEALTH_ROUTE
     val settings by appContainer().settingsRepository.settings
         .collectAsState(initial = AppSettings())
 
-    LaunchedEffect(openDate, openSummary) {
-        if (openDate != null) {
-            navController.navigate(
-                if (openSummary) summaryRoute(openDate) else dayRoute(openDate),
-            ) { launchSingleTop = true }
-            onOpenDateConsumed()
+    LaunchedEffect(openDate, openSummary, openHealth) {
+        when {
+            openDate != null -> {
+                navController.navigate(
+                    if (openSummary) summaryRoute(openDate) else dayRoute(openDate),
+                ) { launchSingleTop = true }
+                onOpenDateConsumed()
+            }
+
+            openHealth -> {
+                navController.navigate(HEALTH_ROUTE) { launchSingleTop = true }
+                onOpenDateConsumed()
+            }
         }
     }
 
@@ -122,8 +136,9 @@ fun TimeIrNavHost(
                             Destination.CALENDAR -> CalendarNavItem(
                                 navController = navController,
                                 selected = currentRoute == Destination.CALENDAR.route ||
-                                    currentRoute == PRAYER_ROUTE,
+                                    currentRoute == PRAYER_ROUTE || currentRoute == HEALTH_ROUTE,
                                 prayerEnabled = settings.prayerTimesEnabled,
+                                healthEnabled = settings.womenHealthEnabled,
                             )
 
                             else -> {
@@ -150,6 +165,7 @@ fun TimeIrNavHost(
                 CalendarScreen(onOpenDay = { date -> navController.navigate(dayRoute(date)) })
             }
             composable(PRAYER_ROUTE) { PrayerScreen() }
+            composable(HEALTH_ROUTE) { HealthScreen() }
             composable(Destination.PLANNER.route) {
                 PlannerScreen(
                     onOpenDay = { date -> navController.navigate(dayRoute(date)) },
@@ -157,7 +173,9 @@ fun TimeIrNavHost(
                 )
             }
             composable(Destination.CONVERTER.route) { ConverterScreen() }
-            composable(Destination.SETTINGS.route) { SettingsScreen() }
+            composable(Destination.SETTINGS.route) {
+                SettingsScreen(onOpenHealth = { navController.navigate(HEALTH_ROUTE) })
+            }
             composable(
                 route = DAY_ROUTE,
                 arguments = listOf(navArgument("date") { type = NavType.StringType }),
@@ -205,23 +223,26 @@ fun TimeIrNavHost(
 
 /**
  * The fourth (right-most, in RTL) bottom item. Tapping it opens an upward menu
- * with «اوقات شرعی» and «تقویم»; when prayer times are disabled the tap goes
- * straight to the calendar, so the menu never shows a dead option.
+ * with «اوقات شرعی»، «سلامت بانوان» and «تقویم». Entries of disabled features
+ * are hidden, and when nothing else is enabled the tap goes straight to the
+ * calendar so the menu never shows only a single "calendar" option.
  */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.CalendarNavItem(
     navController: NavHostController,
     selected: Boolean,
     prayerEnabled: Boolean,
+    healthEnabled: Boolean,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val label = stringResource(R.string.nav_calendar)
+    val hasMenu = prayerEnabled || healthEnabled
 
     NavigationBarItem(
         selected = selected,
         modifier = Modifier.testTag(CALENDAR_NAV_TEST_TAG),
         onClick = {
-            if (prayerEnabled) {
+            if (hasMenu) {
                 menuOpen = true
             } else {
                 navController.navigateTab(Destination.CALENDAR.route)
@@ -235,17 +256,32 @@ private fun androidx.compose.foundation.layout.RowScope.CalendarNavItem(
                     onDismissRequest = { menuOpen = false },
                     modifier = Modifier.testTag(CALENDAR_MENU_TEST_TAG),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.nav_prayer)) },
-                        modifier = Modifier.testTag(PRAYER_MENU_ITEM_TEST_TAG),
-                        leadingIcon = {
-                            Icon(Icons.Filled.Mosque, contentDescription = null)
-                        },
-                        onClick = {
-                            menuOpen = false
-                            navController.navigateTab(PRAYER_ROUTE)
-                        },
-                    )
+                    if (prayerEnabled) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.nav_prayer)) },
+                            modifier = Modifier.testTag(PRAYER_MENU_ITEM_TEST_TAG),
+                            leadingIcon = {
+                                Icon(Icons.Filled.Mosque, contentDescription = null)
+                            },
+                            onClick = {
+                                menuOpen = false
+                                navController.navigateTab(PRAYER_ROUTE)
+                            },
+                        )
+                    }
+                    if (healthEnabled) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.nav_health)) },
+                            modifier = Modifier.testTag(HEALTH_MENU_ITEM_TEST_TAG),
+                            leadingIcon = {
+                                Icon(Icons.Filled.Female, contentDescription = null)
+                            },
+                            onClick = {
+                                menuOpen = false
+                                navController.navigateTab(HEALTH_ROUTE)
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.nav_calendar)) },
                         modifier = Modifier.testTag(CALENDAR_MENU_ITEM_TEST_TAG),

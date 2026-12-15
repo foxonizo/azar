@@ -56,4 +56,16 @@ object TaskPalette {
     /** Text color with enough contrast on [soft]. */
     @Composable
     fun onSoft(color: TaskColor): Color = if (isDark()) Color(0xFFF1EDFF) else Color(0xFF221D3A)
+
+    /**
+     * Color of the estimated-time pill on work cards. A neutral slate that is
+     * intentionally outside the five task accents, so the actual logged time
+     * (drawn in the task's accent color) and the estimate never look alike.
+     */
+    @Composable
+    fun estimateTint(): Color = if (isDark()) Color(0xFFC9D4EA) else Color(0xFF44546F)
+
+    /** Pill background for the estimate, matching [estimateTint]. */
+    @Composable
+    fun estimateContainer(): Color = if (isDark()) Color(0xFF39445C) else Color(0xFFE7ECF5)
 }

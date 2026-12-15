@@ -22,6 +22,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.JalaliDate
+import ir.timeir.domain.health.FlowLevel
+import ir.timeir.domain.health.HealthLog
+import ir.timeir.domain.health.Mood
+import ir.timeir.domain.health.Symptom
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.JournalAlign
 import ir.timeir.domain.planner.JournalBlock
@@ -32,11 +36,14 @@ import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.TaskColor
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
+import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_PAGE_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_EDITOR_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
-import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
+import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
+import ir.timeir.ui.navigation.HEALTH_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_DATE_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_TIME_TAG
@@ -73,6 +80,10 @@ class ScreenshotTest {
             container.settingsRepository.setOnboardingCompleted()
             container.settingsRepository.setDateNotificationEnabled(false)
             container.settingsRepository.setPrayerTimesEnabled(true)
+            container.settingsRepository.setWomenHealthEnabled(true)
+            container.settingsRepository.setPeriodReminderEnabled(true)
+            container.settingsRepository.setPmsReminderEnabled(true)
+            container.settingsRepository.setFertilityReminderEnabled(true)
             val repo = container.plannerRepository
             val old = repo.snapshot()
             old.tasks.forEach { repo.deleteTask(it.id) }
@@ -289,10 +300,37 @@ class ScreenshotTest {
                     createdAt = 22,
                 ),
             )
+            // Women's health demo data: two periods 28 days apart; the latest
+            // started 10 days ago, so today is cycle day 11 and inside the
+            // fertile window (ovulation is in four days).
+            val health = container.healthRepository
+            health.snapshot().logs.forEach { health.deleteLog(it.date) }
+            health.setProfile(28, 5)
+            for (offset in listOf(38L, 37L, 36L, 35L, 34L)) {
+                health.saveLog(HealthLog(date = today.minusDays(offset), flow = FlowLevel.HEAVY))
+            }
+            for (offset in listOf(10L, 9L, 8L, 7L)) {
+                health.saveLog(
+                    HealthLog(
+                        date = today.minusDays(offset),
+                        flow = if (offset == 10L || offset == 8L) FlowLevel.HEAVY else FlowLevel.MEDIUM,
+                    ),
+                )
+            }
+            health.saveLog(
+                HealthLog(
+                    date = today.minusDays(9),
+                    flow = FlowLevel.MEDIUM,
+                    symptoms = listOf(Symptom.CRAMPS, Symptom.FATIGUE),
+                    mood = Mood.SENSITIVE,
+                    note = "کمی خسته",
+                ),
+            )
             container.refreshDerivedState()
         }
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithText("تقویم").fetchSemanticsNodes().isNotEmpty()
+            runCatching { rule.onAllNodesWithText("تقویم").fetchSemanticsNodes().isNotEmpty() }
+                .getOrDefault(false)
         }
         rule.waitForIdle()
     }
@@ -402,7 +440,7 @@ class ScreenshotTest {
         }
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("کارهای کاری").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("برنامه‌های کاری و درسی").fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -464,6 +502,10 @@ class ScreenshotTest {
             .performScrollToNode(hasText("شهر اوقات شرعی"))
         rule.waitForIdle()
         capture("09-settings-prayer")
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("یادآوری PMS"))
+        rule.waitForIdle()
+        capture("09-settings-health")
 
         openTab("تبدیل تاریخ")
         rule.waitUntil(timeoutMillis = 5_000) {
@@ -578,6 +620,35 @@ class ScreenshotTest {
         }
         Thread.sleep(500)
         capture("19-prayer-times")
+
+        // Women's health screen from the upward calendar menu.
+        backToCalendar()
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasTestTag(HEALTH_MENU_ITEM_TEST_TAG)).onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("20-health")
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("آمار چرخه‌ها"))
+        rule.waitForIdle()
+        capture("21-health-calendar")
+
+        // Today's day-log dialog in the health calendar.
+        val today = LocalDate.now()
+        val todayTag = healthDayTestTag(today)
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag(todayTag))
+        rule.onNodeWithTag(todayTag).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ثبت روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("22-health-day-dialog")
+        rule.onAllNodesWithText("انصراف").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ثبت روز").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test
@@ -588,10 +659,10 @@ class ScreenshotTest {
         rule.waitForIdle()
         Thread.sleep(500)
         openCalendar()
-        capture("20-calendar-dark")
+        capture("23-calendar-dark")
 
         openTodayBoard()
-        capture("21-day-board-dark")
+        capture("24-day-board-dark")
 
         runBlocking {
             app.container.settingsRepository.setThemeMode(ir.timeir.ui.theme.ThemeMode.SYSTEM)

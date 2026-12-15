@@ -60,8 +60,13 @@ import ir.timeir.domain.event.EventOccurrence
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
+import ir.timeir.domain.health.CycleCalculator
+import ir.timeir.domain.health.CycleInsights
+import ir.timeir.domain.health.CyclePhase
 import ir.timeir.domain.planner.PlannerData
 import ir.timeir.domain.planner.PlannerQueries
+import ir.timeir.ui.health.HealthPalette
+import ir.timeir.ui.health.HealthViewModel
 import ir.timeir.ui.planner.PlannerViewModel
 import ir.timeir.ui.planner.SoftIconBadge
 import ir.timeir.ui.planner.TaskPalette
@@ -89,8 +94,11 @@ private data class DayMarker(
     val hasTask: Boolean = false,
     val hasJournal: Boolean = false,
     val hasAnniversary: Boolean = false,
+    /** Cycle phase dot, only shown while the women's health feature is on. */
+    val healthPhase: CyclePhase? = null,
 ) {
-    val isEmpty: Boolean get() = !hasEvent && !hasTask && !hasJournal && !hasAnniversary
+    val isEmpty: Boolean
+        get() = !hasEvent && !hasTask && !hasJournal && !hasAnniversary && healthPhase == null
 }
 
 @Composable
@@ -98,8 +106,11 @@ fun CalendarScreen(
     onOpenDay: (LocalDate) -> Unit,
     viewModel: CalendarViewModel = appViewModel(),
     plannerViewModel: PlannerViewModel = appViewModel(),
+    healthViewModel: HealthViewModel = appViewModel(),
 ) {
     val planner by plannerViewModel.data.collectAsState()
+    val healthEnabled by healthViewModel.enabled.collectAsState()
+    val healthData by healthViewModel.data.collectAsState()
     var today by remember { mutableStateOf(JalaliDate.fromGregorian(LocalDate.now())) }
     // Coming back to the app on a new day must move "today" without a restart.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -110,6 +121,9 @@ fun CalendarScreen(
     val scope = rememberCoroutineScope()
     val currentMonth = monthOf(pagerState.currentPage)
     val todayGregorian = remember(today) { today.toGregorian() }
+    val healthInsights = remember(healthEnabled, healthData, todayGregorian) {
+        if (healthEnabled) CycleCalculator.analyze(healthData, todayGregorian) else null
+    }
 
     Column(
         modifier = Modifier
@@ -141,7 +155,7 @@ fun CalendarScreen(
                 ) { page ->
                     val (year, month) = monthOf(page)
                     val events = viewModel.eventsForMonth(year, month)
-                    val markers = markersForMonth(planner, events, year, month)
+                    val markers = markersForMonth(planner, events, year, month, healthInsights)
                     MonthGrid(
                         year = year,
                         month = month,
@@ -169,6 +183,7 @@ private fun markersForMonth(
     events: Map<Int, List<EventOccurrence>>,
     year: Int,
     month: Int,
+    healthInsights: CycleInsights? = null,
 ): Map<Int, DayMarker> {
     val result = HashMap<Int, DayMarker>()
     fun update(day: Int, transform: (DayMarker) -> DayMarker) {
@@ -190,6 +205,13 @@ private fun markersForMonth(
         if (anniversary.month != month) continue
         val day = JalaliDate.fromGregorian(ir.timeir.domain.planner.AnniversaryDates.occurrenceInYear(anniversary, year)).day
         update(day) { it.copy(hasAnniversary = true) }
+    }
+    if (healthInsights != null && healthInsights.hasData) {
+        val daysInMonth = JalaliDate(year, month, 1).monthLength
+        for (day in 1..daysInMonth) {
+            val phase = healthInsights.primaryPhaseOn(JalaliDate(year, month, day).toGregorian())
+            if (phase != null) update(day) { it.copy(healthPhase = phase) }
+        }
     }
     return result
 }
@@ -378,6 +400,9 @@ private fun RowScope.DayCell(
                         if (marker.hasTask) Dot(if (isToday) scheme.onPrimary else taskDot)
                         if (marker.hasJournal) Dot(if (isToday) scheme.onPrimary else scheme.secondary)
                         if (marker.hasAnniversary) Dot(if (isToday) scheme.onPrimary else scheme.tertiary)
+                        marker.healthPhase?.let { phase ->
+                            Dot(if (isToday) scheme.onPrimary else HealthPalette.phaseColor(phase))
+                        }
                     }
                 }
             }
