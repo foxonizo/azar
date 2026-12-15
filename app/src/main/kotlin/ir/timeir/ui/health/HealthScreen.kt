@@ -153,7 +153,13 @@ fun HealthScreen(viewModel: HealthViewModel = appViewModel()) {
                 date = effectiveSetupDate,
                 onPick = { showSetupPicker = true },
                 onSave = {
-                    viewModel.saveLog(HealthLog(date = effectiveSetupDate, flow = FlowLevelDefault))
+                    val existing = data.logOn(effectiveSetupDate)
+                    val log = when {
+                        existing == null -> HealthLog(date = effectiveSetupDate, flow = FlowLevelDefault)
+                        existing.isPeriodDay -> existing
+                        else -> existing.copy(flow = FlowLevelDefault)
+                    }
+                    viewModel.saveLog(log)
                 },
             )
         } else {

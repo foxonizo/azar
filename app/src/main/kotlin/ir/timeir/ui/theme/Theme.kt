@@ -105,7 +105,7 @@ private val AppShapes = Shapes(
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 @Composable
-fun TimeIrTheme(
+fun AzarTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {

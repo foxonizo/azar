@@ -42,7 +42,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TimeIr"
+rootProject.name = "Azar"
 
 // `domain` is a pure Kotlin/JVM module (no Android) and always included, so its
 // unit tests can run anywhere with a JDK + Maven Central.

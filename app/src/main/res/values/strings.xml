@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">تقویم و برنامه</string>
+    <string name="app_name">آذر</string>
 
     <!-- Navigation -->
     <string name="nav_calendar">تقویم</string>
@@ -244,8 +244,13 @@
     <!-- Women's health -->
     <string name="health_channel_name">سلامت بانوان</string>
     <string name="health_channel_desc">یادآوری پریود، PMS و روزهای باروری</string>
-    <string name="reminder_period_title">پریود شما نزدیک است</string>
-    <string name="reminder_period_body">پیش‌بینی می‌شود پریود شما فردا شروع شود. اگر امروز شروع شد، در پایش سلامت بانوان ثبتش کن.</string>
+    <string name="reminder_period_check_title">پریود شما شروع شد؟</string>
+    <string name="reminder_period_check_body_first">امروز زمان پیش‌بینی‌شدهٔ شروع پریود است. اگر شروع شده، «بله» را بزن تا چرخه از امروز حساب شود.</string>
+    <string name="reminder_period_check_body_next">هنوز پریود نشدی؟ اگر امروز شروع شده، «بله» را بزن تا چرخه از امروز حساب شود.</string>
+    <string name="reminder_period_check_yes">بله</string>
+    <string name="reminder_period_check_no">نه</string>
+    <string name="reminder_period_care_title">حالت خوبه؟</string>
+    <string name="reminder_period_care_body">سه روز از زمان پیش‌بینی‌شده گذشته و پریودت شروع نشده. اگر حالت خوب نیست یا نگرانی، یک بار خودت را بررسی کن و در صورت نیاز با پزشک مشورت کن.</string>
     <string name="reminder_pms_title">علائم پیش از قاعدگی (PMS)</string>
     <string name="reminder_pms_body">چند روز پیش از پریود پیش‌بینی‌شده هستی؛ ممکن است نفخ، دل‌درد یا تغییر خلق را حس کنی.</string>
     <string name="reminder_fertility_title">پنجرهٔ باروری شروع شد</string>
@@ -375,7 +380,7 @@
     <string name="settings_health_open">باز کردن پایش سلامت بانوان</string>
     <string name="settings_health_open_action">باز کردن</string>
     <string name="settings_health_period_reminder">یادآوری پریود</string>
-    <string name="settings_health_period_reminder_desc">یک روز قبل از پریود پیش‌بینی‌شده اطلاع می‌دهد.</string>
+    <string name="settings_health_period_reminder_desc">در روز پیش‌بینی‌شدهٔ شروع پریود و دو روز بعدش می‌پرسد که آیا شروع شده و با «بله» چرخه را از همان روز حساب می‌کند.</string>
     <string name="settings_health_pms_reminder">یادآوری PMS</string>
     <string name="settings_health_pms_reminder_desc">در اولین روز پنجرهٔ علائم پیش از قاعدگی اطلاع می‌دهد.</string>
     <string name="settings_health_fertility_reminder">یادآوری روزهای باروری</string>
@@ -393,7 +398,7 @@
     <string name="settings_exact_alarm_granted">مجوز هشدار دقیق داده شده است.</string>
 
     <!-- Onboarding / permissions -->
-    <string name="onboarding_welcome">به تقویم و برنامه خوش آمدید</string>
+    <string name="onboarding_welcome">به آذر خوش آمدید</string>
     <string name="onboarding_subtitle">کارها، صفحه‌های دفتر خاطرات و سالگردهایت را روی روزهای تقویم بچین؛ ما سر وقت بهت یادآوری می‌کنیم.</string>
     <string name="onboarding_notifications_title">اجازه اعلان</string>
     <string name="onboarding_notifications_desc">برای نمایش تاریخ در نوار وضعیت و فرستادن یادآوری کارها و سالگردها به این مجوز نیاز داریم.</string>

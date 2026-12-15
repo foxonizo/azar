@@ -68,7 +68,7 @@ class ScreenshotTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
-    private val app: TimeIrApp get() = context as TimeIrApp
+    private val app: AzarApp get() = context as AzarApp
     private val shotsDir: File get() = File(context.getExternalFilesDir(null), "shots").apply { mkdirs() }
 
     private var stamp = 0L

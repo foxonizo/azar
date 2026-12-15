@@ -3,7 +3,7 @@ package ir.timeir.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import ir.timeir.notification.DateNotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +23,7 @@ class MaintenanceReceiver : BroadcastReceiver() {
         // Ignore spoofed broadcasts: only the system actions we declare and our
         // own midnight alarm are allowed to trigger rescheduling work.
         if (intent.action !in HANDLED_ACTIONS) return
-        val container = (context.applicationContext as TimeIrApp).container
+        val container = (context.applicationContext as AzarApp).container
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {

@@ -5,6 +5,8 @@ import ir.timeir.data.HealthRepository
 import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
 import ir.timeir.domain.health.CycleCalculator
+import ir.timeir.domain.health.FlowLevel
+import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.planner.AnniversaryDates
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.ReminderKind
@@ -64,22 +66,37 @@ class ReminderDelivery(
                 true
             }
 
-            ReminderKind.PERIOD, ReminderKind.PMS, ReminderKind.FERTILITY -> deliverHealth(kind, date)
+            ReminderKind.PERIOD -> deliverPeriodCheck(date)
+            ReminderKind.PMS, ReminderKind.FERTILITY -> deliverHealth(kind, date)
         }
     }
 
     /**
-     * Validates a cycle reminder before posting it: the feature and that kind's
-     * switch must still be on, the alarm must fire on the day it was scheduled
-     * for, and the predictions must still place a reminder of this kind on
-     * [date] (logging a new period re-anchors the predictions, so an old alarm
-     * that slips through rescheduling is rejected here).
+     * Posts the "did your period start?" check-in of [date]. Only on the day
+     * itself, while the feature and the period reminder are on, and while the
+     * date is one of the current prediction's check-in days that has not
+     * already been answered "No" or re-anchored by a new logged period.
+     */
+    private suspend fun deliverPeriodCheck(date: LocalDate): Boolean {
+        val settings = settingsRepository.settings.first()
+        if (!settings.womenHealthEnabled || !settings.periodReminderEnabled) return false
+        if (date != LocalDate.now(ZoneId.systemDefault())) return false
+        val health = healthRepository.snapshot()
+        val checkIn = CycleCalculator.periodCheckInOn(health, date) ?: return false
+        ReminderNotifier.notifyPeriodCheck(appContext, date, checkIn.dayIndex)
+        return true
+    }
+
+    /**
+     * Validates a continuous cycle reminder (PMS or fertile window) before
+     * posting it: the feature and that kind's switch must still be on, the
+     * alarm must fire on the day it was scheduled for, and the predictions
+     * must still place a reminder of this kind on [date].
      */
     private suspend fun deliverHealth(kind: ReminderKind, date: LocalDate): Boolean {
         val settings = settingsRepository.settings.first()
         if (!settings.womenHealthEnabled) return false
         val enabled = when (kind) {
-            ReminderKind.PERIOD -> settings.periodReminderEnabled
             ReminderKind.PMS -> settings.pmsReminderEnabled
             ReminderKind.FERTILITY -> settings.fertilityReminderEnabled
             else -> false
@@ -89,6 +106,43 @@ class ReminderDelivery(
         val health = healthRepository.snapshot()
         if (!CycleCalculator.isReminderDay(health, kind, date)) return false
         ReminderNotifier.notifyHealth(appContext, kind)
+        return true
+    }
+
+    /**
+     * Handles the «بله» / «نه» action of the period check-in of [date].
+     *
+     * - Yes: logs the period as starting on [date] (flow «متوسط»), which
+     *   re-anchors the cycle and all following predictions to that day.
+     * - No: records the decline so the day is not asked again. When it was the
+     *   third and last check-in day, a gentle care notification is posted
+     *   telling the user to check on herself if she does not feel well.
+     *
+     * Returns false when the response is not valid for the current data (e.g.
+     * feature off, the date is outside the 3 check-in days, or already
+     * declined).
+     */
+    suspend fun respondToPeriodCheck(date: LocalDate, started: Boolean): Boolean {
+        val settings = settingsRepository.settings.first()
+        if (!settings.womenHealthEnabled) return false
+        val data = healthRepository.snapshot()
+        val checkIn = CycleCalculator.periodCheckInOn(data, date, ignoreDeclines = started) ?: return false
+        ReminderNotifier.cancel(appContext, ReminderNotifier.PERIOD_NOTIFICATION_ID)
+        if (started) {
+            val existing = data.logOn(date)
+            val log = when {
+                existing == null -> HealthLog(date = date, flow = FlowLevel.MEDIUM)
+                existing.isPeriodDay -> existing
+                else -> existing.copy(flow = FlowLevel.MEDIUM)
+            }
+            healthRepository.saveLog(log)
+            return true
+        }
+        if (data.hasDeclinedPeriodCheck(date)) return false
+        healthRepository.declinePeriodCheck(date)
+        if (checkIn.dayIndex == CycleCalculator.PERIOD_CHECK_DAYS - 1) {
+            ReminderNotifier.notifyPeriodCare(appContext)
+        }
         return true
     }
 

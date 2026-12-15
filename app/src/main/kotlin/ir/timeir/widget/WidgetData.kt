@@ -1,7 +1,7 @@
 package ir.timeir.widget
 
 import android.content.Context
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.planner.PlannerData
@@ -35,7 +35,7 @@ object WidgetData {
     }
 
     suspend fun todayPlan(context: Context): TodayPlan {
-        val container = (context.applicationContext as TimeIrApp).container
+        val container = (context.applicationContext as AzarApp).container
         val data = container.plannerRepository.snapshot()
         val today = LocalDate.now()
         val tasks = PlannerQueries.tasksOn(data, today)
@@ -63,7 +63,7 @@ object WidgetData {
     )
 
     suspend fun monthMarkers(context: Context, year: Int, month: Int): MonthMarkers {
-        val container = (context.applicationContext as TimeIrApp).container
+        val container = (context.applicationContext as AzarApp).container
         return markers(container.plannerRepository.snapshot(), year, month)
     }
 

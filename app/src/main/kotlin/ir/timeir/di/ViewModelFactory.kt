@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import ir.timeir.ui.calendar.CalendarViewModel
 import ir.timeir.ui.converter.ConverterViewModel
 import ir.timeir.ui.health.HealthViewModel
@@ -31,7 +31,7 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
 
 @Composable
 fun appContainer(): AppContainer =
-    (LocalContext.current.applicationContext as TimeIrApp).container
+    (LocalContext.current.applicationContext as AzarApp).container
 
 @Composable
 inline fun <reified VM : ViewModel> appViewModel(): VM {

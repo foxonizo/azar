@@ -28,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -296,12 +297,19 @@ class ReminderSchedulerTest {
         scheduler.rescheduleAll()
         val armed = healthAlarms()
         assertEquals(healthKinds, armed.map { it.kind() }.toSet())
+        // The period check-in is armed for three consecutive days; plus PMS and fertility.
+        assertEquals(3, armed.count { it.kind() == ReminderKind.PERIOD })
+        assertEquals(5, armed.size)
         armed.forEach { alarm ->
             val local = Instant.ofEpochMilli(alarm.triggerAtTime).atZone(ZoneId.systemDefault())
             assertEquals(CycleCalculator.REMINDER_HOUR, local.hour)
             assertEquals(0, local.minute)
             assertTrue("cycle reminders must be in the future", alarm.triggerAtTime > System.currentTimeMillis())
         }
+        // Declining the first check-in day removes only that day's alarm.
+        healthRepository.declinePeriodCheck(today.plusDays(28))
+        scheduler.rescheduleAll()
+        assertEquals(2, healthAlarms().count { it.kind() == ReminderKind.PERIOD })
 
         // Turning only the PMS reminder off removes only its alarm.
         settingsRepository.setPmsReminderEnabled(false)
@@ -323,20 +331,29 @@ class ReminderSchedulerTest {
         val today = LocalDate.now(ZoneId.systemDefault())
         settingsRepository.setWomenHealthEnabled(true)
 
-        // Period reminder: next period starts tomorrow (last start = today - 27),
-        // so the reminder day (one day before) is today.
-        healthRepository.saveLog(HealthLog(date = today.minusDays(27), flow = FlowLevel.MEDIUM))
-        assertTrue(delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today))
+        // Period check-in: the predicted next period starts today (last start =
+        // today - 28), so today is the first of the three check-in days.
+        healthRepository.saveLog(HealthLog(date = today.minusDays(28), flow = FlowLevel.MEDIUM))
+        assertTrue(delivery.deliver(ReminderKind.PERIOD, CycleCalculator.periodCheckItemId(today), today))
         val period = shadowOf(notificationManager).activeNotifications.single()
         assertEquals(ReminderNotifier.PERIOD_NOTIFICATION_ID, period.id)
         assertEquals(NotificationChannels.HEALTH, period.notification.channelId)
         assertEquals(
-            "پریود شما نزدیک است",
+            "پریود شما شروع شد؟",
             period.notification.extras.getCharSequence("android.title").toString(),
         )
+        assertEquals(2, period.notification.actions.size)
+        assertEquals("بله", period.notification.actions[0].title.toString())
+        assertEquals("نه", period.notification.actions[1].title.toString())
+        val yesIntent = shadowOf(period.notification.actions[0].actionIntent).savedIntent
+        val noIntent = shadowOf(period.notification.actions[1].actionIntent).savedIntent
+        assertEquals(ReminderReceiver.ACTION_PERIOD_CHECK_YES, yesIntent.action)
+        assertEquals(ReminderReceiver.ACTION_PERIOD_CHECK_NO, noIntent.action)
+        assertEquals(today.toString(), yesIntent.getStringExtra(ReminderReceiver.EXTRA_PERIOD_DATE))
+        assertEquals(today.toString(), noIntent.getStringExtra(ReminderReceiver.EXTRA_PERIOD_DATE))
         // A stale alarm on another day is rejected.
-        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today.plusDays(1)))
-        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today.minusDays(1)))
+        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.periodCheckItemId(today.plusDays(1)), today.plusDays(1)))
+        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.periodCheckItemId(today.minusDays(1)), today.minusDays(1)))
         notificationManager.cancelAll()
 
         // PMS reminder: PMS starts today => next period = today + 5 => last start = today - 23.
@@ -372,6 +389,90 @@ class ReminderSchedulerTest {
         settingsRepository.setWomenHealthEnabled(false)
         assertTrue(!delivery.deliver(ReminderKind.FERTILITY, CycleCalculator.FERTILITY_ITEM_ID, today))
         assertTrue(shadowOf(notificationManager).activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun `answering the period check-in starts the cycle on yes and sends care after three no days`() = runBlocking {
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val zone = ZoneId.systemDefault()
+        settingsRepository.setWomenHealthEnabled(true)
+
+        // --- "Yes" on the predicted start day starts a new cycle from today.
+        healthRepository.saveLog(HealthLog(date = today.minusDays(28), flow = FlowLevel.MEDIUM))
+        assertTrue(delivery.deliver(ReminderKind.PERIOD, CycleCalculator.periodCheckItemId(today), today))
+        assertEquals(1, shadowOf(notificationManager).activeNotifications.size)
+
+        assertTrue(delivery.respondToPeriodCheck(today, started = true))
+        // The check-in notification is dismissed and the period is logged on today.
+        assertTrue(shadowOf(notificationManager).activeNotifications.isEmpty())
+        val snapshot = healthRepository.snapshot()
+        assertEquals(FlowLevel.MEDIUM, snapshot.logOn(today)?.flow)
+        val afterYes = CycleCalculator.analyze(snapshot, today)
+        assertEquals(today, afterYes.lastPeriodStart)
+        assertEquals(today, afterYes.lastPeriodEnd)
+        assertEquals(1, afterYes.currentCycleDay)
+        assertEquals(today.plusDays(28), afterYes.upcomingPeriodStart)
+        // After logging the period, the old check-in window no longer accepts answers.
+        assertTrue(!delivery.respondToPeriodCheck(today, started = false))
+        // Predictions moved to the new cycle: the next check-ins are 28..30 days later.
+        val afterYesCheckIns = CycleCalculator.upcomingReminders(
+            snapshot, Instant.now(), zone, periodReminder = true, pmsReminder = false, fertilityReminder = false,
+        )
+        assertEquals(
+            listOf(today.plusDays(28), today.plusDays(29), today.plusDays(30)),
+            afterYesCheckIns.map { it.date },
+        )
+
+        // --- "No" path with fresh logs: the predicted period started two days ago,
+        // so today is the third (last) check-in day.
+        snapshot.logs.forEach { healthRepository.deleteLog(it.date) }
+        healthRepository.saveLog(HealthLog(date = today.minusDays(30), flow = FlowLevel.MEDIUM))
+        val firstDay = today.minusDays(2)
+        val secondDay = today.minusDays(1)
+
+        assertTrue(delivery.respondToPeriodCheck(firstDay, started = false))
+        assertTrue(healthRepository.snapshot().hasDeclinedPeriodCheck(firstDay))
+        assertNull(healthRepository.snapshot().logOn(firstDay))
+        assertTrue("no care message on the first 'No'", shadowOf(notificationManager).activeNotifications.isEmpty())
+        // Repeating "No" for an already declined day is ignored, and its alarm is not delivered.
+        assertTrue(!delivery.respondToPeriodCheck(firstDay, started = false))
+        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.periodCheckItemId(firstDay), firstDay))
+
+        assertTrue(delivery.respondToPeriodCheck(secondDay, started = false))
+        assertTrue("no care message on the second 'No'", shadowOf(notificationManager).activeNotifications.isEmpty())
+
+        // The third "No" posts the gentle care notification.
+        assertTrue(delivery.respondToPeriodCheck(today, started = false))
+        val care = shadowOf(notificationManager).activeNotifications.single()
+        assertEquals(ReminderNotifier.PERIOD_CARE_NOTIFICATION_ID, care.id)
+        assertEquals(NotificationChannels.HEALTH, care.notification.channelId)
+        assertEquals("حالت خوبه؟", care.notification.extras.getCharSequence("android.title").toString())
+        assertTrue(
+            "care body must suggest checking on herself / a doctor",
+            care.notification.extras.getCharSequence("android.text").toString().contains("پزشک"),
+        )
+        assertTrue(healthRepository.snapshot().hasDeclinedPeriodCheck(today))
+        assertNull("'No' must not log a period", healthRepository.snapshot().logOn(today))
+        // All three days are declined, so no check-in alarm remains for this prediction.
+        assertTrue(
+            CycleCalculator.upcomingReminders(
+                healthRepository.snapshot(), Instant.now(), zone, pmsReminder = false, fertilityReminder = false,
+            ).isEmpty(),
+        )
+
+        // Logging a period on the last declined day (e.g. answered "Yes" later
+        // from the app) starts a cycle from that day and clears that day's decline.
+        healthRepository.saveLog(HealthLog(date = today, flow = FlowLevel.LIGHT))
+        val startedLater = healthRepository.snapshot()
+        assertTrue("the decline of the logged day must be cleared", !startedLater.hasDeclinedPeriodCheck(today))
+        val restarted = CycleCalculator.analyze(startedLater, today)
+        assertEquals(today, restarted.lastPeriodStart)
+        // The previous period started 30 days ago, so the observed 30-day cycle is used.
+        assertEquals(today.plusDays(30), restarted.upcomingPeriodStart)
+
+        // With the feature switched off, responses are ignored.
+        settingsRepository.setWomenHealthEnabled(false)
+        assertTrue(!delivery.respondToPeriodCheck(today, started = true))
     }
 
     @Test

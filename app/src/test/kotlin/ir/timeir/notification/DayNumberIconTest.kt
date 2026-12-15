@@ -72,19 +72,19 @@ class DayNumberIconTest {
     }
 
     @Test
-    fun `glyphs fill most of the 24dp icon so the date is large in the status bar`() {
+    fun `glyphs fill almost the whole 24dp icon without synthetic bolding`() {
         // Single digit: limited by the icon height, so the glyph must be tall.
-        val single = DayNumberIcon.create(context, 7)
+        val single = DayNumberIcon.create(context, 9)
         val singlePixels = opaquePixels(single)
-        assertTrue("day 7 drew nothing", singlePixels.isNotEmpty())
+        assertTrue("day 9 drew nothing", singlePixels.isNotEmpty())
         val singleHeight = singlePixels.maxOf { it.second } - singlePixels.minOf { it.second } + 1
-        val singleWidth = singlePixels.maxOf { it.first } - singlePixels.minOf { it.first } + 1
         assertTrue(
-            "single digit is too small: ${singleWidth}x$singleHeight in ${single.width}",
-            singleHeight >= single.height * 0.70f || singleWidth >= single.width * 0.70f,
+            "single digit is too small: $singleHeight in ${single.height}",
+            singleHeight >= single.height * 0.80f,
         )
 
-        // Two digits: limited by the icon width, so they must span most of it.
+        // Two digits are wider than tall: they span almost the full width, while
+        // their height is proportionally smaller because the width is the limit.
         for (day in listOf(10, 22, 29, 30, 31)) {
             val bitmap = DayNumberIcon.create(context, day)
             val pixels = opaquePixels(bitmap)
@@ -92,8 +92,10 @@ class DayNumberIconTest {
             val height = pixels.maxOf { it.second } - pixels.minOf { it.second } + 1
             assertTrue(
                 "day $day is too small: ${width}x$height in ${bitmap.width}",
-                width >= bitmap.width * 0.70f && height >= bitmap.height * 0.45f,
+                width >= bitmap.width * 0.85f && height >= bitmap.height * 0.55f,
             )
+            // No pixel touches the edge of the canvas (never clipped).
+            assertTrue(pixels.none { (x, y) -> x == 0 || y == 0 || x == bitmap.width - 1 || y == bitmap.height - 1 })
         }
     }
 

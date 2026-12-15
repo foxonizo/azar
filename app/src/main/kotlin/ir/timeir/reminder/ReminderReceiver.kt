@@ -3,7 +3,7 @@ package ir.timeir.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import ir.timeir.domain.planner.ReminderKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val container = (context.applicationContext as TimeIrApp).container
+        val container = (context.applicationContext as AzarApp).container
         when (intent.action) {
             ReminderScheduler.ACTION_REMINDER -> {
                 val kind = intent.getStringExtra(ReminderScheduler.EXTRA_KIND)
@@ -48,6 +48,20 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
 
+            ACTION_PERIOD_CHECK_YES, ACTION_PERIOD_CHECK_NO -> {
+                val date = parseReminderDate(intent.getStringExtra(EXTRA_PERIOD_DATE)) ?: return
+                val started = intent.action == ACTION_PERIOD_CHECK_YES
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.Default).launch {
+                    try {
+                        container.reminderDelivery.respondToPeriodCheck(date, started)
+                        container.refreshDerivedState()
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
+
             else -> return
         }
     }
@@ -55,5 +69,10 @@ class ReminderReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_MARK_DONE = "ir.timeir.action.MARK_TASK_DONE"
         const val EXTRA_TASK_ID = "extra_task_id"
+
+        /** "Yes" / "No" actions of the period check-in notification. */
+        const val ACTION_PERIOD_CHECK_YES = "ir.timeir.action.PERIOD_CHECK_YES"
+        const val ACTION_PERIOD_CHECK_NO = "ir.timeir.action.PERIOD_CHECK_NO"
+        const val EXTRA_PERIOD_DATE = "extra_period_date"
     }
 }

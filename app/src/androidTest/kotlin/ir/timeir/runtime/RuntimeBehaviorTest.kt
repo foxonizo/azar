@@ -9,10 +9,12 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.R
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
+import ir.timeir.domain.health.FlowLevel
+import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.TaskColor
@@ -23,6 +25,7 @@ import ir.timeir.notification.ReminderNotifier
 import ir.timeir.reminder.ReminderReceiver
 import ir.timeir.reminder.ReminderScheduler
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,7 +48,7 @@ import java.time.ZonedDateTime
 class RuntimeBehaviorTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val app: TimeIrApp get() = context as TimeIrApp
+    private val app: AzarApp get() = context as AzarApp
     private val container get() = app.container
     private val manager: NotificationManager get() = context.getSystemService(NotificationManager::class.java)
     private val alarmManager: AlarmManager get() = context.getSystemService(AlarmManager::class.java)
@@ -291,6 +294,55 @@ class RuntimeBehaviorTest {
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )
         assertNotNull("the daily midnight refresh alarm should exist", midnight)
+    }
+
+    @Test
+    fun period_check_in_notification_actions_update_the_cycle_on_the_device() = runBlocking {
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val health = container.healthRepository
+        val originalEnabled = container.settingsRepository.settings.first().womenHealthEnabled
+        try {
+            health.snapshot().logs.forEach { health.deleteLog(it.date) }
+            container.settingsRepository.setWomenHealthEnabled(true)
+            container.settingsRepository.setPeriodReminderEnabled(true)
+            // A single period 28 days ago => the next one is predicted today.
+            health.saveLog(HealthLog(date = today.minusDays(28), flow = FlowLevel.MEDIUM))
+
+            ReminderNotifier.notifyPeriodCheck(context, today, dayIndex = 0)
+            assertTrue(
+                "period check-in notification was not posted",
+                awaitNotification(ReminderNotifier.PERIOD_NOTIFICATION_ID, present = true),
+            )
+            val posted = notificationFor(ReminderNotifier.PERIOD_NOTIFICATION_ID)
+            assertEquals(2, posted.actions.size)
+            assertEquals("بله", posted.actions[0].title.toString())
+            assertEquals("نه", posted.actions[1].title.toString())
+
+            // Trigger the real broadcast PendingIntent behind «بله», exactly like a
+            // tap on the notification action would.
+            posted.actions[0].actionIntent.send()
+            val deadline = System.currentTimeMillis() + 10_000
+            var loggedFlow: FlowLevel? = null
+            while (System.currentTimeMillis() < deadline) {
+                loggedFlow = health.snapshot().logOn(today)?.flow
+                if (loggedFlow == FlowLevel.MEDIUM) break
+                delay(100)
+            }
+            assertEquals("«بله» must log the period on today", FlowLevel.MEDIUM, loggedFlow)
+            assertTrue(
+                "the check-in notification must be dismissed after answering",
+                awaitNotification(ReminderNotifier.PERIOD_NOTIFICATION_ID, present = false),
+            )
+            // The cycle now starts today: the next period is predicted 28 days later.
+            val restarted = ir.timeir.domain.health.CycleCalculator.analyze(health.snapshot(), today)
+            assertEquals(today, restarted.lastPeriodStart)
+            assertEquals(today.plusDays(28), restarted.upcomingPeriodStart)
+        } finally {
+            health.snapshot().logs.forEach { health.deleteLog(it.date) }
+            container.settingsRepository.setWomenHealthEnabled(originalEnabled)
+            container.refreshDerivedState()
+            manager.cancelAll()
+        }
     }
 
     private fun canScheduleExact(): Boolean =

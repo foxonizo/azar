@@ -97,7 +97,7 @@ const val CALENDAR_MENU_ITEM_TEST_TAG = "calendar-menu-item"
  * a cycle reminder notification.
  */
 @Composable
-fun TimeIrNavHost(
+fun AzarNavHost(
     openDate: LocalDate? = null,
     openSummary: Boolean = false,
     openHealth: Boolean = false,
@@ -174,7 +174,11 @@ fun TimeIrNavHost(
             }
             composable(Destination.CONVERTER.route) { ConverterScreen() }
             composable(Destination.SETTINGS.route) {
-                SettingsScreen(onOpenHealth = { navController.navigate(HEALTH_ROUTE) })
+                // Open health as a top-level destination (same navigation as the
+                // calendar menu). A plain navigate() would push health onto the
+                // settings tab's saved stack, so tapping the Settings tab again
+                // would restore health instead of settings.
+                SettingsScreen(onOpenHealth = { navController.navigateTab(HEALTH_ROUTE) })
             }
             composable(
                 route = DAY_ROUTE,

@@ -32,6 +32,7 @@ import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +51,7 @@ class AppUiTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
-    private val app: TimeIrApp get() = ApplicationProvider.getApplicationContext()
+    private val app: AzarApp get() = ApplicationProvider.getApplicationContext()
 
     private val today: JalaliDate get() = JalaliDate.fromGregorian(LocalDate.now())
 
@@ -342,5 +343,43 @@ class AppUiTest {
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("ثبت روز").fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    @Test
+    fun opening_womens_health_from_settings_does_not_trap_the_settings_tab() {
+        runBlocking {
+            app.container.settingsRepository.setWomenHealthEnabled(true)
+            app.container.refreshDerivedState()
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { app.container.settingsRepository.settings.first().womenHealthEnabled }
+        }
+        rule.waitForIdle()
+
+        openTab("تنظیمات")
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("ظاهر").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Scroll the settings list down to the women's health section and open it.
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("باز کردن"))
+        rule.onAllNodesWithText("باز کردن").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Tapping the Settings tab must show Settings again instead of restoring
+        // the health screen from the settings tab's saved stack.
+        rule.onAllNodesWithText("تنظیمات").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("باز کردن پایش سلامت بانوان").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("باز کردن پایش سلامت بانوان").onFirst().assertIsDisplayed()
+        assertTrue(
+            "health screen must not be shown after tapping the Settings tab",
+            rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isEmpty(),
+        )
     }
 }

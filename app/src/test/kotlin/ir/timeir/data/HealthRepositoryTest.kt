@@ -123,6 +123,23 @@ class HealthRepositoryTest {
     }
 
     @Test
+    fun `period check-in declines are persisted, deduplicated and bad dates are ignored`() = runBlocking {
+        repository.declinePeriodCheck(day2)
+        repository.declinePeriodCheck(day1)
+        repository.declinePeriodCheck(day2)
+
+        val reader = HealthRepository(context, dataStore = dataStore)
+        assertEquals(listOf(day1, day2), reader.snapshot().periodCheckDeclines)
+        assertTrue(reader.snapshot().hasDeclinedPeriodCheck(day1))
+        assertTrue(reader.snapshot().hasDeclinedPeriodCheck(day2))
+
+        dataStore.edit {
+            it[jsonKey] = """{"periodCheckDeclines":["bad-date","2026-03-03","2026-03-03"]}"""
+        }
+        assertEquals(listOf(LocalDate.of(2026, 3, 3)), repository.snapshot().periodCheckDeclines)
+    }
+
+    @Test
     fun `unreadable data falls back to empty and broken entries are skipped`() = runBlocking {
         dataStore.edit { it[jsonKey] = "not json at all" }
         assertEquals(HealthData(), repository.snapshot())

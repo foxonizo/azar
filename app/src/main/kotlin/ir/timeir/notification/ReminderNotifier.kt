@@ -29,6 +29,11 @@ object ReminderNotifier {
     const val PERIOD_NOTIFICATION_ID = 6001
     const val PMS_NOTIFICATION_ID = 6002
     const val FERTILITY_NOTIFICATION_ID = 6003
+    const val PERIOD_CARE_NOTIFICATION_ID = 6004
+
+    /** Request codes of the broadcast PendingIntents behind the check-in actions. */
+    private const val PERIOD_CHECK_YES_REQUEST = 6101
+    private const val PERIOD_CHECK_NO_REQUEST = 6102
 
     private const val TASK_ID_BASE = 3_000
     private const val ANNIVERSARY_ID_BASE = 5_000
@@ -150,20 +155,90 @@ object ReminderNotifier {
     }
 
     /**
-     * Women's health cycle reminder (period approaching, PMS window starting or
-     * fertile window starting). Uses its own default-importance channel and
-     * private lock-screen visibility; tapping it opens the health screen.
+     * Period check-in notification: "did your period start?" with «بله» / «نه»
+     * action buttons. Shown on the predicted start day and the two days after.
+     * [dayIndex] is 0 on the first day and 1/2 on the follow-up days.
+     * «بله» logs the period on [date] (starting a new cycle from that day),
+     * «نه» records the decline so the day is not asked again.
+     */
+    @SuppressLint("MissingPermission")
+    fun notifyPeriodCheck(context: Context, date: LocalDate, dayIndex: Int) {
+        if (!NotificationChannels.canPost(context)) return
+        val title = context.getString(R.string.reminder_period_check_title)
+        val bodyRes = if (dayIndex == 0) {
+            R.string.reminder_period_check_body_first
+        } else {
+            R.string.reminder_period_check_body_next
+        }
+        val body = context.getString(bodyRes)
+        val yesIntent = PendingIntent.getBroadcast(
+            context,
+            PERIOD_CHECK_YES_REQUEST,
+            Intent(context, ReminderReceiver::class.java).apply {
+                action = ReminderReceiver.ACTION_PERIOD_CHECK_YES
+                putExtra(ReminderReceiver.EXTRA_PERIOD_DATE, date.toString())
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val noIntent = PendingIntent.getBroadcast(
+            context,
+            PERIOD_CHECK_NO_REQUEST,
+            Intent(context, ReminderReceiver::class.java).apply {
+                action = ReminderReceiver.ACTION_PERIOD_CHECK_NO
+                putExtra(ReminderReceiver.EXTRA_PERIOD_DATE, date.toString())
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, NotificationChannels.HEALTH)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .setContentIntent(openHealthIntent(context, PERIOD_NOTIFICATION_ID))
+            .addAction(0, context.getString(R.string.reminder_period_check_yes), yesIntent)
+            .addAction(0, context.getString(R.string.reminder_period_check_no), noIntent)
+            .build()
+        NotificationManagerCompat.from(context).notify(PERIOD_NOTIFICATION_ID, notification)
+    }
+
+    /**
+     * Gentle follow-up posted when the third (last) check-in day was answered
+     * "No": reminds the user to look after herself and seek advice if she does
+     * not feel well.
+     */
+    @SuppressLint("MissingPermission")
+    fun notifyPeriodCare(context: Context) {
+        if (!NotificationChannels.canPost(context)) return
+        val title = context.getString(R.string.reminder_period_care_title)
+        val body = context.getString(R.string.reminder_period_care_body)
+        val notification = NotificationCompat.Builder(context, NotificationChannels.HEALTH)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .setContentIntent(openHealthIntent(context, PERIOD_CARE_NOTIFICATION_ID))
+            .build()
+        NotificationManagerCompat.from(context).notify(PERIOD_CARE_NOTIFICATION_ID, notification)
+    }
+
+    /**
+     * Women's health cycle reminder for the PMS and fertile windows. Uses the
+     * default-importance health channel and private lock-screen visibility;
+     * tapping it opens the health screen. (The period reminder has its own
+     * yes/no check-in notification, see [notifyPeriodCheck].)
      */
     @SuppressLint("MissingPermission")
     fun notifyHealth(context: Context, kind: ReminderKind) {
         if (!NotificationChannels.canPost(context)) return
         val (id, titleRes, bodyRes) = when (kind) {
-            ReminderKind.PERIOD -> Triple(
-                PERIOD_NOTIFICATION_ID,
-                R.string.reminder_period_title,
-                R.string.reminder_period_body,
-            )
-
             ReminderKind.PMS -> Triple(
                 PMS_NOTIFICATION_ID,
                 R.string.reminder_pms_title,

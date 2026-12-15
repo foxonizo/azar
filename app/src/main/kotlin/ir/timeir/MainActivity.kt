@@ -14,10 +14,10 @@ import androidx.lifecycle.lifecycleScope
 import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
 import ir.timeir.notification.DateNotificationService
-import ir.timeir.ui.navigation.TimeIrNavHost
+import ir.timeir.ui.navigation.AzarNavHost
 import ir.timeir.ui.onboarding.OnboardingScreen
 import ir.timeir.ui.theme.ThemeMode
-import ir.timeir.ui.theme.TimeIrTheme
+import ir.timeir.ui.theme.AzarTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         openDate.value = intent.openDateOrNull()
         openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
         openHealth.value = intent.getBooleanExtra(EXTRA_OPEN_HEALTH, false)
-        val container = (application as TimeIrApp).container
+        val container = (application as AzarApp).container
 
         // The date notification is owned by a foreground service so it survives
         // dismissal from the recent-tasks list. Keep the service in sync with
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            TimeIrTheme(darkTheme = darkTheme) {
+            AzarTheme(darkTheme = darkTheme) {
                 AppRoot(
                     openDate = openDate.value,
                     openSummary = openSummary.value,
@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         // A restart after the service was reclaimed re-posts the notification
         // immediately instead of waiting for the next setting emission.
         lifecycleScope.launch {
-            val container = (application as TimeIrApp).container
+            val container = (application as AzarApp).container
             val enabled = container.settingsRepository.settings.first().dateNotificationEnabled
             if (enabled) DateNotificationService.start(this@MainActivity)
         }
@@ -125,7 +125,7 @@ private fun AppRoot(
     if (!settings.onboardingCompleted) {
         OnboardingScreen()
     } else {
-        TimeIrNavHost(
+        AzarNavHost(
             openDate = openDate,
             openSummary = openSummary,
             openHealth = openHealth,

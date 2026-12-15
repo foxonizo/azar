@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-class TimeIrApp : Application() {
+class AzarApp : Application() {
 
     lateinit var container: AppContainer
         private set

@@ -101,12 +101,16 @@ data class CycleProfile(
 }
 
 /**
- * Everything the health tracker stores: the cycle profile and one log per day
- * that has anything recorded. Logs are kept sorted by date.
+ * Everything the health tracker stores: the cycle profile, one log per day that
+ * has anything recorded, and the days the user answered "No" to the period
+ * check-in notification ("did your period start?"). Logs are kept sorted by
+ * date.
  */
 data class HealthData(
     val profile: CycleProfile = CycleProfile(),
     val logs: List<HealthLog> = emptyList(),
+    /** Dates (sorted, distinct) where the user said their period had not started yet. */
+    val periodCheckDeclines: List<LocalDate> = emptyList(),
 ) {
     /** Every logged period day. */
     val periodDays: Set<LocalDate> get() = logs.asSequence().filter { it.isPeriodDay }.map { it.date }.toSet()
@@ -114,12 +118,28 @@ data class HealthData(
     /** The log of [date], or null when nothing was logged that day. */
     fun logOn(date: LocalDate): HealthLog? = logs.firstOrNull { it.date == date }
 
-    /** Replaces (or removes, when empty) the log of its date and keeps the list sorted. */
+    /**
+     * Replaces (or removes, when empty) the log of its date and keeps the list
+     * sorted. Logging a period day clears check-in declines of that day and
+     * later days, because a new period starts a new cycle from that day.
+     */
     fun withLog(log: HealthLog): HealthData {
         val others = logs.filterNot { it.date == log.date }
         val next = if (log.isEmpty) others else others + log.copy(note = log.note.trim())
-        return copy(logs = next.sortedBy { it.date })
+        val nextDeclines = if (log.isPeriodDay) {
+            periodCheckDeclines.filter { it < log.date }
+        } else {
+            periodCheckDeclines
+        }
+        return copy(logs = next.sortedBy { it.date }, periodCheckDeclines = nextDeclines)
     }
 
     fun withoutLog(date: LocalDate): HealthData = copy(logs = logs.filterNot { it.date == date })
+
+    /** Whether the user already answered "No" to the check-in of [date]. */
+    fun hasDeclinedPeriodCheck(date: LocalDate): Boolean = date in periodCheckDeclines
+
+    /** Remembers a "No" answer for [date]; the day is not asked again. */
+    fun withPeriodCheckDecline(date: LocalDate): HealthData =
+        copy(periodCheckDeclines = (periodCheckDeclines + date).distinct().sorted())
 }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Collapsed (collapsed state of the ongoing date notification): only the Shamsi
-  date, in a large bold size so it is readable at a glance.
+  date, using the regular notification title size so the pinned notification
+  looks like any other notification.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,9 +21,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:fontFamily="@font/vazirmatn_bold"
+        android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="18sp"
-        android:textStyle="bold"
+        android:textSize="16sp"
         tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 </LinearLayout>

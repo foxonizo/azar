@@ -18,7 +18,7 @@ import ir.timeir.widget.WidgetUpdater
 
 /**
  * Manual dependency container. A single [AppContainer] is owned by
- * [ir.timeir.TimeIrApp] and shared across activities, receivers and the Glance
+ * [ir.timeir.AzarApp] and shared across activities, receivers and the Glance
  * widgets. Manual DI was chosen over Hilt to keep the build simple (no KSP) and
  * because the framework components (receivers, Glance widgets) already need
  * programmatic access to shared instances; see DECISIONS.md.

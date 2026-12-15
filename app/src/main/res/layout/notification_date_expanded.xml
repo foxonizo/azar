@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Expanded (pulled-down) state of the ongoing date notification: the Shamsi date
-  as the headline, then the Gregorian and Hijri equivalents and a short summary
-  of the day (events, tasks, memories, anniversaries).
+  as the title, then the Gregorian and Hijri equivalents and a short summary of
+  the day. All sizes are regular notification sizes (title 16sp, body 14sp,
+  summary 13sp) so it matches the other notifications.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,10 +20,9 @@
         android:id="@+id/notification_date_big"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/vazirmatn_bold"
+        android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="22sp"
-        android:textStyle="bold"
+        android:textSize="16sp"
         tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 
     <TextView
@@ -30,9 +30,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:fontFamily="@font/vazirmatn_medium"
+        android:fontFamily="@font/vazirmatn_regular"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="14sp"
         tools:text="میلادی: ۱۴ دسامبر ۲۰۲۶" />
 
     <TextView
@@ -40,9 +40,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:fontFamily="@font/vazirmatn_medium"
+        android:fontFamily="@font/vazirmatn_regular"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="14sp"
         tools:text="قمری: ۴ رجب ۱۴۴۸" />
 
     <TextView
@@ -52,6 +52,6 @@
         android:layout_marginTop="8dp"
         android:fontFamily="@font/vazirmatn_regular"
         android:lineSpacingExtra="2dp"
-        android:textSize="14sp"
+        android:textSize="13sp"
         tools:text="مناسبت: شب یلدا · ۳ کار برای امروز" />
 </LinearLayout>

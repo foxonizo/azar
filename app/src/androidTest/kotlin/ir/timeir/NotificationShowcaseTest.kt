@@ -24,7 +24,7 @@ class NotificationShowcaseTest {
     @Test
     fun postDateNotificationForVisualInspection() = runBlocking {
         val context: Context = ApplicationProvider.getApplicationContext()
-        val container = (context as TimeIrApp).container
+        val container = (context as AzarApp).container
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")

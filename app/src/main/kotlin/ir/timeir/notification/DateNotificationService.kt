@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import ir.timeir.TimeIrApp
+import ir.timeir.AzarApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,14 +38,14 @@ class DateNotificationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val container = (application as TimeIrApp).container
+        val container = (application as AzarApp).container
         // A foreground service must show its notification immediately; post a
         // static placeholder and fill in the summary right after.
         startAsForeground(container.dateNotification.placeholder())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val container = (application as TimeIrApp).container
+        val container = (application as AzarApp).container
         updateJob?.cancel()
         updateJob = scope.launch {
             container.dateNotification.update()

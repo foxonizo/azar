@@ -120,6 +120,12 @@ data class CycleInsights(
 }
 
 /**
+ * The period check-in of a day: [dayIndex] 0..2 counts the days from the
+ * predicted [periodStart] (0 = the predicted start day itself).
+ */
+data class PeriodCheckIn(val periodStart: LocalDate, val dayIndex: Int)
+
+/**
  * Pure cycle math: turns logged period days and the user's profile into
  * episodes, statistics, future predictions and reminder times.
  *
@@ -133,10 +139,16 @@ object CycleCalculator {
     const val REMINDER_HOUR = 9
     val REMINDER_TIME: LocalTime = LocalTime.of(REMINDER_HOUR, 0)
 
+    /** The "did your period start?" check-in runs on this many days from the predicted start. */
+    const val PERIOD_CHECK_DAYS = 3
+
     /** Stable item ids used by pending reminders and alarm request codes. */
-    const val PERIOD_ITEM_ID = "cycle-period"
     const val PMS_ITEM_ID = "cycle-pms"
     const val FERTILITY_ITEM_ID = "cycle-fertility"
+    private const val PERIOD_CHECK_ITEM_PREFIX = "cycle-period-check-"
+
+    /** Alarm item id of the period check-in of [date] (distinct per day). */
+    fun periodCheckItemId(date: LocalDate): String = "$PERIOD_CHECK_ITEM_PREFIX$date"
 
     /** How far ahead predictions and reminders are generated (~3 years at 28 days). */
     private const val WINDOW_COUNT = 36
@@ -305,13 +317,30 @@ object CycleCalculator {
     }
 
     /**
-     * The next upcoming reminder of each enabled kind, strictly after [now],
-     * at [REMINDER_TIME] in [zone]:
-     *  - PERIOD: the day before the next predicted period starts,
+     * Whether [date] is one of the three period check-in days that follow the
+     * predicted next period start, returning which one (day 0, 1 or 2).
+     * Answers "No" already recorded for the date count as "not a check-in day"
+     * unless [ignoreDeclines] is true. Logging a new period on or after the
+     * predicted start moves the prediction, so old days stop matching.
+     */
+    fun periodCheckInOn(data: HealthData, date: LocalDate, ignoreDeclines: Boolean = false): PeriodCheckIn? {
+        val insights = analyze(data, date)
+        val start = insights.upcomingPeriodStart ?: return null
+        val index = ChronoUnit.DAYS.between(start, date)
+        if (index !in 0 until PERIOD_CHECK_DAYS) return null
+        if (!ignoreDeclines && data.hasDeclinedPeriodCheck(date)) return null
+        return PeriodCheckIn(start, index.toInt())
+    }
+
+    /**
+     * Reminders strictly after [now], at [REMINDER_TIME] in [zone]:
+     *  - PERIOD: the "did your period start?" check-in on the predicted start
+     *    day and the two days after it (one reminder per day, skipped for days
+     *    already answered "No" or that already passed),
      *  - PMS: the first day of the PMS window before the next period,
      *  - FERTILITY: the first day of the next fertile window.
-     * Returns at most one reminder per kind; an empty list when no period has
-     * been logged yet or all three kinds are disabled.
+     * Returns an empty list when no period has been logged yet or all three
+     * kinds are disabled.
      */
     fun upcomingReminders(
         data: HealthData,
@@ -323,19 +352,21 @@ object CycleCalculator {
     ): List<PendingReminder> {
         if (!periodReminder && !pmsReminder && !fertilityReminder) return emptyList()
         val insights = analyze(data, now.atZone(zone).toLocalDate())
-        val lastStart = insights.lastPeriodStart ?: return emptyList()
+        if (insights.lastPeriodStart == null) return emptyList()
         val nowMillis = now.toEpochMilli()
         fun triggerAt(date: LocalDate): Long =
             ZonedDateTime.of(date, REMINDER_TIME, zone).toInstant().toEpochMilli()
 
-        val result = ArrayList<PendingReminder>(3)
+        val result = ArrayList<PendingReminder>(5)
         if (periodReminder) {
-            val window = insights.windows.firstOrNull {
-                it.periodStart > lastStart && triggerAt(it.periodStart.minusDays(1)) > nowMillis
-            }
-            if (window != null) {
-                val day = window.periodStart.minusDays(1)
-                result += PendingReminder(ReminderKind.PERIOD, PERIOD_ITEM_ID, "", triggerAt(day), day)
+            val start = insights.upcomingPeriodStart ?: return emptyList()
+            for (offset in 0 until PERIOD_CHECK_DAYS) {
+                val day = start.plusDays(offset.toLong())
+                if (data.hasDeclinedPeriodCheck(day)) continue
+                val trigger = triggerAt(day)
+                if (trigger > nowMillis) {
+                    result += PendingReminder(ReminderKind.PERIOD, periodCheckItemId(day), "", trigger, day)
+                }
             }
         }
         if (pmsReminder) {
@@ -368,10 +399,7 @@ object CycleCalculator {
         val insights = analyze(data, date)
         val lastStart = insights.lastPeriodStart ?: return false
         return when (kind) {
-            ReminderKind.PERIOD -> insights.windows.any {
-                it.periodStart > lastStart && it.periodStart.minusDays(1) == date
-            }
-
+            ReminderKind.PERIOD -> periodCheckInOn(data, date) != null
             ReminderKind.PMS -> insights.windows.any { it.pmsStart >= lastStart && it.pmsStart == date }
             ReminderKind.FERTILITY -> insights.windows.any { it.fertileStart >= lastStart && it.fertileStart == date }
             else -> false

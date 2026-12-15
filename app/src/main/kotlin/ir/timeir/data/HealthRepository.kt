@@ -62,6 +62,11 @@ class HealthRepository(
         edit { it.withoutLog(date) }
     }
 
+    /** Remembers that the user answered "No" to the period check-in of [date]. */
+    suspend fun declinePeriodCheck(date: LocalDate) {
+        edit { it.withPeriodCheckDecline(date) }
+    }
+
     /** Stores the cycle profile; out-of-range values are clamped. */
     suspend fun setProfile(cycleLength: Int, periodLength: Int) {
         val profile = CycleProfile.clamped(cycleLength, periodLength)
@@ -79,7 +84,11 @@ class HealthRepository(
         val stored = runCatching { json.decodeFromString<StoredHealth>(raw) }.getOrNull() ?: return HealthData()
         val profile = CycleProfile.clamped(stored.profile.cycleLength, stored.profile.periodLength)
         val logs = stored.logs.mapNotNull(::decodeLog).distinctBy { it.date }.sortedBy { it.date }
-        return HealthData(profile = profile, logs = logs)
+        val declines = stored.periodCheckDeclines
+            .mapNotNull { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
+            .distinct()
+            .sorted()
+        return HealthData(profile = profile, logs = logs, periodCheckDeclines = declines)
     }
 
     private fun decodeLog(dto: StoredLog): HealthLog? = runCatching {
@@ -105,6 +114,7 @@ class HealthRepository(
                 note = log.note,
             )
         },
+        periodCheckDeclines = data.periodCheckDeclines.map { it.toString() },
     )
 
     @Serializable
@@ -127,5 +137,6 @@ class HealthRepository(
         val version: Int = 1,
         val profile: StoredProfile = StoredProfile(),
         val logs: List<StoredLog> = emptyList(),
+        val periodCheckDeclines: List<String> = emptyList(),
     )
 }
