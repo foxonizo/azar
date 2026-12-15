@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.timeir.TimeIrApp
 import ir.timeir.ui.calendar.CalendarViewModel
 import ir.timeir.ui.converter.ConverterViewModel
+import ir.timeir.ui.health.HealthViewModel
 import ir.timeir.ui.planner.PlannerViewModel
 import ir.timeir.ui.prayer.PrayerViewModel
 import ir.timeir.ui.settings.SettingsViewModel
@@ -22,6 +23,7 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
         modelClass.isAssignableFrom(PlannerViewModel::class.java) -> PlannerViewModel(container) as T
         modelClass.isAssignableFrom(ConverterViewModel::class.java) -> ConverterViewModel() as T
         modelClass.isAssignableFrom(PrayerViewModel::class.java) -> PrayerViewModel(container) as T
+        modelClass.isAssignableFrom(HealthViewModel::class.java) -> HealthViewModel(container) as T
         modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(container) as T
         else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
     }

@@ -31,11 +31,15 @@ class MainActivity : ComponentActivity() {
     /** Whether the requested day should open as the summary instead of the board. */
     private val openSummary = mutableStateOf(false)
 
+    /** Set when a women's health notification is tapped. */
+    private val openHealth = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openDate.value = intent.openDateOrNull()
         openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
+        openHealth.value = intent.getBooleanExtra(EXTRA_OPEN_HEALTH, false)
         val container = (application as TimeIrApp).container
 
         // The date notification is owned by a foreground service so it survives
@@ -63,9 +67,11 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     openDate = openDate.value,
                     openSummary = openSummary.value,
+                    openHealth = openHealth.value,
                     onOpenDateConsumed = {
                         openDate.value = null
                         openSummary.value = false
+                        openHealth.value = false
                     },
                 )
             }
@@ -88,6 +94,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         openDate.value = intent.openDateOrNull() ?: openDate.value
         openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
+        openHealth.value = intent.getBooleanExtra(EXTRA_OPEN_HEALTH, false)
     }
 
     private fun Intent.openDateOrNull(): LocalDate? =
@@ -99,6 +106,9 @@ class MainActivity : ComponentActivity() {
 
         /** When true, [EXTRA_OPEN_DATE] opens the day summary instead of the board. */
         const val EXTRA_OPEN_SUMMARY = "ir.timeir.extra.OPEN_SUMMARY"
+
+        /** When true, the app opens on the women's health screen. */
+        const val EXTRA_OPEN_HEALTH = "ir.timeir.extra.OPEN_HEALTH"
     }
 }
 
@@ -106,6 +116,7 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(
     openDate: LocalDate?,
     openSummary: Boolean,
+    openHealth: Boolean,
     onOpenDateConsumed: () -> Unit,
 ) {
     val container = appContainer()
@@ -117,6 +128,7 @@ private fun AppRoot(
         TimeIrNavHost(
             openDate = openDate,
             openSummary = openSummary,
+            openHealth = openHealth,
             onOpenDateConsumed = onOpenDateConsumed,
         )
     }

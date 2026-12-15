@@ -17,6 +17,7 @@ object NotificationChannels {
 
     const val REMINDERS = "reminders"
     const val DATE = "date"
+    const val HEALTH = "health"
 
     /** Channel id used by the removed azan feature; deleted on upgrade. */
     private const val LEGACY_AZAN = "azan"
@@ -60,6 +61,15 @@ object NotificationChannels {
             enableVibration(false)
         }
         manager.createNotificationChannel(date)
+
+        val health = NotificationChannel(
+            HEALTH,
+            context.getString(R.string.health_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = context.getString(R.string.health_channel_desc)
+        }
+        manager.createNotificationChannel(health)
 
         manager.deleteNotificationChannel(LEGACY_AZAN)
     }

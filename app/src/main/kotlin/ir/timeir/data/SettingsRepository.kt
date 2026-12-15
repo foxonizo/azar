@@ -22,6 +22,12 @@ data class AppSettings(
     val prayerCityId: String = "tehran",
     /** Whether the evening "no work logged today" nudge is armed. */
     val workLogReminderEnabled: Boolean = true,
+    /** Whether the women's health (cycle tracking) feature is enabled. */
+    val womenHealthEnabled: Boolean = false,
+    /** Cycle reminder switches; only used while [womenHealthEnabled] is true. */
+    val periodReminderEnabled: Boolean = true,
+    val pmsReminderEnabled: Boolean = true,
+    val fertilityReminderEnabled: Boolean = true,
 )
 
 /**
@@ -37,6 +43,10 @@ class SettingsRepository(private val context: Context) {
         val PRAYER_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val PRAYER_CITY = stringPreferencesKey("prayer_city_id")
         val WORK_LOG_REMINDER = booleanPreferencesKey("work_log_reminder_enabled")
+        val WOMEN_HEALTH = booleanPreferencesKey("women_health_enabled")
+        val PERIOD_REMINDER = booleanPreferencesKey("period_reminder_enabled")
+        val PMS_REMINDER = booleanPreferencesKey("pms_reminder_enabled")
+        val FERTILITY_REMINDER = booleanPreferencesKey("fertility_reminder_enabled")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -48,6 +58,10 @@ class SettingsRepository(private val context: Context) {
             prayerTimesEnabled = prefs[Keys.PRAYER_ENABLED] ?: true,
             prayerCityId = prefs[Keys.PRAYER_CITY] ?: "tehran",
             workLogReminderEnabled = prefs[Keys.WORK_LOG_REMINDER] ?: true,
+            womenHealthEnabled = prefs[Keys.WOMEN_HEALTH] ?: false,
+            periodReminderEnabled = prefs[Keys.PERIOD_REMINDER] ?: true,
+            pmsReminderEnabled = prefs[Keys.PMS_REMINDER] ?: true,
+            fertilityReminderEnabled = prefs[Keys.FERTILITY_REMINDER] ?: true,
         )
     }
 
@@ -65,6 +79,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWorkLogReminderEnabled(enabled: Boolean) =
         edit { it[Keys.WORK_LOG_REMINDER] = enabled }
+
+    suspend fun setWomenHealthEnabled(enabled: Boolean) = edit { it[Keys.WOMEN_HEALTH] = enabled }
+
+    suspend fun setPeriodReminderEnabled(enabled: Boolean) = edit { it[Keys.PERIOD_REMINDER] = enabled }
+
+    suspend fun setPmsReminderEnabled(enabled: Boolean) = edit { it[Keys.PMS_REMINDER] = enabled }
+
+    suspend fun setFertilityReminderEnabled(enabled: Boolean) = edit { it[Keys.FERTILITY_REMINDER] = enabled }
 
     private suspend fun edit(transform: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.settingsDataStore.edit(transform)

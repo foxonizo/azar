@@ -7,13 +7,18 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
+import ir.timeir.data.HealthRepository
 import ir.timeir.data.PhotoStore
 import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
+import ir.timeir.domain.health.CycleCalculator
+import ir.timeir.domain.health.FlowLevel
+import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.ReminderRule
 import ir.timeir.domain.planner.TaskItem
+import ir.timeir.notification.NotificationChannels
 import ir.timeir.notification.ReminderNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +60,9 @@ class ReminderSchedulerTest {
     private lateinit var context: Context
     private lateinit var scope: CoroutineScope
     private lateinit var dataStore: DataStore<Preferences>
+    private lateinit var healthDataStore: DataStore<Preferences>
     private lateinit var repository: PlannerRepository
+    private lateinit var healthRepository: HealthRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var scheduler: ReminderScheduler
     private lateinit var delivery: ReminderDelivery
@@ -75,10 +82,20 @@ class ReminderSchedulerTest {
             PhotoStore(context, File(tempFolder.root, "photos")),
             dataStore = dataStore,
         )
+        healthDataStore = PreferenceDataStoreFactory.create(scope = scope) {
+            File(tempFolder.root, "health.preferences_pb")
+        }
+        healthRepository = HealthRepository(context, dataStore = healthDataStore)
         settingsRepository = SettingsRepository(context)
-        runBlocking { settingsRepository.setWorkLogReminderEnabled(true) }
-        scheduler = ReminderScheduler(context, repository, settingsRepository)
-        delivery = ReminderDelivery(context, repository, settingsRepository)
+        runBlocking {
+            settingsRepository.setWorkLogReminderEnabled(true)
+            settingsRepository.setWomenHealthEnabled(false)
+            settingsRepository.setPeriodReminderEnabled(true)
+            settingsRepository.setPmsReminderEnabled(true)
+            settingsRepository.setFertilityReminderEnabled(true)
+        }
+        scheduler = ReminderScheduler(context, repository, settingsRepository, healthRepository)
+        delivery = ReminderDelivery(context, repository, settingsRepository, healthRepository)
     }
 
     @After
@@ -105,6 +122,10 @@ class ReminderSchedulerTest {
         val kind = it.kind()
         kind == ReminderKind.TASK || kind == ReminderKind.ANNIVERSARY
     }
+
+    private val healthKinds = setOf(ReminderKind.PERIOD, ReminderKind.PMS, ReminderKind.FERTILITY)
+
+    private fun healthAlarms() = reminderAlarms().filter { it.kind() in healthKinds }
 
     private fun midnightAlarm() = shadowOf(alarmManager).scheduledAlarms
         .firstOrNull { alarm ->
@@ -260,6 +281,97 @@ class ReminderSchedulerTest {
         )
         // Restore the default so the change does not leak into other tests.
         settingsRepository.setWorkLogReminderEnabled(true)
+    }
+
+    @Test
+    fun `cycle reminders are armed only while women health is enabled and follow its switches`() = runBlocking {
+        val today = LocalDate.now(ZoneId.systemDefault())
+        healthRepository.saveLog(HealthLog(date = today, flow = FlowLevel.MEDIUM))
+
+        // Feature off (default): no cycle alarms are armed even with data.
+        scheduler.rescheduleAll()
+        assertTrue(healthAlarms().isEmpty())
+
+        settingsRepository.setWomenHealthEnabled(true)
+        scheduler.rescheduleAll()
+        val armed = healthAlarms()
+        assertEquals(healthKinds, armed.map { it.kind() }.toSet())
+        armed.forEach { alarm ->
+            val local = Instant.ofEpochMilli(alarm.triggerAtTime).atZone(ZoneId.systemDefault())
+            assertEquals(CycleCalculator.REMINDER_HOUR, local.hour)
+            assertEquals(0, local.minute)
+            assertTrue("cycle reminders must be in the future", alarm.triggerAtTime > System.currentTimeMillis())
+        }
+
+        // Turning only the PMS reminder off removes only its alarm.
+        settingsRepository.setPmsReminderEnabled(false)
+        scheduler.rescheduleAll()
+        assertEquals(
+            setOf(ReminderKind.PERIOD, ReminderKind.FERTILITY),
+            healthAlarms().map { it.kind() }.toSet(),
+        )
+
+        // Turning the master switch off cancels everything health related.
+        settingsRepository.setWomenHealthEnabled(false)
+        settingsRepository.setPmsReminderEnabled(true)
+        scheduler.rescheduleAll()
+        assertTrue(healthAlarms().isEmpty())
+    }
+
+    @Test
+    fun `firing cycle reminders posts private health notifications only on the predicted day`() = runBlocking {
+        val today = LocalDate.now(ZoneId.systemDefault())
+        settingsRepository.setWomenHealthEnabled(true)
+
+        // Period reminder: next period starts tomorrow (last start = today - 27),
+        // so the reminder day (one day before) is today.
+        healthRepository.saveLog(HealthLog(date = today.minusDays(27), flow = FlowLevel.MEDIUM))
+        assertTrue(delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today))
+        val period = shadowOf(notificationManager).activeNotifications.single()
+        assertEquals(ReminderNotifier.PERIOD_NOTIFICATION_ID, period.id)
+        assertEquals(NotificationChannels.HEALTH, period.notification.channelId)
+        assertEquals(
+            "پریود شما نزدیک است",
+            period.notification.extras.getCharSequence("android.title").toString(),
+        )
+        // A stale alarm on another day is rejected.
+        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today.plusDays(1)))
+        assertTrue(!delivery.deliver(ReminderKind.PERIOD, CycleCalculator.PERIOD_ITEM_ID, today.minusDays(1)))
+        notificationManager.cancelAll()
+
+        // PMS reminder: PMS starts today => next period = today + 5 => last start = today - 23.
+        healthRepository.saveLog(HealthLog(date = today.minusDays(23), flow = FlowLevel.MEDIUM))
+        assertTrue(delivery.deliver(ReminderKind.PMS, CycleCalculator.PMS_ITEM_ID, today))
+        val pms = shadowOf(notificationManager).activeNotifications.single()
+        assertEquals(ReminderNotifier.PMS_NOTIFICATION_ID, pms.id)
+        assertEquals(
+            "علائم پیش از قاعدگی (PMS)",
+            pms.notification.extras.getCharSequence("android.title").toString(),
+        )
+        // The same day is not a fertility reminder day.
+        assertTrue(!delivery.deliver(ReminderKind.FERTILITY, CycleCalculator.FERTILITY_ITEM_ID, today))
+        notificationManager.cancelAll()
+
+        // Fertility reminder: fertile window starts today => last start = today - 9
+        // (with the earlier logs this cycle is 14 days, below the plausible range,
+        // so the 28-day profile default stays in use).
+        healthRepository.saveLog(HealthLog(date = today.minusDays(9), flow = FlowLevel.MEDIUM))
+        assertTrue(delivery.deliver(ReminderKind.FERTILITY, CycleCalculator.FERTILITY_ITEM_ID, today))
+        val fertility = shadowOf(notificationManager).activeNotifications.single()
+        assertEquals(ReminderNotifier.FERTILITY_NOTIFICATION_ID, fertility.id)
+        assertEquals(
+            "پنجرهٔ باروری شروع شد",
+            fertility.notification.extras.getCharSequence("android.title").toString(),
+        )
+        notificationManager.cancelAll()
+
+        // Turning the fertility switch or the master switch off silences it.
+        settingsRepository.setFertilityReminderEnabled(false)
+        assertTrue(!delivery.deliver(ReminderKind.FERTILITY, CycleCalculator.FERTILITY_ITEM_ID, today))
+        settingsRepository.setFertilityReminderEnabled(true)
+        settingsRepository.setWomenHealthEnabled(false)
+        assertTrue(!delivery.deliver(ReminderKind.FERTILITY, CycleCalculator.FERTILITY_ITEM_ID, today))
+        assertTrue(shadowOf(notificationManager).activeNotifications.isEmpty())
     }
 
     @Test

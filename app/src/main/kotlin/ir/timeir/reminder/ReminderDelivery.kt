@@ -1,14 +1,18 @@
 package ir.timeir.reminder
 
 import android.content.Context
+import ir.timeir.data.HealthRepository
 import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
+import ir.timeir.domain.health.CycleCalculator
 import ir.timeir.domain.planner.AnniversaryDates
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.ReminderKind
+import ir.timeir.domain.planner.ReminderRule
 import ir.timeir.notification.ReminderNotifier
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Turns a fired reminder alarm (or a "done" tap) into notification and storage
@@ -19,6 +23,7 @@ class ReminderDelivery(
     context: Context,
     private val plannerRepository: PlannerRepository,
     private val settingsRepository: SettingsRepository,
+    private val healthRepository: HealthRepository,
 ) {
     private val appContext = context.applicationContext
 
@@ -48,7 +53,7 @@ class ReminderDelivery(
 
             ReminderKind.WORK_LOG -> {
                 if (!settingsRepository.settings.first().workLogReminderEnabled) return false
-                if (!ir.timeir.domain.planner.ReminderRule.isWorkDay(date)) return false
+                if (!ReminderRule.isWorkDay(date)) return false
                 val workTasks = PlannerQueries.workTasksOn(data, date)
                 // Nothing planned means nothing to nag about; planned work with
                 // zero logged minutes is exactly the case the reminder exists for.
@@ -58,7 +63,33 @@ class ReminderDelivery(
                 ReminderNotifier.notifyNoWork(appContext, date)
                 true
             }
+
+            ReminderKind.PERIOD, ReminderKind.PMS, ReminderKind.FERTILITY -> deliverHealth(kind, date)
         }
+    }
+
+    /**
+     * Validates a cycle reminder before posting it: the feature and that kind's
+     * switch must still be on, the alarm must fire on the day it was scheduled
+     * for, and the predictions must still place a reminder of this kind on
+     * [date] (logging a new period re-anchors the predictions, so an old alarm
+     * that slips through rescheduling is rejected here).
+     */
+    private suspend fun deliverHealth(kind: ReminderKind, date: LocalDate): Boolean {
+        val settings = settingsRepository.settings.first()
+        if (!settings.womenHealthEnabled) return false
+        val enabled = when (kind) {
+            ReminderKind.PERIOD -> settings.periodReminderEnabled
+            ReminderKind.PMS -> settings.pmsReminderEnabled
+            ReminderKind.FERTILITY -> settings.fertilityReminderEnabled
+            else -> false
+        }
+        if (!enabled) return false
+        if (date != LocalDate.now(ZoneId.systemDefault())) return false
+        val health = healthRepository.snapshot()
+        if (!CycleCalculator.isReminderDay(health, kind, date)) return false
+        ReminderNotifier.notifyHealth(appContext, kind)
+        return true
     }
 
     /** Marks a task done from the notification action and dismisses its notification. */

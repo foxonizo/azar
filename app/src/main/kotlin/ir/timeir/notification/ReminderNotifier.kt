@@ -11,6 +11,7 @@ import ir.timeir.R
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.Anniversary
+import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.TaskItem
 import ir.timeir.reminder.ReminderReceiver
 import java.time.LocalDate
@@ -25,6 +26,9 @@ object ReminderNotifier {
 
     const val TEST_NOTIFICATION_ID = 3999
     const val WORK_LOG_NOTIFICATION_ID = 4999
+    const val PERIOD_NOTIFICATION_ID = 6001
+    const val PMS_NOTIFICATION_ID = 6002
+    const val FERTILITY_NOTIFICATION_ID = 6003
 
     private const val TASK_ID_BASE = 3_000
     private const val ANNIVERSARY_ID_BASE = 5_000
@@ -145,8 +149,67 @@ object ReminderNotifier {
         NotificationManagerCompat.from(context).notify(TEST_NOTIFICATION_ID, notification)
     }
 
+    /**
+     * Women's health cycle reminder (period approaching, PMS window starting or
+     * fertile window starting). Uses its own default-importance channel and
+     * private lock-screen visibility; tapping it opens the health screen.
+     */
+    @SuppressLint("MissingPermission")
+    fun notifyHealth(context: Context, kind: ReminderKind) {
+        if (!NotificationChannels.canPost(context)) return
+        val (id, titleRes, bodyRes) = when (kind) {
+            ReminderKind.PERIOD -> Triple(
+                PERIOD_NOTIFICATION_ID,
+                R.string.reminder_period_title,
+                R.string.reminder_period_body,
+            )
+
+            ReminderKind.PMS -> Triple(
+                PMS_NOTIFICATION_ID,
+                R.string.reminder_pms_title,
+                R.string.reminder_pms_body,
+            )
+
+            ReminderKind.FERTILITY -> Triple(
+                FERTILITY_NOTIFICATION_ID,
+                R.string.reminder_fertility_title,
+                R.string.reminder_fertility_body,
+            )
+
+            else -> return
+        }
+        val title = context.getString(titleRes)
+        val body = context.getString(bodyRes)
+        val notification = NotificationCompat.Builder(context, NotificationChannels.HEALTH)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .setContentIntent(openHealthIntent(context, id))
+            .build()
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
     fun cancel(context: Context, notificationId: Int) {
         NotificationManagerCompat.from(context).cancel(notificationId)
+    }
+
+    /** Opens the women's health screen directly. */
+    fun openHealthIntent(context: Context, requestCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_OPEN_HEALTH, true)
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     /**

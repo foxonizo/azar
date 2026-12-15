@@ -5,8 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import ir.timeir.data.HealthRepository
 import ir.timeir.data.PlannerRepository
 import ir.timeir.data.SettingsRepository
+import ir.timeir.domain.health.CycleCalculator
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.ReminderRule
 import kotlinx.coroutines.flow.first
@@ -28,6 +30,7 @@ class ReminderScheduler(
     context: Context,
     private val plannerRepository: PlannerRepository,
     private val settingsRepository: SettingsRepository,
+    private val healthRepository: HealthRepository,
 ) {
     private val appContext = context.applicationContext
     private val alarmManager = appContext.getSystemService(AlarmManager::class.java)
@@ -42,8 +45,21 @@ class ReminderScheduler(
         cancelPreviouslyScheduled()
         val data = plannerRepository.snapshot()
         val zone = ZoneId.systemDefault()
-        val workLogReminder = settingsRepository.settings.first().workLogReminderEnabled
-        val pending = ReminderRule.pendingReminders(data, Instant.now(), zone, workLogReminder)
+        val settings = settingsRepository.settings.first()
+        val now = Instant.now()
+        val pending = ReminderRule.pendingReminders(data, now, zone, settings.workLogReminderEnabled).toMutableList()
+        if (settings.womenHealthEnabled) {
+            // Cycle reminders are only armed while the women's health feature is
+            // on; disabling it or a single reminder kind cancels its alarm too.
+            pending += CycleCalculator.upcomingReminders(
+                data = healthRepository.snapshot(),
+                now = now,
+                zone = zone,
+                periodReminder = settings.periodReminderEnabled,
+                pmsReminder = settings.pmsReminderEnabled,
+                fertilityReminder = settings.fertilityReminderEnabled,
+            )
+        }
 
         val armedCodes = HashSet<String>()
         for (reminder in pending) {

@@ -3,6 +3,7 @@ package ir.timeir.di
 import android.content.Context
 import ir.timeir.data.CitiesRepository
 import ir.timeir.data.EventsRepository
+import ir.timeir.data.HealthRepository
 import ir.timeir.data.PhotoStore
 import ir.timeir.data.PlannerRepository
 import ir.timeir.data.PrayerTimesProvider
@@ -31,12 +32,13 @@ class AppContainer(context: Context) {
     val citiesRepository: CitiesRepository = CitiesRepository(appContext)
     val photoStore: PhotoStore = PhotoStore(appContext)
     val plannerRepository: PlannerRepository = PlannerRepository(appContext, photoStore)
+    val healthRepository: HealthRepository = HealthRepository(appContext)
     val prayerTimesProvider: PrayerTimesProvider = PrayerTimesProvider(AdhanPrayerTimesCalculator())
 
     val reminderScheduler: ReminderScheduler =
-        ReminderScheduler(appContext, plannerRepository, settingsRepository)
+        ReminderScheduler(appContext, plannerRepository, settingsRepository, healthRepository)
     val reminderDelivery: ReminderDelivery =
-        ReminderDelivery(appContext, plannerRepository, settingsRepository)
+        ReminderDelivery(appContext, plannerRepository, settingsRepository, healthRepository)
 
     val dateNotification: DateNotification = DateNotification(
         appContext, settingsRepository, eventsRepository, plannerRepository,

@@ -16,6 +16,14 @@ class AppSettingsTest {
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
         assertTrue(defaults.dateNotificationEnabled)
         assertFalse(defaults.onboardingCompleted)
+        // Prayer times are on by default; the women's health feature is opt-in.
+        assertTrue(defaults.prayerTimesEnabled)
+        assertEquals("tehran", defaults.prayerCityId)
+        assertFalse(defaults.womenHealthEnabled)
+        assertTrue(defaults.periodReminderEnabled)
+        assertTrue(defaults.pmsReminderEnabled)
+        assertTrue(defaults.fertilityReminderEnabled)
+        assertTrue(defaults.workLogReminderEnabled)
     }
 
     @Test

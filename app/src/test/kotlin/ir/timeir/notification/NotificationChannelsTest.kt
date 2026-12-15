@@ -25,11 +25,15 @@ class NotificationChannelsTest {
         val manager = context.getSystemService(NotificationManager::class.java)
         val reminders = manager.getNotificationChannel(NotificationChannels.REMINDERS)
         val date = manager.getNotificationChannel(NotificationChannels.DATE)
+        val health = manager.getNotificationChannel(NotificationChannels.HEALTH)
 
         assertNotNull(reminders)
         assertNotNull(date)
+        assertNotNull(health)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, reminders.importance)
         assertEquals(NotificationManager.IMPORTANCE_LOW, date.importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, health.importance)
+        assertNotNull(health.name)
         // The date notification is silent and ongoing; it must not make a sound.
         assertEquals(null, date.sound)
     }
