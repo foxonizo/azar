@@ -7,8 +7,8 @@
 > شناسهٔ بسته (`ir.timeir` / `ir.timeir.debug`) و نام پوشهٔ پروژه (`timeir-app`) برای
 > سازگاری با نسخه‌های نصب‌شده و ابزارهای این محیط دست‌نخورده مانده‌اند.
 >
-> **آیکون لانچر:** از تصویر SVG ارائه‌شده در `icon/Gemini_Generated_Image_s514fts514fts514.svg`
-> (کمان‌دارِ آذر روی زمینهٔ کرم) به آیکون adaptive با زمینهٔ کرم `#FBF2E1`، لایهٔ foreground
+> **آیکون لانچر:** از تصویر SVG ارائه‌شده در `icon/Gemini_Generated_Image_he3mvshe3mvshe3m.svg`
+> (کمان‌دارِ آذر با خطوط آبی روی زمینهٔ کرم) به آیکون adaptive با زمینهٔ کرم `#FBF2E1`، لایهٔ foreground
 > و لایهٔ monochrome (برای آیکون‌های تم‌دار) در پنج تراکم PNG تبدیل شد؛ فایل SVG در APK
 > بسته نمی‌شود و فقط منبع `icon/` است.
 
@@ -141,7 +141,7 @@ apksigner sign --ks <your-release.keystore> --ks-key-alias <alias> \
 | `assembleDebug` | ✅ اجرا شده؛ سه APK ساخته می‌شوند: `app-armeabi-v7a-debug.apk`، `app-arm64-v8a-debug.apk` و `app-universal-debug.apk` در `app/build/outputs/apk/debug/` |
 | `testDebugUnitTest` + `:domain:test` | ✅ ۱۴۰ تست یکتا (۹۳ دامنه + ۴۷ اپ)، ۰ شکست (JUnit4 + Robolectric) |
 | `lintDebug` | ✅ ۰ خطا، ۱۶ هشدار (هشدارهای از قبل موجود/غیرمسدودکننده؛ در گزارش lint قابل مشاهده) |
-| اندازهٔ خروجی و سرعت | ✅ `assembleRelease`/`bundleRelease` با R8 و کوچک‌سازی منابع و split سه ABI: APKهای ریلیز **۳٫۵۲ مگابایت** (armv7/arm64، بدون امضا) و **۳٫۶۲ مگابایت** (universal)، نسخه‌های امضا‌شده با کلید دیباگ ۳٫۶۳ تا ۳٫۷۴ مگابایت، AAB **۶٫۵۵ مگابایت**؛ APK دیباگ **۲۱٫۹۶ تا ۲۲٫۰۶ مگابایت**. شروع سرد روی Redmi 9C: ریلیز ‎~۰٫۷۸s (قبل از بهینه‌سازی ‎~۰٫۹۴–۱٫۳۶s) و دیباگ ‎~۱٫۴۳s (قبل ‎~۱٫۶s)؛ در اجرای ریلیز هشدار skipped frames دیده نشد |
+| اندازهٔ خروجی و سرعت | ✅ `assembleRelease`/`bundleRelease` با R8 و کوچک‌سازی منابع و split سه ABI: APKهای ریلیز **۳٫۵۲ مگابایت** (armv7/arm64، بدون امضا) و **۳٫۶۲ مگابایت** (universal)، نسخه‌های امضا‌شده با کلید دیباگ ۳٫۶۳ تا ۳٫۷۴ مگابایت، AAB **۶٫۵۶ مگابایت**؛ APK دیباگ **۲۱٫۹۶ تا ۲۲٫۰۶ مگابایت**. شروع سرد روی Redmi 9C: ریلیز ‎~۰٫۷۸s (قبل از بهینه‌سازی ‎~۰٫۹۴–۱٫۳۶s) و دیباگ ‎~۱٫۴۳s (قبل ‎~۱٫۶s)؛ در اجرای ریلیز هشدار skipped frames دیده نشد |
 | تست روی دستگاه واقعی (ابزاربندی جداگانه برای هر کلاس) | ✅ روی **Xiaomi M2006C3LG (Redmi 9C)، Android 10 (API 29)، MIUI 12، 720×1600** — ۲۴ تست، ۰ شکست |
 | بازبینی تصویری با اسکرین‌شات | ✅ ۲۸ اسکرین‌شات از صفحه‌های واقعی (روشن و تیره) + اسکرین‌شات نوار اعلان بازشده و نوار وضعیت |
 | آیکون و نام نصب‌شده | ✅ `aapt2 dump badging`: `application-label:'Azar'` و آیکون adaptive با منبع foreground/monochrome در APK؛ پیش‌نمایش PNGهای آیکون (کمان‌دار روی کرم) بازبینی شد؛ نمایش واقعی روی صفحهٔ اصلی MIUI به‌خاطر بسته‌بودن تزریق لمس/ورق‌زدن لانچر بررسی نشد (منابع با lint و badging تأیید شدند) |
@@ -217,7 +217,7 @@ timeir-app/
 │       ├── test/            تست‌های واحد JUnit4 + Robolectric
 │       └── androidTest/     تست‌های روی دستگاه (Compose UI، اعلان/آلارم واقعی، اسکرین‌شات)
 ├── docs/EVENTS_TO_VERIFY.md
-├── icon/Gemini_Generated_Image_s514fts514fts514.svg  ← منبع SVG آیکون لانچر (در APK نیست)
+├── icon/Gemini_Generated_Image_he3mvshe3mvshe3m.svg  ← منبع SVG آیکون لانچر (در APK نیست)
 ├── DECISIONS.md
 └── CHECKLIST.md
 ```
@@ -464,7 +464,7 @@ timeir-app/
 - **اندازهٔ دانلود:** نسخهٔ ریلیز از قبل با `isMinifyEnabled = true` (R8) و
   `isShrinkResources = true` ساخته می‌شود و با split سه ABI خروجی می‌دهد: APKهای ریلیز
   **armv7 و arm64 هرکدام ~۳٫۵۲ مگابایت** (بدون امضا)، **universal ~۳٫۶۲ مگابایت**،
-  نسخه‌های debug-signed برای نصب ۳٫۶۳ تا ۳٫۷۴ مگابایت، و **AAB ~۶٫۵۵ مگابایت** (دانلود
+  نسخه‌های debug-signed برای نصب ۳٫۶۳ تا ۳٫۷۴ مگابایت، و **AAB ~۶٫۵۶ مگابایت** (دانلود
   نهایی Play برای هر دستگاه از بستهٔ AAB حتی کمتر می‌شود) — همه بسیار پایین‌تر از سقف
   ۵۰ مگابایت. حتی APK دیباگ هم ۲۱٫۹۶ تا ۲۲٫۰۶ مگابایت است. بیشترین حجم باقی‌مانده:
   `classes.dex` (R8‌شده)، فونت‌های باندل‌شده (~۷۷۰KB) و `events.json` (۱۹۵KB)؛ ویدیو با

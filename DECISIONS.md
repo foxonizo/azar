@@ -601,8 +601,8 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   «به آذر خوش آمدید» و صفحهٔ تنظیمات که نام برند را نشان می‌دهد). `ir.timeir` و مسیرها
   دست‌نخورده‌اند. `aapt2 dump badging` روی APKهای ریلیز `application-label:'Azar'` را
   تأیید کرد.
-- **آیکون لانچر:** از SVG ارائه‌شده (`icon/Gemini_Generated_Image_s514fts514fts514.svg`،
-  ۲۰۴۸×۲۰۴۸ و ~۷۲۴KB با ۱۳۶۸ مسیر) استفاده شد. به‌جای بسته‌بندی SVG (حجم زیاد و رندر
+- **آیکون لانچر:** از SVG ارائه‌شده (`icon/Gemini_Generated_Image_he3mvshe3mvshe3m.svg`،
+  ۲۰۴۸×۲۰۴۸ و ~۷۴۸KB با ۱۴۲۶ مسیر) استفاده شد. به‌جای بسته‌بندی SVG (حجم زیاد و رندر
   کندتر در لانچر)، با Chrome headless به PNG رستر شد و در `drawable-mdpi..xxxhdpi`
   به‌صورت `ic_launcher_foreground.png` (اندازه‌های ۱۰۸/۱۶۲/۲۱۶/۳۲۴/۴۳۲px) قرار گرفت؛
   `ic_launcher_monochrome.png` هم از همان تصویر (آلفای بر اساس فاصله از کرم) ساخته شد تا
@@ -640,7 +640,7 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   خروجی‌ها: دیباگ `app-armeabi-v7a-debug.apk` (~۲۱٫۹۶MB)، `app-arm64-v8a-debug.apk`
   (~۲۱٫۹۷MB)، `app-universal-debug.apk` (~۲۲٫۰۶MB)؛ ریلیز بدون امضا
   `app-armeabi-v7a-release-unsigned.apk` (~۳٫۵۲MB)، `app-arm64-v8a-release-unsigned.apk`
-  (~۳٫۵۲MB)، `app-universal-release-unsigned.apk` (~۳٫۶۲MB)؛ AAB (~۶٫۵۵MB). کتابخانه‌های native فقط
+  (~۳٫۵۲MB)، `app-universal-release-unsigned.apk` (~۳٫۶۲MB)؛ AAB (~۶٫۵۶MB). کتابخانه‌های native فقط
   `libandroidx.graphics.path.so` و `libdatastore_shared_counter.so` هستند؛ نسخهٔ armv7 فقط
   `armeabi-v7a` و arm64 فقط `arm64-v8a` دارد (universal هر چهار ABI را دارد).
   - چون کلید ریلیز در مخزن نیست، سه نسخهٔ قابل نصب با کلید دیباگ ماشین

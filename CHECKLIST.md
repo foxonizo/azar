@@ -360,7 +360,7 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
 - [x] `app_name` برابر **`Azar`** (انگلیسی) است؛ `aapt2 dump badging` روی APK ریلیز
       `application-label:'Azar'` را نشان داد و صفحهٔ تنظیمات هم نام انگلیسی را نشان
       می‌دهد. متن‌های فارسی داخل برنامه («آذر») دست‌نخورده‌اند.
-- [x] آیکون adaptive از SVG کمان‌دار با زمینهٔ کرم `#FBF2E1` ساخته شد
+- [x] آیکون adaptive از SVG کمان‌دار (خطوط آبی) با زمینهٔ کرم `#FBF2E1` ساخته شد
       (`drawable-*/ic_launcher_foreground.png` + `ic_launcher_monochrome.png` در پنج
       تراکم، `mipmap-anydpi-v26/ic_launcher*.xml` با تگ monochrome)؛ پیش‌نمایش تصویر
       بررسی شد و SVG منبع فقط در `icon/` مانده و در APK نیست؛ `lintDebug` دیگر هشدار
@@ -371,9 +371,9 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       ABIها را دارد. `:app:installDebug` روی گوشی armv7 را نصب کرد و هر ۲۴ تست دستگاه
       سبز شد.
 - [x] خروجی‌های ریلیز بدون امضا ساخته شدند
-      (`app-*-release-unsigned.apk`: armv7 ‎۳٬۵۲۱٬۱۸۴ بایت، arm64 ‎۳٬۵۲۳٬۸۷۶ بایت،
-      universal ‎۳٬۶۲۱٬۸۱۲ بایت) و سه نسخهٔ قابل نصب با کلید دیباگ امضا شدند
-      (`Azar-1.0.0-armeabi-v7a.apk` ‎۳٬۶۳۲٬۸۱۵ بایت، `Azar-1.0.0-arm64-v8a.apk`
+      (`app-*-release-unsigned.apk`: armv7 ‎۳٬۵۲۳٬۱۳۶ بایت، arm64 ‎۳٬۵۲۵٬۸۲۸ بایت،
+      universal ‎۳٬۶۲۳٬۷۶۴ بایت) و سه نسخهٔ قابل نصب با کلید دیباگ امضا شدند
+      (`Azar-1.0.0-armeabi-v7a.apk` ‎۳٬۶۳۶٬۹۱۱ بایت، `Azar-1.0.0-arm64-v8a.apk`
       ‎۳٬۶۳۶٬۹۰۷ بایت، `Azar-1.0.0-universal.apk` ‎۳٬۷۳۵٬۷۳۱ بایت)؛
       `apksigner verify` برای هر سه Scheme v2/v3 را تأیید کرد. این نسخه‌ها debug-signed
       هستند و برای انتشار باید با کلید ریلیز واقعی امضا شوند.
