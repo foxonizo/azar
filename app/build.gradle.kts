@@ -37,8 +37,21 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Signing is configured from keystore.properties when present; see
-            // README.md "Release signing". Without it the build is unsigned.
+            // Release outputs are unsigned; sign them with your own keystore
+            // (see README.md, «خروجی‌های APK»). Without it the build is unsigned.
+        }
+    }
+
+    // Separate APKs per ABI plus a universal APK. The app is nearly pure
+    // Kotlin/Compose, so the split only trims the small native library of
+    // androidx.graphics, but installs get the matching binary and the
+    // universal APK stays available for any device.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = true
         }
     }
 
