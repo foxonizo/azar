@@ -2,5 +2,5 @@
 <resources>
     <!-- Brand violet, matching the Compose theme. -->
     <color name="brand">#6D5DF6</color>
-    <color name="ic_launcher_background">#6D5DF6</color>
+    <color name="ic_launcher_background">#FBF2E1</color>
 </resources>

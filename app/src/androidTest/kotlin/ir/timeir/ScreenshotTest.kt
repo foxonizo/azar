@@ -35,7 +35,9 @@ import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.TaskColor
 import ir.timeir.domain.planner.TaskItem
+import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.calendar.calendarDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_PAGE_TEST_TAG
@@ -463,6 +465,31 @@ class ScreenshotTest {
     @Test
     fun captureAllScreens() {
         capture("01-calendar")
+
+        // Tapping another day selects it (blue) and updates the bottom card with
+        // counts and events without leaving the calendar.
+        val todayDate = LocalDate.now()
+        val todayJalali = JalaliDate.fromGregorian(todayDate)
+        val monthLength = JalaliDate(todayJalali.year, todayJalali.month, 1).monthLength
+        val nextDay = todayJalali.day % monthLength + 1
+        val selectedDate = JalaliDate(todayJalali.year, todayJalali.month, nextDay).toGregorian()
+        rule.onNodeWithTag(calendarDayTestTag(selectedDate)).performClick()
+        rule.waitForIdle()
+        capture("01b-calendar-selected-day")
+
+        // «برو به» opens the Jalali date picker for jumping to a chosen date.
+        rule.onNodeWithTag(GO_TO_DATE_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("انتخاب روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("01c-go-to-date-picker")
+        rule.onAllNodesWithText("انصراف").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("انتخاب روز").fetchSemanticsNodes().isEmpty()
+        }
+        // Select today again so the day-board flow opens today's board.
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
+        rule.waitForIdle()
 
         openTodayBoard()
         capture("02-day-board-top")

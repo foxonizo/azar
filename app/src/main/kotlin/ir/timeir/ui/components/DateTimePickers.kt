@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +55,9 @@ import java.time.LocalTime
 
 private const val PICKER_MIN_YEAR = 1300
 private const val PICKER_MAX_YEAR = 1500
+
+/** Test tag of one day chip in [JalaliDatePickerDialog] (used by UI tests). */
+fun pickerDayTestTag(date: LocalDate): String = "picker-day-$date"
 
 /**
  * A compact Jalali (Shamsi) month picker. Tapping a day picks it immediately;
@@ -160,6 +164,7 @@ fun JalaliDatePickerDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (day != null) {
+                                    val cellDate = JalaliDate(year, month, day).toGregorian()
                                     val chip = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
@@ -170,7 +175,8 @@ fun JalaliDatePickerDialog(
                                                 else -> Modifier
                                             },
                                         )
-                                        .clickable { onPick(JalaliDate(year, month, day).toGregorian()) }
+                                        .testTag(pickerDayTestTag(cellDate))
+                                        .clickable { onPick(cellDate) }
                                     Box(modifier = chip, contentAlignment = Alignment.Center) {
                                         Text(
                                             text = PersianDigits.toPersian(day),

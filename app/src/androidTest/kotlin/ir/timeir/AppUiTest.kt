@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -17,12 +18,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
+import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.health.FlowLevel
 import ir.timeir.domain.health.HealthLog
 import ir.timeir.domain.health.Mood
 import ir.timeir.domain.health.Symptom
+import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
+import ir.timeir.ui.calendar.calendarDayTestTag
+import ir.timeir.ui.components.pickerDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
@@ -189,7 +194,8 @@ class AppUiTest {
     }
 
     @Test
-    fun calendar_tab_opens_the_upward_menu_with_prayer_times_and_calendar() {
+    fun calendar_tab_navigates_from_other_destinations_and_opens_the_menu_only_when_already_on_calendar() {
+        // Already on the calendar: tapping opens the upward menu.
         rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
@@ -204,7 +210,18 @@ class AppUiTest {
         }
         rule.onAllNodesWithText("تهران").onFirst().assertIsDisplayed()
 
-        // The same menu leads back to the calendar.
+        // From prayer times, tapping the calendar tab goes straight to the calendar
+        // without opening the menu.
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(
+            "tapping the calendar tab outside the calendar must not open the menu",
+            rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isEmpty(),
+        )
+
+        // Now on the calendar: a second tap opens the menu and its «تقویم» item returns.
         rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodes(hasTestTag(CALENDAR_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
@@ -214,6 +231,19 @@ class AppUiTest {
             rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+
+        // From another bottom tab the calendar tab navigates directly, no menu.
+        openTab("برنامه")
+        rule.waitForIdle()
+        rule.onNodeWithTag(CALENDAR_NAV_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.waitForIdle()
+        assertTrue(
+            "navigating from another tab must go straight to the calendar",
+            rule.onAllNodes(hasTestTag(PRAYER_MENU_ITEM_TEST_TAG)).fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test
@@ -380,6 +410,101 @@ class AppUiTest {
         assertTrue(
             "health screen must not be shown after tapping the Settings tab",
             rule.onAllNodes(hasTestTag(HEALTH_SCREEN_TEST_TAG)).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun tapping_a_day_selects_it_with_counts_and_events_and_the_active_day_again_opens_details() {
+        val todayJ = today
+        val monthLength = JalaliDate(todayJ.year, todayJ.month, 1).monthLength
+        val otherDay = if (todayJ.day < monthLength) todayJ.day + 1 else todayJ.day - 1
+        val otherJalali = JalaliDate(todayJ.year, todayJ.month, otherDay)
+        val otherDate = otherJalali.toGregorian()
+        val expectedEvents = app.container.eventsRepository.eventsForDate(otherJalali)
+
+        // First tap: the day becomes active (blue) and stays on the calendar.
+        rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+        rule.onAllNodesWithText(DateFormatters.jalaliWithWeekday(otherJalali)).onFirst().assertIsDisplayed()
+        // Only counts are shown for tasks / journal pages / anniversaries.
+        rule.onAllNodesWithText("۰ کار", substring = true).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("۰ صفحهٔ دفتر", substring = true).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("۰ سالگرد", substring = true).onFirst().assertIsDisplayed()
+        // Events of the day are shown at the bottom of the card.
+        rule.onAllNodesWithText("مناسبت‌های روز").onFirst().assertIsDisplayed()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            if (expectedEvents.isNotEmpty()) {
+                rule.onAllNodesWithText(expectedEvents.first().rule.title).fetchSemanticsNodes().isNotEmpty()
+            } else {
+                rule.onAllNodesWithText("مناسبتی برای این روز ثبت نشده").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        if (expectedEvents.isNotEmpty()) {
+            rule.onAllNodesWithText(expectedEvents.first().rule.title).onFirst().assertIsDisplayed()
+        } else {
+            rule.onAllNodesWithText("مناسبتی برای این روز ثبت نشده").onFirst().assertIsDisplayed()
+        }
+
+        // Second tap on the active day opens the details board.
+        rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("دفتر روز").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun go_to_date_jumps_to_the_chosen_month_and_day_and_today_button_still_works() {
+        val todayJ = today
+        val targetJalali = if (todayJ.month == 12) {
+            JalaliDate(todayJ.year + 1, 1, 1)
+        } else {
+            JalaliDate(todayJ.year, todayJ.month + 1, 1)
+        }
+        val targetDate = targetJalali.toGregorian()
+        val currentMonthLabel =
+            "${CalendarNames.jalaliMonths[todayJ.month - 1]} ${PersianDigits.toPersian(todayJ.year)}"
+        val targetMonthLabel =
+            "${CalendarNames.jalaliMonths[targetJalali.month - 1]} ${PersianDigits.toPersian(targetJalali.year)}"
+
+        rule.onNodeWithTag(GO_TO_DATE_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("انتخاب روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Move the picker to the next month and pick its first day.
+        rule.onNodeWithContentDescription("ماه بعد").performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(pickerDayTestTag(targetDate))).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(pickerDayTestTag(targetDate)).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(pickerDayTestTag(targetDate))).fetchSemanticsNodes().isEmpty()
+        }
+
+        // The calendar goes to the chosen month and the chosen day is active.
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText(targetMonthLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText(DateFormatters.jalaliWithWeekday(targetJalali)).onFirst().assertIsDisplayed()
+
+        // "امروز" appears while browsing another month; tapping it returns to
+        // today's month and selects today again.
+        rule.onAllNodesWithText("امروز").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("امروز").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("امروز · " + DateFormatters.jalaliWithWeekday(todayJ))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText(currentMonthLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+        rule.waitForIdle()
+        assertTrue(
+            "the امروز button should hide again on the current month",
+            rule.onAllNodesWithText("امروز").fetchSemanticsNodes().isEmpty(),
         )
     }
 }

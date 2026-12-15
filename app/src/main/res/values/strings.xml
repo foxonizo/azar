@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">آذر</string>
+    <string name="app_name">Azar</string>
 
     <!-- Navigation -->
     <string name="nav_calendar">تقویم</string>
@@ -40,10 +40,11 @@
 
     <!-- Calendar -->
     <string name="calendar_open_day">دفتر روز</string>
-    <string name="calendar_peek_empty">برای این روز هنوز چیزی ثبت نشده؛ بیا شروع کنیم!</string>
     <string name="calendar_peek_tasks">%1$s کار</string>
     <string name="calendar_peek_journal">%1$s صفحهٔ دفتر</string>
     <string name="calendar_peek_anniversaries">%1$s سالگرد</string>
+    <string name="calendar_peek_no_events">مناسبتی برای این روز ثبت نشده</string>
+    <string name="calendar_go_to">برو به</string>
 
     <!-- Converter -->
     <string name="converter_title">تبدیل تاریخ</string>

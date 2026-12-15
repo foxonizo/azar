@@ -137,6 +137,7 @@ fun AzarNavHost(
                                 navController = navController,
                                 selected = currentRoute == Destination.CALENDAR.route ||
                                     currentRoute == PRAYER_ROUTE || currentRoute == HEALTH_ROUTE,
+                                onCalendar = currentRoute == Destination.CALENDAR.route,
                                 prayerEnabled = settings.prayerTimesEnabled,
                                 healthEnabled = settings.womenHealthEnabled,
                             )
@@ -226,15 +227,20 @@ fun AzarNavHost(
 }
 
 /**
- * The fourth (right-most, in RTL) bottom item. Tapping it opens an upward menu
- * with «اوقات شرعی»، «سلامت بانوان» and «تقویم». Entries of disabled features
- * are hidden, and when nothing else is enabled the tap goes straight to the
- * calendar so the menu never shows only a single "calendar" option.
+ * The fourth (right-most, in RTL) bottom item.
+ *
+ * Tapping «تقویم» from any other destination (other tabs, prayer times, health)
+ * only navigates to the calendar. Tapping it again **while already on the
+ * calendar** opens the upward menu with «اوقات شرعی»، «سلامت بانوان» and
+ * «تقویم». Entries of disabled features are hidden; when nothing else is
+ * enabled the second tap does nothing so the menu never shows only a single
+ * "calendar" option.
  */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.CalendarNavItem(
     navController: NavHostController,
     selected: Boolean,
+    onCalendar: Boolean,
     prayerEnabled: Boolean,
     healthEnabled: Boolean,
 ) {
@@ -246,10 +252,9 @@ private fun androidx.compose.foundation.layout.RowScope.CalendarNavItem(
         selected = selected,
         modifier = Modifier.testTag(CALENDAR_NAV_TEST_TAG),
         onClick = {
-            if (hasMenu) {
-                menuOpen = true
-            } else {
-                navController.navigateTab(Destination.CALENDAR.route)
+            when {
+                onCalendar -> if (hasMenu) menuOpen = true
+                else -> navController.navigateTab(Destination.CALENDAR.route)
             }
         },
         icon = {
