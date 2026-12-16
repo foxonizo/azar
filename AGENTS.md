@@ -10,7 +10,9 @@ Jetpack Compose Material 3. Read this file before changing anything, then follow
   queries, anniversary/monthly-anniversary (`سالگرد`/`ماهگرد`) date arithmetic, reminder rules,
   prayer-time calculation (uses `adhan`), age calculator, women's-health cycle calculator.
 - `app/` — Android app: Compose UI, manual DI (`AppContainer`), Preferences DataStore repositories,
-  AlarmManager reminders, lightweight foreground date notification, Glance widgets.
+  AlarmManager reminders, ringtone/alarm playback (`AlarmPlayer`) separate from notifications,
+  lightweight foreground date notification with square day-number icon, Glance widgets, animated
+  startup splash, and the free notebook-style journal editor with automatic layout.
 - `app/src/main/res/values/strings.xml` — all UI strings are Persian, with Persian digits
   (`PersianDigits`).
 - `docs/` — Persian GitHub Pages site (`index.html` + local fonts/screenshots) and
@@ -79,7 +81,8 @@ Detailed commands, device quirks, screenshot review and troubleshooting are in
    ```
 4. Pull `/sdcard/Android/data/ir.timeir.debug/files/shots` and **look at** the screenshots
    affected by your change (including dark theme when relevant). See `TESTING.md` for the
-   expected 28 files and review checklist.
+   expected 29 files and review checklist. Also inspect the notification shade when touching
+   notification/date-icon code (`NotificationShowcaseTest` + `cmd statusbar expand-notifications`).
 5. If the change touches release-visible behavior, resources or Gradle, run
    `assembleRelease` and `bundleRelease`, refresh the signed copies with `apksigner` and verify
    ABIs/signatures/label with `apksigner verify` / `aapt2 dump badging`.

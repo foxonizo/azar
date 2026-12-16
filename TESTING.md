@@ -30,8 +30,8 @@ Use `./gradlew` instead of `$gradle` on machines where the Gradle wrapper works.
 
 Expected:
 - `BUILD SUCCESSFUL`
-- Unit tests: **147 total** = **99 domain** + **48 app** (JUnit4 + Robolectric)
-- `lintDebug`: **0 errors, 16 warnings** (all pre-existing/non-blocking; report at
+- Unit tests: **149 total** = **100 domain** + **49 app** (JUnit4 + Robolectric)
+- `lintDebug`: **0 errors, 12 warnings** (all pre-existing/non-blocking; report at
   `app/build/reports/lint-results-debug.txt`)
 - `assembleDebug` now produces three ABI-split debug APKs in `app/build/outputs/apk/debug/`:
   `app-armeabi-v7a-debug.apk`, `app-arm64-v8a-debug.apk`, `app-universal-debug.apk`.
@@ -97,20 +97,23 @@ foreach ($c in @(
 }
 ```
 
-Expected (current baseline, **25 device tests, 0 failures**):
-- `ir.timeir.AppUiTest` — 14 tests: calendar header/today, day board section order (events first,
-  then anniversaries/monthly anniversaries, then work/personal/journal), adding a task from the
-  day board, planner tabs/empty states, date converter, settings/version, calendar tab menu
-  behavior (menu only when already on calendar), prayer times screen, summary from notification
-  extra, women's health from menu + logging a day + settings back navigation, select-then-open
-  calendar interaction (counts, events, anniversaries), monthly anniversary in calendar card and
-  day board, and «برو به» jump + «امروز» return.
-- `ir.timeir.runtime.RuntimeBehaviorTest` — 8 tests: notification channel importance, date
-  notification, task reminder with done action, real exact-alarm firing → notification → done,
-  anniversary reminder only on its day, test reminder, pending intents, real period check-in
-  notification «بله/نه» and «بله» action logging the period.
-- `ir.timeir.ScreenshotTest` — 2 tests: seeds demo data and captures **28 screenshots** (see §4).
-- `ir.timeir.NotificationShowcaseTest` — 1 test: displays the date notification for visual
+Expected (current baseline, **27 device tests, 0 failures**, plus the 850 ms animated splash on
+every activity launch):
+- `ir.timeir.AppUiTest` - 15 tests: calendar header/active date/today, day board section order
+  (events first, then anniversaries/monthly anniversaries and hidden when empty, then
+  work/personal/journal), adding a task from the day board, free journal document (insert
+  sheet -> checklist -> auto-save), planner tabs/empty states, date converter, settings/version,
+  calendar tab menu behavior (menu only when already on calendar), prayer times screen, summary
+  from notification extra, women's health from menu + logging a day + settings back navigation,
+  select-then-open calendar interaction (counts, events, anniversaries), monthly anniversary in
+  calendar card and day board, and `برو به` jump + `امروز` return.
+- `ir.timeir.runtime.RuntimeBehaviorTest` - 9 tests: notification channel importance (including
+  the separate `ALARMS` channel), date notification, task reminder with done action, **alarm
+  card labeled زنگ هشدار with stop + done actions**, real exact-alarm firing -> notification ->
+  done, anniversary reminder only on its day, test reminder, pending intents, real period
+  check-in notification «بله/نه» and «بله» action logging the period.
+- `ir.timeir.ScreenshotTest` - 2 tests: seeds demo data and captures **29 screenshots** (see §4).
+- `ir.timeir.NotificationShowcaseTest` - 1 test: displays the date notification for visual
   inspection.
 
 Memory/screen note: the device screen may time out mid-run; re-run `svc power stayon true`
@@ -127,26 +130,33 @@ before the suite.
 $pull = "C:\Users\Saba\AppData\Local\Temp\opencode\shots-review"
 Remove-Item -Recurse -Force $pull -ErrorAction SilentlyContinue
 & $adb pull /sdcard/Android/data/ir.timeir.debug/files/shots $pull
-(Get-ChildItem $pull -Filter *.png).Count   # expected: 28
+(Get-ChildItem $pull -Filter *.png).Count   # expected: 29
 ```
 
-Current 28 files:
+Current 29 files:
 `01-calendar`, `01b-calendar-selected-day`, `01c-go-to-date-picker`, `02-day-board-top`,
 `03-day-board-journal`, `04-day-board-tasks`, `05-planner-work`, `06-planner-personal`,
 `07-planner-journal`, `08-planner-anniversaries`, `09-settings`, `09-settings-prayer`,
 `09-settings-health`, `10-converter`, `11-age-calculator`, `12-work-task-editor`,
-`13-date-picker`, `14-time-picker`, `15-journal-book`, `16-journal-editor`,
-`17-anniversary-editor`, `18-calendar-menu`, `19-prayer-times`, `20-health`,
-`21-health-calendar`, `22-health-day-dialog`, `23-calendar-dark`, `24-day-board-dark`.
+`13-date-picker`, `14-time-picker`, `15-journal-book`, `16-journal-insert-sheet`,
+`16b-journal-editor`, `17-anniversary-editor`, `18-calendar-menu`, `19-prayer-times`,
+`20-health`, `21-health-calendar`, `22-health-day-dialog`, `23-calendar-dark`,
+`24-day-board-dark`.
 
 Review at minimum:
 - every screen your change touched,
-- `01-calendar` / `01b-calendar-selected-day` (bottom card: counts line, «مناسبت‌های روز», then
-  «سالگردها و ماهگردها» with clarity labels for the active date),
+- `01-calendar` / `01b-calendar-selected-day` (header shows active date's Gregorian/Hijri;
+  bottom card: counts line, «مناسبت‌های روز», then «سالگردها و ماهگردها» only when non-empty),
 - `02-day-board-top` (order: hero → «مناسبت‌های تقویم» → «سالگردها و ماهگردها» → work →
   personal → journal),
-- `17-anniversary-editor` (سالگرد / ماهگرد selector),
+- `12-work-task-editor` / `17-anniversary-editor` (separate «اعلان» and «زنگ هشدار» switches),
+- `15-journal-book` / `16-journal-insert-sheet` / `16b-journal-editor` (free notebook document,
+  insert sheet, inline editor),
+- `09-settings` (alarm sound picker + notification/alarm test rows),
 - dark variants `23-calendar-dark` / `24-day-board-dark` when touching calendar/day board.
+- Notification shade date card: run `NotificationShowcaseTest`, then
+  `adb shell cmd statusbar expand-notifications`, `screencap`, pull and inspect (square day
+  icon on the right, larger in expanded card).
 
 Notes:
 - Screenshot demo data deliberately sets `prayerTimesEnabled = true`,
@@ -249,11 +259,11 @@ When behavior/tests/sizes change, update:
   `.github/workflows/pages.yml`; enable Settings → Pages → Source: GitHub Actions to publish).
 
 Current baseline numbers to keep in sync:
-- Unit tests: **147** (99 domain + 48 app)
-- Device tests: **25** (14 AppUiTest + 8 RuntimeBehaviorTest + 2 ScreenshotTest + 1 NotificationShowcaseTest)
-- Screenshots: **28**
-- Lint: **0 errors, 16 warnings**
-- Release APKs (unsigned): armv7/arm64 ~3.54 MB, universal ~3.64 MB; AAB ~6.57 MB
+- Unit tests: **149** (100 domain + 49 app)
+- Device tests: **27** (15 AppUiTest + 9 RuntimeBehaviorTest + 2 ScreenshotTest + 1 NotificationShowcaseTest)
+- Screenshots: **29**
+- Lint: **0 errors, 12 warnings**
+- Release APKs (unsigned): armv7/arm64 ~3.65 MB, universal ~3.75 MB; AAB ~6.70 MB
 
 ## 9. Troubleshooting
 
@@ -263,7 +273,8 @@ Current baseline numbers to keep in sync:
 | `INJECT_EVENTS` from `adb shell input` | MIUI blocks injected touch/key events; rely on Compose UI tests and screenshot review instead. |
 | `pm clear` SecurityException | Use `adb uninstall <pkg>` then reinstall the APK to reset app data. |
 | First launch black for ~10 s after fresh install | Device is dexopting; wait for the first frame. The theme window background now matches the app background so it shouldn't flash black. |
-| `ComposeTimeout` after UI reorder | A `LazyColumn` item moved below the fold; scroll with `performScrollToNode(hasText(...))` before interacting/asserting, and wait for a top-level title such as «دفتر روز». |
+| `ComposeTimeout` after UI reorder | A `LazyColumn` item moved below the fold; scroll with `performScrollToNode(hasText(...))` before interacting/asserting, and wait for a top-level title such as «دفتر روز». If a bottom sheet got taller, `performScrollTo()` the target button before clicking it. |
+| Activity opened with blank screen for a moment | The animated splash (`SplashScreen`) stays for at least 850 ms while DataStore loads; wait for the main UI in tests/screenshots. Do not remove it to speed tests. |
 | Gradle daemon unexpected termination warning | Harmless: rerun the command; `--no-daemon` still forks a single-use daemon. |
 | Test fails with stale settings/health data | `AppUiTest` resets settings/planner/health in `@Before`; if you add a test relying on fresh defaults, reset explicitly or uninstall/reinstall. |
 | `icon/` file name changed | External sync replaced the provided SVG; regenerate PNGs from the current file (see §6) and update docs filename/size. |
