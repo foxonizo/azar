@@ -29,7 +29,13 @@ import ir.timeir.domain.health.Mood
 import ir.timeir.domain.health.Symptom
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.AnniversaryRecurrence
+import ir.timeir.domain.planner.JournalBlock
+import ir.timeir.domain.planner.JournalBlockKind
 import ir.timeir.domain.planner.JournalBlockStyle
+import ir.timeir.domain.planner.JournalInkStroke
+import ir.timeir.domain.planner.JournalInkTool
+import ir.timeir.domain.planner.JournalPage
+import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
 import ir.timeir.ui.calendar.calendarDayTestTag
@@ -38,7 +44,11 @@ import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_LIBRARY_FAB_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_LIBRARY_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
+import ir.timeir.ui.journal.JournalExportFormat
+import ir.timeir.ui.journal.exportJournalNote
 import ir.timeir.ui.journal.journalInsertOptionTestTag
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
@@ -47,6 +57,7 @@ import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -178,8 +189,10 @@ class AppUiTest {
         rule.onAllNodesWithText("هنوز برنامهٔ کاری یا درسی ثبت نکردی").onFirst().assertIsDisplayed()
 
         rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
-        rule.waitForIdle()
-        rule.onAllNodesWithText("هنوز صفحه‌ای نداری").onFirst().assertIsDisplayed()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_LIBRARY_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("دفتر خاطراتت هنوز یادداشتی ندارد").onFirst().assertIsDisplayed()
 
         rule.onAllNodesWithText("سالگردها").onFirst().performClick()
         rule.waitForIdle()
@@ -561,6 +574,85 @@ class AppUiTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun journal_library_creates_a_new_note_from_the_fab_and_autosaves_it() {
+        openTab("برنامه")
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("برنامه‌ریز من").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_LIBRARY_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // The library's new-note FAB opens a fresh note editor.
+        rule.onNodeWithTag(JOURNAL_LIBRARY_FAB_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("یادداشت آزمایشی")
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runBlocking {
+                app.container.plannerRepository.snapshot().journal.any { it.title == "یادداشت آزمایشی" }
+            }
+        }
+
+        // Back to the library: the new note is listed as a card.
+        rule.onNodeWithContentDescription("بازگشت").performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_LIBRARY_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("یادداشت آزمایشی").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("یادداشت آزمایشی").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun journal_library_export_writes_real_png_and_pdf_files() {
+        val page = JournalPage(
+            date = today.toGregorian(),
+            title = "خروجی آزمایشی",
+            paper = JournalPaper.GRID,
+            folder = "آزمایش",
+            tags = listOf("خروجی"),
+            blocks = listOf(
+                JournalBlock(kind = JournalBlockKind.TEXT, text = "یک یادداشت برای آزمایش خروجی تصویر و پی‌دی‌اف."),
+                JournalBlock(
+                    kind = JournalBlockKind.INK,
+                    ink = listOf(
+                        JournalInkStroke(
+                            points = listOf(0.1f, 0.2f, 0.5f, 0.7f, 0.9f, 0.3f),
+                            color = 0xFF6D5DF6,
+                            width = 0.02f,
+                            opacity = 0.9f,
+                            tool = JournalInkTool.MARKER,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val photoStore = app.container.photoStore
+        val png = runBlocking {
+            exportJournalNote(ApplicationProvider.getApplicationContext(), page, photoStore, JournalExportFormat.PNG)
+        }
+        assertNotNull("PNG export must produce a file", png)
+        assertTrue("PNG file must not be empty", png!!.length() > 500L)
+        val pngHeader = png.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
+        assertEquals(0x89.toByte(), pngHeader[0])
+        assertEquals('P'.code.toByte(), pngHeader[1])
+        assertEquals('N'.code.toByte(), pngHeader[2])
+        assertEquals('G'.code.toByte(), pngHeader[3])
+
+        val pdf = runBlocking {
+            exportJournalNote(ApplicationProvider.getApplicationContext(), page, photoStore, JournalExportFormat.PDF)
+        }
+        assertNotNull("PDF export must produce a file", pdf)
+        assertTrue("PDF file must not be empty", pdf!!.length() > 500L)
+        val pdfHeader = pdf.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
+        assertEquals("%PDF", String(pdfHeader))
     }
 
     @Test

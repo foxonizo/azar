@@ -7,6 +7,9 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.RemoteViews
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -33,6 +37,8 @@ import ir.timeir.domain.planner.JournalBlock
 import ir.timeir.domain.planner.JournalBlockKind
 import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.domain.planner.JournalFont
+import ir.timeir.domain.planner.JournalInkStroke
+import ir.timeir.domain.planner.JournalInkTool
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.TaskColor
@@ -44,7 +50,9 @@ import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_DIVIDER_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INSERT_INK_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INK_DIALOG_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
@@ -53,6 +61,8 @@ import ir.timeir.ui.navigation.PRAYER_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_DATE_TAG
 import ir.timeir.ui.planner.TASK_EDITOR_TIME_TAG
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -204,6 +214,10 @@ class ScreenshotTest {
                     date = today,
                     title = "غروب امروز",
                     paper = JournalPaper.LINED,
+                    folder = "خاطرات روزانه",
+                    tags = listOf("غروب", "خانه"),
+                    favorite = true,
+                    pinned = true,
                     blocks = listOf(
                         JournalBlock(
                             kind = JournalBlockKind.TEXT,
@@ -261,6 +275,9 @@ class ScreenshotTest {
                     date = today,
                     title = "کافه و خنده",
                     paper = JournalPaper.DOTTED,
+                    folder = "خاطرات روزانه",
+                    tags = listOf("دوست‌ها"),
+                    backgroundColor = 0xFFFFF5E1,
                     blocks = listOf(
                         JournalBlock(
                             kind = JournalBlockKind.TEXT,
@@ -284,7 +301,11 @@ class ScreenshotTest {
                 JournalPage(
                     date = today.minusDays(3),
                     title = "پارک و بستنی",
-                    paper = JournalPaper.PLAIN,
+                    paper = JournalPaper.GRID,
+                    folder = "سفر",
+                    tags = listOf("پارک", "طبیعت"),
+                    favorite = true,
+                    locked = true,
                     blocks = listOf(
                         JournalBlock(
                             kind = JournalBlockKind.PHOTO,
@@ -292,6 +313,25 @@ class ScreenshotTest {
                             caption = "بستنی بعد از پیاده‌روی",
                             widthFraction = 0.6f,
                             rotation = -4f,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.INK,
+                            ink = listOf(
+                                JournalInkStroke(
+                                    points = listOf(0.12f, 0.72f, 0.28f, 0.42f, 0.42f, 0.62f, 0.58f, 0.28f, 0.74f, 0.58f, 0.88f, 0.72f),
+                                    color = 0xFF6D5DF6,
+                                    width = 0.018f,
+                                    opacity = 1f,
+                                    tool = JournalInkTool.PEN,
+                                ),
+                                JournalInkStroke(
+                                    points = listOf(0.2f, 0.22f, 0.5f, 0.24f, 0.82f, 0.2f),
+                                    color = 0xFFE85C86,
+                                    width = 0.04f,
+                                    opacity = 0.4f,
+                                    tool = JournalInkTool.HIGHLIGHTER,
+                                ),
+                            ),
                         ),
                     ),
                     createdAt = 12,
@@ -554,7 +594,17 @@ class ScreenshotTest {
 
         rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
         rule.waitForIdle()
+        Thread.sleep(500)
         capture("07-planner-journal")
+
+        // The library's right-side navigation drawer: filters, folders, tags, trash.
+        rule.onNodeWithContentDescription("باز کردن منو").performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
+        capture("07b-journal-drawer")
+        rule.onAllNodesWithText("همه یادداشت‌ها").onFirst().performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
 
         rule.onAllNodesWithText("سالگردها").onFirst().performClick()
         rule.waitForIdle()
@@ -648,6 +698,23 @@ class ScreenshotTest {
             rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         capture("16-journal-insert-sheet")
+
+        // Vector ink canvas: tools, colours, thickness/opacity, undo/redo.
+        rule.onNodeWithTag(JOURNAL_INSERT_INK_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_INK_DIALOG_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        Thread.sleep(400)
+        capture("16a-journal-ink")
+        rule.onNodeWithContentDescription("انصراف").performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_INK_DIALOG_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
+
+        rule.onNodeWithTag(JOURNAL_ADD_ITEM_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithTag(JOURNAL_INSERT_DIVIDER_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isEmpty()
@@ -730,8 +797,85 @@ class ScreenshotTest {
         openTodayBoard()
         capture("24-day-board-dark")
 
+        // Journal library and editor in dark mode (charcoal paper, readable ink).
+        backToCalendar()
+        openTab("برنامه")
+        rule.waitForIdle()
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(ir.timeir.ui.journal.JOURNAL_LIBRARY_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("27-journal-dark")
+        rule.onAllNodesWithText("غروب امروز").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Give the asynchronous photo decode of the two-photo collage time to finish.
+        Thread.sleep(1_500)
+        capture("28-journal-editor-dark")
+        goBack()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
+
         runBlocking {
             app.container.settingsRepository.setThemeMode(ir.timeir.ui.theme.ThemeMode.SYSTEM)
         }
+    }
+
+    private fun renderRemoteViews(remoteViews: RemoteViews, name: String): View {
+        val parent = FrameLayout(context)
+        val view = remoteViews.apply(context, parent)
+        val widthPx = context.resources.displayMetrics.widthPixels
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        val bitmap = Bitmap.createBitmap(
+            view.measuredWidth.coerceAtLeast(1),
+            view.measuredHeight.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        val canvas = Canvas(bitmap)
+        // Soft notification-card background similar to the system shade.
+        canvas.drawColor(0xFFF2EDF8.toInt())
+        view.draw(canvas)
+        File(shotsDir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return view
+    }
+
+    @Test
+    fun captureDateNotificationCustomViews() {
+        runBlocking {
+            app.container.settingsRepository.setDateNotificationEnabled(true)
+        }
+        rule.waitForIdle()
+        val notification = runBlocking { app.container.dateNotification.build() }
+        assertNotNull("the ongoing date notification should build", notification)
+        val collapsed = notification!!.contentView
+        val expanded = notification.bigContentView
+        assertNotNull("collapsed custom view", collapsed)
+        assertNotNull("expanded custom view", expanded)
+
+        val density = context.resources.displayMetrics.density
+        val collapsedView = renderRemoteViews(collapsed!!, "25-notification-collapsed.png")
+        val collapsedIcon = collapsedView.findViewById<View>(R.id.notification_date_icon)
+        assertNotNull("collapsed day-number icon", collapsedIcon)
+        val collapsedWidth = collapsedIcon.width
+        assertTrue(
+            "collapsed icon should be at least 52dp (was ${collapsedWidth}px)",
+            collapsedWidth >= (52f * density).toInt() - 1,
+        )
+
+        val expandedView = renderRemoteViews(expanded!!, "26-notification-expanded.png")
+        val expandedIcon = expandedView.findViewById<View>(R.id.notification_date_icon)
+        assertNotNull("expanded day-number icon", expandedIcon)
+        val expandedWidth = expandedIcon.width
+        assertTrue(
+            "expanded icon should be at least 60dp (was ${expandedWidth}px)",
+            expandedWidth >= (60f * density).toInt() - 1,
+        )
     }
 }
