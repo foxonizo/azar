@@ -81,7 +81,7 @@ object WidgetData {
             .toSet()
         return MonthMarkers(
             taskDays = data.tasks.mapNotNull { dayInMonth(it.date) }.toSet(),
-            journalDays = data.journal.mapNotNull { dayInMonth(it.date) }.toSet(),
+            journalDays = data.journal.filter { it.trashedAt == null }.mapNotNull { dayInMonth(it.date) }.toSet(),
             anniversaryDays = anniversaryDays,
         )
     }

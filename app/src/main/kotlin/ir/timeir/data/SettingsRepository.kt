@@ -3,6 +3,7 @@ package ir.timeir.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ir.timeir.ui.theme.ThemeMode
@@ -27,6 +28,10 @@ data class AppSettings(
      * system default alarm sound (`Settings.System.DEFAULT_ALARM_ALERT_URI`).
      */
     val alarmSoundUri: String = "",
+    /** Playback volume of ringing alarms, 0f..1f. */
+    val alarmVolume: Float = 1f,
+    /** Optional 4-digit PIN protecting locked journal entries (empty = not set yet). */
+    val journalPin: String = "",
     /** Whether the women's health (cycle tracking) feature is enabled. */
     val womenHealthEnabled: Boolean = false,
     /** Cycle reminder switches; only used while [womenHealthEnabled] is true. */
@@ -49,6 +54,8 @@ class SettingsRepository(private val context: Context) {
         val PRAYER_CITY = stringPreferencesKey("prayer_city_id")
         val WORK_LOG_REMINDER = booleanPreferencesKey("work_log_reminder_enabled")
         val ALARM_SOUND = stringPreferencesKey("alarm_sound_uri")
+        val ALARM_VOLUME = floatPreferencesKey("alarm_volume")
+        val JOURNAL_PIN = stringPreferencesKey("journal_pin")
         val WOMEN_HEALTH = booleanPreferencesKey("women_health_enabled")
         val PERIOD_REMINDER = booleanPreferencesKey("period_reminder_enabled")
         val PMS_REMINDER = booleanPreferencesKey("pms_reminder_enabled")
@@ -65,6 +72,8 @@ class SettingsRepository(private val context: Context) {
             prayerCityId = prefs[Keys.PRAYER_CITY] ?: "tehran",
             workLogReminderEnabled = prefs[Keys.WORK_LOG_REMINDER] ?: true,
             alarmSoundUri = prefs[Keys.ALARM_SOUND] ?: "",
+            alarmVolume = (prefs[Keys.ALARM_VOLUME] ?: 1f).coerceIn(0f, 1f),
+            journalPin = prefs[Keys.JOURNAL_PIN] ?: "",
             womenHealthEnabled = prefs[Keys.WOMEN_HEALTH] ?: false,
             periodReminderEnabled = prefs[Keys.PERIOD_REMINDER] ?: true,
             pmsReminderEnabled = prefs[Keys.PMS_REMINDER] ?: true,
@@ -88,6 +97,10 @@ class SettingsRepository(private val context: Context) {
         edit { it[Keys.WORK_LOG_REMINDER] = enabled }
 
     suspend fun setAlarmSoundUri(uri: String) = edit { it[Keys.ALARM_SOUND] = uri }
+
+    suspend fun setAlarmVolume(volume: Float) = edit { it[Keys.ALARM_VOLUME] = volume.coerceIn(0f, 1f) }
+
+    suspend fun setJournalPin(pin: String) = edit { it[Keys.JOURNAL_PIN] = pin }
 
     suspend fun setWomenHealthEnabled(enabled: Boolean) = edit { it[Keys.WOMEN_HEALTH] = enabled }
 

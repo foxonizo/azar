@@ -44,7 +44,8 @@ class ReminderDelivery(
                 val ring = task.alarm
                 if (task.done || (!notify && !ring)) return false
                 if (ring) {
-                    AlarmPlayer.play(appContext, settingsRepository.settings.first().alarmSoundUri)
+                    val settings = settingsRepository.settings.first()
+                    AlarmPlayer.play(appContext, settings.alarmSoundUri, volume = settings.alarmVolume)
                 }
                 ReminderNotifier.notifyTask(
                     appContext,
@@ -69,7 +70,8 @@ class ReminderDelivery(
                     AnniversaryDates.yearsSince(anniversary, date)
                 }
                 if (ring) {
-                    AlarmPlayer.play(appContext, settingsRepository.settings.first().alarmSoundUri)
+                    val settings = settingsRepository.settings.first()
+                    AlarmPlayer.play(appContext, settings.alarmSoundUri, volume = settings.alarmVolume)
                 }
                 ReminderNotifier.notifyAnniversary(
                     appContext,

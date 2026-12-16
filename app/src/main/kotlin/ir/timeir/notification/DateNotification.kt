@@ -119,13 +119,13 @@ class DateNotification(
             setTextColor(R.id.notification_date_title, textColor)
             setImageViewBitmap(
                 R.id.notification_date_icon,
-                DayNumberIcon.createFilled(appContext, today.day, 42f, iconBackground, iconForeground),
+                DayNumberIcon.createFilled(appContext, today.day, 52f, iconBackground, iconForeground),
             )
         }
         val expanded = RemoteViews(appContext.packageName, R.layout.notification_date_expanded).apply {
             setImageViewBitmap(
                 R.id.notification_date_icon,
-                DayNumberIcon.createFilled(appContext, today.day, 48f, iconBackground, iconForeground),
+                DayNumberIcon.createFilled(appContext, today.day, 60f, iconBackground, iconForeground),
             )
             setTextViewText(R.id.notification_date_big, shamsi)
             setTextColor(R.id.notification_date_big, titleColor)

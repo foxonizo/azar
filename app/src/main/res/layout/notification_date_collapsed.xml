@@ -18,8 +18,8 @@
 
     <ImageView
         android:id="@+id/notification_date_icon"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
         tools:ignore="ContentDescription" />
@@ -33,6 +33,6 @@
         android:ellipsize="end"
         android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="16sp"
+        android:textSize="20sp"
         tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 </LinearLayout>

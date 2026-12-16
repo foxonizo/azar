@@ -12,21 +12,27 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,9 +45,11 @@ import androidx.compose.ui.unit.dp
 import ir.timeir.BuildConfig
 import ir.timeir.R
 import ir.timeir.di.appViewModel
+import ir.timeir.domain.format.PersianDigits
 import ir.timeir.notification.AlarmPlayer
 import ir.timeir.ui.prayer.CityPickerDialog
 import ir.timeir.ui.theme.ThemeMode
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -75,245 +83,258 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 2.dp),
             )
         }
 
-        item { SectionHeader(stringResource(R.string.settings_appearance)) }
-        item { ThemeSelector(settings.themeMode, viewModel::setTheme) }
-
-        item { SectionHeader(stringResource(R.string.settings_notifications)) }
         item {
-            SettingRow(
-                title = stringResource(R.string.settings_date_notification),
-                description = stringResource(R.string.settings_date_notification_desc),
-            ) {
-                Switch(
-                    checked = settings.dateNotificationEnabled,
-                    onCheckedChange = viewModel::setDateNotification,
-                )
+            SettingsSection(stringResource(R.string.settings_appearance)) {
+                ThemeSelector(settings.themeMode, viewModel::setTheme)
             }
         }
 
-        item { SectionHeader(stringResource(R.string.settings_reminders)) }
         item {
-            SettingRow(
-                title = stringResource(R.string.settings_reminder_test),
-                description = stringResource(R.string.settings_reminder_test_desc),
-            ) {
-                FilledTonalButton(onClick = {
-                    if (!viewModel.sendTestReminder()) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.settings_notifications_blocked),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }) {
-                    Text(stringResource(R.string.settings_reminder_test_action))
-                }
-            }
-        }
-        item {
-            SettingRow(
-                title = stringResource(R.string.settings_alarm_sound),
-                description = stringResource(
-                    R.string.settings_alarm_sound_desc,
-                    AlarmPlayer.soundTitle(context, settings.alarmSoundUri),
-                ),
-            ) {
-                TextButton(onClick = {
-                    val defaultUri = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
-                    val currentUri = settings.alarmSoundUri.takeIf { it.isNotBlank() }
-                        ?.let(Uri::parse) ?: defaultUri
-                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                        putExtra(
-                            RingtoneManager.EXTRA_RINGTONE_TITLE,
-                            context.getString(R.string.settings_alarm_sound_pick_title),
-                        )
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
-                        putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
-                    }
-                    runCatching { ringtonePicker.launch(intent) }
-                }) {
-                    Text(stringResource(R.string.settings_alarm_sound_pick))
-                }
-            }
-        }
-        item {
-            SettingRow(
-                title = stringResource(R.string.settings_alarm_test),
-                description = stringResource(R.string.settings_alarm_test_desc),
-            ) {
-                FilledTonalButton(onClick = {
-                    AlarmPlayer.play(context, settings.alarmSoundUri, maxDurationMs = 6_000)
-                }) {
-                    Text(stringResource(R.string.settings_alarm_test_action))
-                }
-            }
-        }
-        item {
-            SettingRow(
-                title = stringResource(R.string.settings_work_reminder),
-                description = stringResource(R.string.settings_work_reminder_desc),
-            ) {
-                Switch(
-                    checked = settings.workLogReminderEnabled,
-                    onCheckedChange = viewModel::setWorkLogReminder,
-                )
-            }
-        }
-        item {
-            SettingRow(
-                title = stringResource(R.string.settings_battery_optimization),
-                description = stringResource(R.string.settings_battery_optimization_desc),
-            ) {
-                TextButton(onClick = {
-                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }) { Text(stringResource(R.string.settings_battery_exempt)) }
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
-            val exactAllowed = alarmManager?.canScheduleExactAlarms() == true
-            item {
+            SettingsSection(stringResource(R.string.settings_notifications)) {
                 SettingRow(
-                    title = stringResource(R.string.settings_exact_alarm),
-                    description = if (exactAllowed) {
-                        stringResource(R.string.settings_exact_alarm_granted)
-                    } else {
-                        stringResource(R.string.settings_exact_alarm_desc)
-                    },
+                    title = stringResource(R.string.settings_date_notification),
+                    description = stringResource(R.string.settings_date_notification_desc),
                 ) {
-                    if (!exactAllowed) {
-                        TextButton(onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                    Uri.parse("package:${context.packageName}"),
-                                ),
+                    Switch(
+                        checked = settings.dateNotificationEnabled,
+                        onCheckedChange = viewModel::setDateNotification,
+                    )
+                }
+                CardDivider()
+                SettingRow(
+                    title = stringResource(R.string.settings_reminder_test),
+                    description = stringResource(R.string.settings_reminder_test_desc),
+                ) {
+                    FilledTonalButton(onClick = {
+                        if (!viewModel.sendTestReminder()) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_notifications_blocked),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }) {
+                        Text(stringResource(R.string.settings_reminder_test_action))
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_alarm_section)) {
+                SettingRow(
+                    title = stringResource(R.string.settings_alarm_sound),
+                    description = stringResource(
+                        R.string.settings_alarm_sound_desc,
+                        AlarmPlayer.soundTitle(context, settings.alarmSoundUri),
+                    ),
+                ) {
+                    TextButton(onClick = {
+                        val defaultUri = Settings.System.DEFAULT_ALARM_ALERT_URI
+                        val currentUri = settings.alarmSoundUri.takeIf { it.isNotBlank() }
+                            ?.let(Uri::parse) ?: defaultUri
+                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                            putExtra(
+                                RingtoneManager.EXTRA_RINGTONE_TITLE,
+                                context.getString(R.string.settings_alarm_sound_pick_title),
                             )
-                        }) { Text(stringResource(R.string.onboarding_allow)) }
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
+                        }
+                        runCatching { ringtonePicker.launch(intent) }
+                    }) {
+                        Text(stringResource(R.string.settings_alarm_sound_pick))
+                    }
+                }
+                CardDivider()
+                AlarmVolumeRow(
+                    volume = settings.alarmVolume,
+                    onVolumeChange = viewModel::setAlarmVolume,
+                )
+                CardDivider()
+                SettingRow(
+                    title = stringResource(R.string.settings_alarm_test),
+                    description = stringResource(R.string.settings_alarm_test_desc),
+                ) {
+                    FilledTonalButton(onClick = {
+                        AlarmPlayer.play(
+                            context,
+                            settings.alarmSoundUri,
+                            maxDurationMs = 6_000,
+                            volume = settings.alarmVolume,
+                        )
+                    }) {
+                        Text(stringResource(R.string.settings_alarm_test_action))
                     }
                 }
             }
         }
 
-        item { SectionHeader(stringResource(R.string.settings_prayer_section)) }
         item {
-            SettingRow(
-                title = stringResource(R.string.settings_prayer_show),
-                description = stringResource(R.string.settings_prayer_show_desc),
-            ) {
-                Switch(
-                    checked = settings.prayerTimesEnabled,
-                    onCheckedChange = viewModel::setPrayerTimesEnabled,
-                )
-            }
-        }
-        if (settings.prayerTimesEnabled) {
-            item {
+            SettingsSection(stringResource(R.string.settings_reminders)) {
                 SettingRow(
-                    title = stringResource(R.string.settings_prayer_city),
-                    description = stringResource(R.string.settings_prayer_city_desc),
+                    title = stringResource(R.string.settings_work_reminder),
+                    description = stringResource(R.string.settings_work_reminder_desc),
                 ) {
-                    TextButton(onClick = { cityPickerOpen = true }) {
-                        Text(viewModel.cityName(settings.prayerCityId))
+                    Switch(
+                        checked = settings.workLogReminderEnabled,
+                        onCheckedChange = viewModel::setWorkLogReminder,
+                    )
+                }
+                CardDivider()
+                SettingRow(
+                    title = stringResource(R.string.settings_battery_optimization),
+                    description = stringResource(R.string.settings_battery_optimization_desc),
+                ) {
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    }) { Text(stringResource(R.string.settings_battery_exempt)) }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+                    val exactAllowed = alarmManager?.canScheduleExactAlarms() == true
+                    CardDivider()
+                    SettingRow(
+                        title = stringResource(R.string.settings_exact_alarm),
+                        description = if (exactAllowed) {
+                            stringResource(R.string.settings_exact_alarm_granted)
+                        } else {
+                            stringResource(R.string.settings_exact_alarm_desc)
+                        },
+                    ) {
+                        if (!exactAllowed) {
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        Uri.parse("package:${context.packageName}"),
+                                    ),
+                                )
+                            }) { Text(stringResource(R.string.onboarding_allow)) }
+                        }
                     }
                 }
             }
         }
 
-        item { SectionHeader(stringResource(R.string.settings_health_section)) }
         item {
-            SettingRow(
-                title = stringResource(R.string.settings_health_show),
-                description = stringResource(R.string.settings_health_show_desc),
-            ) {
-                Switch(
-                    checked = settings.womenHealthEnabled,
-                    onCheckedChange = viewModel::setWomenHealthEnabled,
-                )
-            }
-        }
-        if (settings.womenHealthEnabled) {
-            item {
-                SettingRow(title = stringResource(R.string.settings_health_open)) {
-                    TextButton(onClick = onOpenHealth) {
-                        Text(stringResource(R.string.settings_health_open_action))
+            SettingsSection(stringResource(R.string.settings_prayer_section)) {
+                SettingRow(
+                    title = stringResource(R.string.settings_prayer_show),
+                    description = stringResource(R.string.settings_prayer_show_desc),
+                ) {
+                    Switch(
+                        checked = settings.prayerTimesEnabled,
+                        onCheckedChange = viewModel::setPrayerTimesEnabled,
+                    )
+                }
+                if (settings.prayerTimesEnabled) {
+                    CardDivider()
+                    SettingRow(
+                        title = stringResource(R.string.settings_prayer_city),
+                        description = stringResource(R.string.settings_prayer_city_desc),
+                    ) {
+                        TextButton(onClick = { cityPickerOpen = true }) {
+                            Text(viewModel.cityName(settings.prayerCityId))
+                        }
                     }
                 }
             }
-            item {
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_health_section)) {
                 SettingRow(
-                    title = stringResource(R.string.settings_health_period_reminder),
-                    description = stringResource(R.string.settings_health_period_reminder_desc),
+                    title = stringResource(R.string.settings_health_show),
+                    description = stringResource(R.string.settings_health_show_desc),
                 ) {
                     Switch(
-                        checked = settings.periodReminderEnabled,
-                        onCheckedChange = viewModel::setPeriodReminder,
+                        checked = settings.womenHealthEnabled,
+                        onCheckedChange = viewModel::setWomenHealthEnabled,
                     )
                 }
-            }
-            item {
-                SettingRow(
-                    title = stringResource(R.string.settings_health_pms_reminder),
-                    description = stringResource(R.string.settings_health_pms_reminder_desc),
-                ) {
-                    Switch(
-                        checked = settings.pmsReminderEnabled,
-                        onCheckedChange = viewModel::setPmsReminder,
-                    )
-                }
-            }
-            item {
-                SettingRow(
-                    title = stringResource(R.string.settings_health_fertility_reminder),
-                    description = stringResource(R.string.settings_health_fertility_reminder_desc),
-                ) {
-                    Switch(
-                        checked = settings.fertilityReminderEnabled,
-                        onCheckedChange = viewModel::setFertilityReminder,
-                    )
+                if (settings.womenHealthEnabled) {
+                    CardDivider()
+                    SettingRow(title = stringResource(R.string.settings_health_open)) {
+                        TextButton(onClick = onOpenHealth) {
+                            Text(stringResource(R.string.settings_health_open_action))
+                        }
+                    }
+                    CardDivider()
+                    SettingRow(
+                        title = stringResource(R.string.settings_health_period_reminder),
+                        description = stringResource(R.string.settings_health_period_reminder_desc),
+                    ) {
+                        Switch(
+                            checked = settings.periodReminderEnabled,
+                            onCheckedChange = viewModel::setPeriodReminder,
+                        )
+                    }
+                    CardDivider()
+                    SettingRow(
+                        title = stringResource(R.string.settings_health_pms_reminder),
+                        description = stringResource(R.string.settings_health_pms_reminder_desc),
+                    ) {
+                        Switch(
+                            checked = settings.pmsReminderEnabled,
+                            onCheckedChange = viewModel::setPmsReminder,
+                        )
+                    }
+                    CardDivider()
+                    SettingRow(
+                        title = stringResource(R.string.settings_health_fertility_reminder),
+                        description = stringResource(R.string.settings_health_fertility_reminder_desc),
+                    ) {
+                        Switch(
+                            checked = settings.fertilityReminderEnabled,
+                            onCheckedChange = viewModel::setFertilityReminder,
+                        )
+                    }
                 }
             }
         }
 
-        item { SectionHeader(stringResource(R.string.settings_calendar_section)) }
         item {
-            SettingRow(
-                title = stringResource(R.string.settings_week_start),
-                description = stringResource(R.string.settings_week_start_desc),
-            ) {}
+            SettingsSection(stringResource(R.string.settings_calendar_section)) {
+                SettingRow(
+                    title = stringResource(R.string.settings_week_start),
+                    description = stringResource(R.string.settings_week_start_desc),
+                ) {}
+            }
         }
 
-        item { SectionHeader(stringResource(R.string.settings_about)) }
         item {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "${stringResource(R.string.settings_version)} ${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = stringResource(R.string.about_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Text(
-                    text = stringResource(R.string.about_data_source),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            SettingsSection(stringResource(R.string.settings_about)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${stringResource(R.string.settings_version)} ${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.about_data_source),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -332,20 +353,86 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+private fun AlarmVolumeRow(
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+) {
+    var localVolume by remember(volume) { mutableFloatStateOf(volume) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.settings_alarm_volume),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(
+                    R.string.settings_alarm_volume_value,
+                    PersianDigits.toPersian((localVolume * 100f).roundToInt()),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Slider(
+            value = localVolume,
+            onValueChange = { localVolume = it },
+            onValueChangeFinished = { onVolumeChange(localVolume) },
+            valueRange = 0f..1f,
+            steps = 9,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 6.dp),
+        )
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            shadowElevation = 1.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(vertical = 2.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 18.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
     )
 }
 
 @Composable
 private fun ThemeSelector(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     Row(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChip(
@@ -373,7 +460,7 @@ private fun SettingRow(
     trailing: @Composable () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {

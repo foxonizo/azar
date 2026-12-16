@@ -35,6 +35,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Shares exported journal notes (PNG/PDF) from app-private storage. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.notes"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/note_paths" />
+        </provider>
+
         <!-- Fires when a task or anniversary reminder alarm goes off, and handles
              the "done" action of a task reminder notification. -->
         <receiver

@@ -64,6 +64,8 @@ private enum class Destination(
 private const val DAY_ROUTE = "day/{date}"
 private const val SUMMARY_ROUTE = "summary/{date}"
 private const val JOURNAL_ROUTE = "journal/{date}"
+private const val NEW_JOURNAL_ROUTE = "journalNew/{date}"
+private const val NOTE_ROUTE = "note/{date}/{pageId}"
 private const val PRAYER_ROUTE = "prayer"
 private const val HEALTH_ROUTE = "health"
 
@@ -73,8 +75,14 @@ fun dayRoute(date: LocalDate): String = "day/$date"
 /** Route of the compact day summary opened from the date notification. */
 fun summaryRoute(date: LocalDate): String = "summary/$date"
 
-/** Route of a day's journal book. */
+/** Route of a day's journal editor. */
 fun journalRoute(date: LocalDate): String = "journal/$date"
+
+/** Route of a brand-new journal entry for [date] (from the library FAB). */
+fun newJournalRoute(date: LocalDate): String = "journalNew/$date"
+
+/** Route of an existing journal entry (note) from the library. */
+fun noteRoute(date: LocalDate, pageId: String): String = "note/$date/$pageId"
 
 /** Test tags for the calendar tab and its upward menu (used by UI tests). */
 const val CALENDAR_NAV_TEST_TAG = "calendar-nav"
@@ -171,6 +179,8 @@ fun AzarNavHost(
                 PlannerScreen(
                     onOpenDay = { date -> navController.navigate(dayRoute(date)) },
                     onOpenJournal = { date -> navController.navigate(journalRoute(date)) },
+                    onNewJournal = { date -> navController.navigate(newJournalRoute(date)) },
+                    onOpenJournalEntry = { page -> navController.navigate(noteRoute(page.date, page.id)) },
                 )
             }
             composable(Destination.CONVERTER.route) { ConverterScreen() }
@@ -218,6 +228,40 @@ fun AzarNavHost(
                 val date = entry.dateArgumentOrNull()
                 if (date != null) {
                     JournalScreen(date = date, onBack = { navController.popBackStack() })
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+            composable(
+                route = NEW_JOURNAL_ROUTE,
+                arguments = listOf(navArgument("date") { type = NavType.StringType }),
+            ) { entry ->
+                val date = entry.dateArgumentOrNull()
+                if (date != null) {
+                    JournalScreen(
+                        date = date,
+                        startNew = true,
+                        onBack = { navController.popBackStack() },
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+            composable(
+                route = NOTE_ROUTE,
+                arguments = listOf(
+                    navArgument("date") { type = NavType.StringType },
+                    navArgument("pageId") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val date = entry.dateArgumentOrNull()
+                val pageId = entry.arguments?.getString("pageId")
+                if (date != null && pageId != null) {
+                    JournalScreen(
+                        date = date,
+                        initialPageId = pageId,
+                        onBack = { navController.popBackStack() },
+                    )
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }

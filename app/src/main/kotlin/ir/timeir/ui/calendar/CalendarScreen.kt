@@ -250,6 +250,7 @@ private fun markersForMonth(
         if (j.year == year && j.month == month) update(j.day) { it.copy(hasTask = true) }
     }
     for (page in planner.journal) {
+        if (page.trashedAt != null) continue
         val j = jalaliOf(page.date)
         if (j.year == year && j.month == month) update(j.day) { it.copy(hasJournal = true) }
     }

@@ -69,6 +69,8 @@ private enum class PlannerTab { WORK, PERSONAL, JOURNAL, ANNIVERSARIES }
 fun PlannerScreen(
     onOpenDay: (LocalDate) -> Unit,
     onOpenJournal: (LocalDate) -> Unit,
+    onNewJournal: (LocalDate) -> Unit = onOpenJournal,
+    onOpenJournalEntry: (JournalPage) -> Unit = {},
     viewModel: PlannerViewModel = appViewModel(),
 ) {
     val data by viewModel.data.collectAsState()
@@ -98,23 +100,25 @@ fun PlannerScreen(
             .background(MaterialTheme.colorScheme.background),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.planner_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = DateFormatters.jalaliWithWeekday(JalaliDate.fromGregorian(today)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (tab != PlannerTab.JOURNAL) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.planner_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = DateFormatters.jalaliWithWeekday(JalaliDate.fromGregorian(today)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -122,7 +126,7 @@ fun PlannerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = if (tab == PlannerTab.JOURNAL) 8.dp else 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PlannerTab.entries.forEach { entry ->
@@ -170,10 +174,11 @@ fun PlannerScreen(
                     onToggleTimer = null,
                 )
 
-                PlannerTab.JOURNAL -> JournalTab(
-                    data = data,
-                    onOpenJournal = onOpenJournal,
-                    onOpenDay = onOpenDay,
+                PlannerTab.JOURNAL -> ir.timeir.ui.journal.JournalLibraryContent(
+                    onOpenEntry = onOpenJournalEntry,
+                    onNewEntry = onNewJournal,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    viewModel = viewModel,
                 )
 
                 PlannerTab.ANNIVERSARIES -> AnniversariesTab(
@@ -188,21 +193,23 @@ fun PlannerScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = {
-                when (tab) {
-                    PlannerTab.WORK -> addTask(true)
-                    PlannerTab.PERSONAL -> addTask(false)
-                    PlannerTab.JOURNAL -> onOpenJournal(today)
-                    PlannerTab.ANNIVERSARIES -> addAnniversary()
-                }
-            },
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text(stringResource(tab.addLabelRes)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
+        if (tab != PlannerTab.JOURNAL) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    when (tab) {
+                        PlannerTab.WORK -> addTask(true)
+                        PlannerTab.PERSONAL -> addTask(false)
+                        PlannerTab.JOURNAL -> onNewJournal(today)
+                        PlannerTab.ANNIVERSARIES -> addAnniversary()
+                    }
+                },
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text(stringResource(tab.addLabelRes)) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
+        }
     }
 
     if (taskSheetOpen) {
@@ -350,53 +357,6 @@ private fun WorkDaySummary(data: PlannerData, date: LocalDate, tasks: List<TaskI
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun JournalTab(
-    data: PlannerData,
-    onOpenJournal: (LocalDate) -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
-) {
-    val days = PlannerQueries.journalByDay(data)
-    if (days.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyHint(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                title = stringResource(R.string.planner_journal_empty_title),
-                hint = stringResource(R.string.planner_journal_empty_hint),
-                iconTint = MaterialTheme.colorScheme.secondary,
-                iconBackground = MaterialTheme.colorScheme.secondaryContainer,
-                actionLabel = stringResource(R.string.planner_new_journal_page),
-                onAction = { onOpenJournal(LocalDate.now()) },
-            )
-        }
-        return
-    }
-    val today = LocalDate.now()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        days.forEach { (date, pages) ->
-            item(key = "header-$date") {
-                DayHeaderRow(
-                    date = date,
-                    today = today,
-                    detail = stringResource(R.string.day_journal_pages_count, PersianDigits.toPersian(pages.size)),
-                    onClick = { onOpenDay(date) },
-                )
-            }
-            item(key = "row-$date") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(pages, key = { "page-${it.id}" }) { page: JournalPage ->
-                        JournalPageCard(page = page, onClick = { onOpenJournal(date) })
-                    }
-                }
-            }
         }
     }
 }

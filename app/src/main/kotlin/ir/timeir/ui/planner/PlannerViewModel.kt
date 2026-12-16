@@ -45,6 +45,10 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
 
     fun deleteJournalPage(id: String) = mutate { repository.deleteJournalPage(id) }
 
+    fun trashJournalPage(id: String) = mutate { repository.trashJournalPage(id) }
+
+    fun restoreJournalPage(id: String) = mutate { repository.restoreJournalPage(id) }
+
     fun saveAnniversary(anniversary: Anniversary) = mutate { repository.saveAnniversary(anniversary) }
 
     fun deleteAnniversary(id: String) = mutate { repository.deleteAnniversary(id) }

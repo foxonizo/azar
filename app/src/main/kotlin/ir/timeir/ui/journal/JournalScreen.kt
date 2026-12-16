@@ -1,11 +1,16 @@
 package ir.timeir.ui.journal
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,24 +37,33 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
+import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FormatAlignCenter
+import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.filled.FormatAlignRight
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
@@ -59,6 +73,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,9 +83,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,17 +95,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import ir.timeir.R
+import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
 import ir.timeir.di.appViewModel
+import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.DateFormatters
 import ir.timeir.domain.format.PersianDigits
 import ir.timeir.domain.planner.JournalAlign
@@ -97,6 +127,8 @@ import ir.timeir.domain.planner.JournalBlockKind
 import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.domain.planner.JournalDirection
 import ir.timeir.domain.planner.JournalFont
+import ir.timeir.domain.planner.JournalInkStroke
+import ir.timeir.domain.planner.JournalInkTool
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.JournalPaper
 import ir.timeir.domain.planner.PlannerQueries
@@ -107,12 +139,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.max
+import android.widget.Toast
 
 /** Test tag of the journal screen (used by the screenshot/UI tests). */
 const val JOURNAL_SCREEN_TEST_TAG = "journal-screen"
-
-/** Test tag of the "new page" button. */
-const val JOURNAL_ADD_PAGE_TEST_TAG = "journal-add-page"
 
 /** Test tag of the inline free document editor area. */
 const val JOURNAL_EDITOR_TEST_TAG = "journal-editor"
@@ -126,6 +158,12 @@ const val JOURNAL_INSERT_SHEET_TEST_TAG = "journal-insert-sheet"
 /** Test tag of the divider insert option in the bottom sheet. */
 const val JOURNAL_INSERT_DIVIDER_TEST_TAG = "journal-insert-divider"
 
+/** Test tag of the vector-ink insert option in the bottom sheet. */
+const val JOURNAL_INSERT_INK_TEST_TAG = "journal-insert-ink"
+
+/** Test tag of the full-screen vector-ink canvas dialog. */
+const val JOURNAL_INK_DIALOG_TEST_TAG = "journal-ink-dialog"
+
 /** Test tag of a text-style insert option in the bottom sheet. */
 fun journalInsertOptionTestTag(style: JournalBlockStyle): String = "journal-insert-${style.name}"
 
@@ -138,7 +176,6 @@ private val JournalInkColors = listOf(
     0xFF1F5FAF,
 )
 
-/** Highlight/marker palette; 0 means no highlight. */
 private val JournalHighlightColors = listOf(
     0L,
     0xFFFFF3B0,
@@ -148,8 +185,18 @@ private val JournalHighlightColors = listOf(
     0xFFE8E0FF,
 )
 
-private const val PaperInk = 0xFF2B2740
-private const val PaperMuted = 0xFF7C7791
+private val JournalBackgrounds = listOf(
+    0L,
+    0xFFFFF5E1,
+    0xFFF4E4C8,
+    0xFFFFEFF4,
+    0xFFEDF8F2,
+    0xFFEEF4FF,
+    0xFF23212E,
+    0xFF1C2030,
+)
+
+private const val INK_ASPECT_RATIO = 1.35f
 
 private sealed interface JournalDocItem {
     val key: String
@@ -159,6 +206,9 @@ private sealed interface JournalDocItem {
     data class MediaGroup(val blocks: List<JournalBlock>) : JournalDocItem {
         override val key: String get() = "media-${blocks.first().id}"
     }
+    data class Ink(val block: JournalBlock) : JournalDocItem {
+        override val key: String get() = "ink-${block.id}"
+    }
     data class Divider(val block: JournalBlock) : JournalDocItem {
         override val key: String get() = "divider-${block.id}"
     }
@@ -167,10 +217,6 @@ private sealed interface JournalDocItem {
 private fun isMedia(kind: JournalBlockKind): Boolean =
     kind == JournalBlockKind.PHOTO || kind == JournalBlockKind.VIDEO || kind == JournalBlockKind.DRAWING
 
-/**
- * Groups consecutive media blocks into one automatic gallery and assigns
- * running numbers to consecutive NUMBERED blocks.
- */
 private fun buildJournalDocItems(blocks: List<JournalBlock>): List<JournalDocItem> {
     val items = ArrayList<JournalDocItem>()
     var index = 0
@@ -197,6 +243,10 @@ private fun buildJournalDocItems(blocks: List<JournalBlock>): List<JournalDocIte
                     items += JournalDocItem.Text(block)
                 }
             }
+            JournalBlockKind.INK -> {
+                number = 0
+                items += JournalDocItem.Ink(block)
+            }
             JournalBlockKind.DIVIDER -> {
                 number = 0
                 items += JournalDocItem.Divider(block)
@@ -209,24 +259,36 @@ private fun buildJournalDocItems(blocks: List<JournalBlock>): List<JournalDocIte
 }
 
 /**
- * The memories section as a free notebook page: a single flowing document per
- * page where items (text styles, checklists, quotes, photos, videos, drawings,
- * dividers) are added from one button and the app automatically chooses the
- * layout (media becomes an adaptive collage, text gets Word-like styles).
+ * Samsung-Notes-inspired diary editor: editable title, read-only mode,
+ * page templates/backgrounds, tags/folder/lock/pin actions and a free hybrid
+ * document with rich text, automatic media collages and vector-ink drawings.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JournalScreen(
     date: LocalDate,
+    initialPageId: String? = null,
+    startNew: Boolean = false,
     onBack: () -> Unit,
     viewModel: PlannerViewModel = appViewModel(),
 ) {
+    val context = LocalContext.current
     val container = appContainer()
     val photoStore = remember { container.photoStore }
     val data by viewModel.data.collectAsState()
+    val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
     val pages = remember(data, date) { PlannerQueries.journalPagesOn(data, date) }
-
-    val emptyDraft = remember(date) {
+    val allFolders = remember(data) {
+        PlannerQueries.activeJournal(data).map { it.folder.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    val basePage = remember(pages, initialPageId, startNew) {
+        when {
+            startNew -> null
+            initialPageId != null -> pages.firstOrNull { it.id == initialPageId }
+            else -> pages.firstOrNull()
+        }
+    }
+    val emptyDraft = remember(date, initialPageId, startNew) {
         JournalPage(
             id = UUID.randomUUID().toString(),
             date = date,
@@ -234,21 +296,44 @@ fun JournalScreen(
             paper = JournalPaper.LINED,
         )
     }
-    var working by remember(date) { mutableStateOf<JournalPage?>(null) }
-    var lastSaved by remember(date) { mutableStateOf<JournalPage?>(null) }
-    var activeTextId by remember(date) { mutableStateOf<String?>(null) }
-    var pendingFocusId by remember(date) { mutableStateOf<String?>(null) }
+    var working by remember(date, initialPageId, startNew) { mutableStateOf<JournalPage?>(null) }
+    var lastSaved by remember(date, initialPageId, startNew) { mutableStateOf<JournalPage?>(null) }
+    var activeTextId by remember { mutableStateOf<String?>(null) }
+    var pendingFocusId by remember { mutableStateOf<String?>(null) }
     var showInsertSheet by remember { mutableStateOf(false) }
     var showDrawing by remember { mutableStateOf(false) }
     var mediaToEditId by remember { mutableStateOf<String?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    val importedMedia = remember(date) { mutableStateListOf<String>() }
+    var inkEditId by remember { mutableStateOf<String?>(null) }
+    var readOnly by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var templateDialog by remember { mutableStateOf(false) }
+    var backgroundDialog by remember { mutableStateOf(false) }
+    var folderDialog by remember { mutableStateOf(false) }
+    var tagsDialog by remember { mutableStateOf(false) }
+    var setPinDialog by remember { mutableStateOf(false) }
+    var lockAfterPin by remember { mutableStateOf(true) }
+    var exporting by remember { mutableStateOf(false) }
+    val importedMedia = remember { mutableStateListOf<String>() }
+    val scope = rememberCoroutineScope()
 
-    val repoFirst = pages.firstOrNull()
-    val current: JournalPage = working ?: repoFirst ?: emptyDraft
+    val lockedBase = basePage?.takeIf { it.locked }
+    var unlocked by remember(basePage?.id) {
+        mutableStateOf(lockedBase == null || JournalUnlockSession.isUnlocked(lockedBase.id))
+    }
+    LaunchedEffect(basePage?.id, basePage?.locked) {
+        val page = basePage
+        if (page != null && (!page.locked || JournalUnlockSession.isUnlocked(page.id))) {
+            unlocked = true
+        }
+    }
+
+    val current: JournalPage = working ?: basePage ?: emptyDraft
+    val pageBackground = journalPageBackground(current.backgroundColor)
+    val inkColor = readableInkColor(0xFF2B2740, pageBackground)
+    val jalaliDate = remember(date) { JalaliDate.fromGregorian(date) }
 
     fun updateCurrent(transform: (JournalPage) -> JournalPage) {
-        val base = working ?: repoFirst ?: emptyDraft
+        val base = working ?: basePage ?: emptyDraft
         working = transform(base).copy(updatedAt = System.currentTimeMillis())
     }
 
@@ -256,14 +341,12 @@ fun JournalScreen(
         val page = snapshot ?: return
         val existing = pages.any { it.id == page.id }
         val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty()
-        if ((hasContent || existing) && page != lastSaved) {
+        if ((hasContent || existing) && page != lastSaved && page.trashedAt == null) {
             lastSaved = page
             viewModel.saveJournalPage(page)
         }
     }
 
-    // Debounced auto-save: edits persist automatically without a separate save
-    // step, like modern notebook apps.
     val snapshot = working
     LaunchedEffect(snapshot) {
         val page = snapshot ?: return@LaunchedEffect
@@ -271,8 +354,7 @@ fun JournalScreen(
         val existing = pages.any { it.id == page.id }
         val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty()
         if (!hasContent && !existing) return@LaunchedEffect
-        val sameAsRepo = pages.firstOrNull { it.id == page.id } == page
-        if (sameAsRepo) {
+        if (pages.firstOrNull { it.id == page.id } == page) {
             lastSaved = page
             return@LaunchedEffect
         }
@@ -281,25 +363,7 @@ fun JournalScreen(
         viewModel.saveJournalPage(page)
     }
 
-    val chipPages = remember(pages, working) {
-        val w = working
-        when {
-            w == null -> pages
-            pages.any { it.id == w.id } -> pages.map { if (it.id == w.id) w else it }
-            w.title.isNotBlank() || w.blocks.isNotEmpty() -> pages + w
-            else -> pages
-        }
-    }
-
-    fun switchToPage(page: JournalPage) {
-        saveNow(working)
-        working = page
-        activeTextId = null
-        pendingFocusId = null
-        showInsertSheet = false
-    }
-
-    fun addBlock(block: JournalBlock, focusText: Boolean = false) {
+    fun addBlock(block: JournalBlock, focusText: Boolean = false): String {
         val id = UUID.randomUUID().toString()
         val withId = block.copy(id = id)
         updateCurrent { it.copy(blocks = it.blocks + withId) }
@@ -307,6 +371,7 @@ fun JournalScreen(
             activeTextId = id
             if (focusText) pendingFocusId = id
         }
+        return id
     }
 
     fun updateBlock(id: String, transform: (JournalBlock) -> JournalBlock) {
@@ -321,6 +386,7 @@ fun JournalScreen(
         updateCurrent { it.copy(blocks = it.blocks.filterNot { b -> b.id == id }) }
         if (activeTextId == id) activeTextId = null
         if (mediaToEditId == id) mediaToEditId = null
+        if (inkEditId == id) inkEditId = null
         val media = listOf(block.mediaId, block.thumbId).filter { it.isNotBlank() }
         if (media.isNotEmpty() && media.any { importedMedia.contains(it) }) {
             viewModel.discardMedia(media)
@@ -333,6 +399,42 @@ fun JournalScreen(
         onBack()
     }
 
+    fun setLocked(locked: Boolean) {
+        if (locked && settings.journalPin.isEmpty()) {
+            lockAfterPin = true
+            setPinDialog = true
+        } else {
+            updateCurrent { it.copy(locked = locked) }
+            if (locked) JournalUnlockSession.lock(current.id) else JournalUnlockSession.unlock(current.id)
+        }
+    }
+
+    fun exportAs(format: JournalExportFormat) {
+        if (exporting) return
+        exporting = true
+        val target = current
+        Toast.makeText(context, context.getString(R.string.journal_exporting), Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val file = exportJournalNote(context, target, photoStore, format)
+            exporting = false
+            if (file != null) {
+                shareJournalExport(context, file, format)
+            } else {
+                Toast.makeText(context, context.getString(R.string.journal_export_failed), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun shareText() {
+        val text = buildNoteShareText(current)
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_SUBJECT, current.title.ifBlank { DateFormatters.jalaliWithWeekday(jalaliDate) })
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        runCatching { context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.journal_share))) }
+    }
+
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             viewModel.importPhoto(uri) { newId ->
@@ -342,7 +444,7 @@ fun JournalScreen(
                         JournalBlock(
                             kind = JournalBlockKind.PHOTO,
                             mediaId = newId,
-                            color = PaperInk,
+                            color = 0xFF2B2740,
                             widthFraction = 1f,
                             rotation = 0f,
                             shadow = false,
@@ -362,7 +464,7 @@ fun JournalScreen(
                             kind = JournalBlockKind.VIDEO,
                             mediaId = newId,
                             thumbId = photoStore.thumbnailId(newId),
-                            color = PaperInk,
+                            color = 0xFF2B2740,
                             widthFraction = 1f,
                             rotation = 0f,
                             shadow = false,
@@ -373,83 +475,144 @@ fun JournalScreen(
         }
     }
 
+    val gatedPage = lockedBase?.takeIf { !unlocked }
+    if (gatedPage != null) {
+        LockedNoteGate(
+            page = gatedPage,
+            expectedPin = settings.journalPin,
+            inkColor = inkColor,
+            background = pageBackground,
+            date = date,
+            onBack = onBack,
+            onUnlocked = {
+                JournalUnlockSession.unlock(gatedPage.id)
+                unlocked = true
+            },
+        )
+        return
+    }
+
+    BackHandler { finish() }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .testTag(JOURNAL_SCREEN_TEST_TAG)
-            .background(MaterialTheme.colorScheme.background)
+            .background(pageBackground)
             .imePadding(),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = ::finish) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = inkColor)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.journal_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    text = stringResource(R.string.journal_note_title),
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    color = inkColor,
                 )
                 Text(
-                    text = DateFormatters.jalaliWithWeekday(ir.timeir.domain.calendar.JalaliDate.fromGregorian(date)),
+                    text = DateFormatters.jalaliWithWeekday(jalaliDate),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = inkColor.copy(alpha = 0.65f),
+                    maxLines = 1,
                 )
             }
-            IconButton(
-                onClick = {
-                    switchToPage(
-                        JournalPage(
-                            id = UUID.randomUUID().toString(),
-                            date = date,
-                            title = "",
-                            paper = JournalPaper.LINED,
-                        ),
-                    )
-                },
-                modifier = Modifier.testTag(JOURNAL_ADD_PAGE_TEST_TAG),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.journal_new_page))
-            }
-            if (pages.any { it.id == current.id }) {
-                IconButton(onClick = { showDeleteConfirm = true }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.journal_delete_page),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
+            if (!readOnly) {
+                IconButton(
+                    onClick = { showInsertSheet = true },
+                    modifier = Modifier.testTag(JOURNAL_ADD_ITEM_TEST_TAG),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.journal_add_item), tint = inkColor)
                 }
             }
-        }
-
-        if (chipPages.size > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                chipPages.forEachIndexed { index, page ->
-                    FilterChip(
-                        selected = page.id == current.id,
-                        onClick = { switchToPage(page) },
-                        label = {
-                            Text(
-                                text = page.title.ifBlank {
-                                    stringResource(
-                                        R.string.journal_page_label,
-                                        PersianDigits.toPersian(index + 1),
-                                    )
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            IconButton(onClick = { readOnly = !readOnly }) {
+                Icon(
+                    imageVector = if (readOnly) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                    contentDescription = stringResource(
+                        if (readOnly) R.string.journal_read_mode_exit else R.string.journal_read_mode,
+                    ),
+                    tint = inkColor,
+                )
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.journal_more), tint = inkColor)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_menu_template)) },
+                        onClick = { menuOpen = false; templateDialog = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_menu_background)) },
+                        onClick = { menuOpen = false; backgroundDialog = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_menu_folder)) },
+                        onClick = { menuOpen = false; folderDialog = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_menu_tags)) },
+                        onClick = { menuOpen = false; tagsDialog = true },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(if (current.favorite) R.string.journal_action_unfavorite else R.string.journal_action_favorite))
                         },
-                        modifier = Modifier.widthIn(max = 170.dp),
+                        onClick = {
+                            menuOpen = false
+                            updateCurrent { it.copy(favorite = !it.favorite) }
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(if (current.pinned) R.string.journal_action_unpin else R.string.journal_action_pin))
+                        },
+                        onClick = {
+                            menuOpen = false
+                            updateCurrent { it.copy(pinned = !it.pinned) }
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(if (current.locked) R.string.journal_action_unlock else R.string.journal_action_lock))
+                        },
+                        onClick = {
+                            menuOpen = false
+                            setLocked(!current.locked)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_share)) },
+                        onClick = { menuOpen = false; shareText() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_export_image)) },
+                        enabled = !exporting,
+                        leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
+                        onClick = { menuOpen = false; exportAs(JournalExportFormat.PNG) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_export_pdf)) },
+                        enabled = !exporting,
+                        leadingIcon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
+                        onClick = { menuOpen = false; exportAs(JournalExportFormat.PDF) },
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.journal_action_delete), color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            menuOpen = false
+                            val saved = pages.any { it.id == current.id }
+                            working = null
+                            if (saved) viewModel.trashJournalPage(current.id)
+                            onBack()
+                        },
                     )
                 }
             }
@@ -459,11 +622,12 @@ fun JournalScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 2.dp),
         ) {
             val items = remember(current.blocks) { buildJournalDocItems(current.blocks) }
             JournalSheet(
                 paper = current.paper,
+                backgroundColor = current.backgroundColor,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Column(
@@ -473,22 +637,23 @@ fun JournalScreen(
                     BasicTextField(
                         value = current.title,
                         onValueChange = { value -> updateCurrent { it.copy(title = value) } },
+                        enabled = !readOnly,
                         textStyle = MaterialTheme.typography.headlineSmall.copy(
                             fontFamily = Vazirmatn,
                             fontWeight = FontWeight.Bold,
-                            color = Color(PaperInk),
+                            color = inkColor,
                         ),
-                        cursorBrush = SolidColor(Color(0xFF6D5DF6)),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { inner ->
                             Box {
                                 if (current.title.isEmpty()) {
                                     Text(
-                                        text = stringResource(R.string.journal_page_title_placeholder),
+                                        text = DateFormatters.jalaliWithWeekday(jalaliDate),
                                         style = MaterialTheme.typography.headlineSmall.copy(
                                             fontFamily = Vazirmatn,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(PaperMuted).copy(alpha = 0.65f),
+                                            color = inkColor.copy(alpha = 0.5f),
                                         ),
                                     )
                                 }
@@ -496,13 +661,20 @@ fun JournalScreen(
                             }
                         },
                     )
+                    if (current.title.isNotBlank()) {
+                        Text(
+                            text = DateFormatters.jalaliWithWeekday(jalaliDate),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = Vazirmatn),
+                            color = inkColor.copy(alpha = 0.55f),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
 
                     if (items.isEmpty()) {
                         Text(
                             text = stringResource(R.string.journal_free_empty_hint),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Vazirmatn),
-                            color = Color(PaperMuted),
+                            color = inkColor.copy(alpha = 0.65f),
                             modifier = Modifier.padding(vertical = 18.dp),
                         )
                     }
@@ -515,7 +687,9 @@ fun JournalScreen(
                                     TextBlockEditor(
                                         block = block,
                                         number = item.number,
-                                        active = block.id == activeTextId,
+                                        active = block.id == activeTextId && !readOnly,
+                                        readOnly = readOnly,
+                                        pageBackground = pageBackground,
                                         autoFocus = block.id == pendingFocusId,
                                         onFocused = {
                                             activeTextId = block.id
@@ -527,14 +701,25 @@ fun JournalScreen(
                                 is JournalDocItem.MediaGroup -> {
                                     AutoMediaGallery(
                                         blocks = item.blocks,
+                                        readOnly = readOnly,
+                                        pageBackground = pageBackground,
                                         onDelete = { block -> removeBlock(block.id) },
                                         onEdit = { block -> mediaToEditId = block.id },
+                                    )
+                                }
+                                is JournalDocItem.Ink -> {
+                                    InkBlockView(
+                                        block = item.block,
+                                        readOnly = readOnly,
+                                        pageBackground = pageBackground,
+                                        onOpen = { inkEditId = item.block.id },
+                                        onDelete = { removeBlock(item.block.id) },
                                     )
                                 }
                                 is JournalDocItem.Divider -> {
                                     HorizontalDivider(
                                         modifier = Modifier.padding(vertical = 10.dp),
-                                        color = Color(0xFF6D5DF6).copy(alpha = 0.35f),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                                         thickness = 1.5.dp,
                                     )
                                 }
@@ -548,37 +733,16 @@ fun JournalScreen(
         }
 
         val activeText = current.blocks.firstOrNull { it.id == activeTextId && it.kind == JournalBlockKind.TEXT }
-        if (activeText != null) {
+        if (activeText != null && !readOnly) {
             JournalTextToolbar(
                 block = activeText,
                 onChange = { transform -> updateBlock(activeText.id, transform) },
                 onDelete = { removeBlock(activeText.id) },
             )
         }
-
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            shadowElevation = 6.dp,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalButton(
-                    onClick = { showInsertSheet = true },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.weight(1f).testTag(JOURNAL_ADD_ITEM_TEST_TAG),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.journal_add_item), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
     }
 
-    if (showInsertSheet) {
+    if (showInsertSheet && !readOnly) {
         InsertItemSheet(
             onDismiss = { showInsertSheet = false },
             onAddText = { style ->
@@ -598,7 +762,7 @@ fun JournalScreen(
                         fontSize = size,
                         bold = bold,
                         italic = italic,
-                        color = PaperInk,
+                        color = 0xFF2B2740,
                     ),
                     focusText = true,
                 )
@@ -606,6 +770,10 @@ fun JournalScreen(
             onAddDivider = {
                 showInsertSheet = false
                 addBlock(JournalBlock(kind = JournalBlockKind.DIVIDER))
+            },
+            onAddInk = {
+                showInsertSheet = false
+                inkEditId = addBlock(JournalBlock(kind = JournalBlockKind.INK))
             },
             onAddPhoto = {
                 showInsertSheet = false
@@ -633,7 +801,7 @@ fun JournalScreen(
                             JournalBlock(
                                 kind = JournalBlockKind.DRAWING,
                                 mediaId = newId,
-                                color = PaperInk,
+                                color = 0xFF2B2740,
                                 widthFraction = 1f,
                                 rotation = 0f,
                                 shadow = false,
@@ -656,29 +824,618 @@ fun JournalScreen(
         )
     }
 
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.journal_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.journal_delete_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    viewModel.deleteJournalPage(current.id)
-                    working = null
-                    lastSaved = null
-                    activeTextId = null
-                }) {
-                    Text(stringResource(R.string.journal_delete_page), color = MaterialTheme.colorScheme.error)
-                }
+    val inkBlock = inkEditId?.let { id -> current.blocks.firstOrNull { it.id == id && it.kind == JournalBlockKind.INK } }
+    if (inkBlock != null) {
+        JournalInkCanvasDialog(
+            initialStrokes = inkBlock.ink,
+            background = pageBackground,
+            onSave = { strokes ->
+                updateBlock(inkBlock.id) { it.copy(ink = strokes) }
+                inkEditId = null
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
+            onDismiss = { inkEditId = null },
+        )
+    }
+
+    if (templateDialog) {
+        TemplatePickerDialog(
+            current = current.paper,
+            onDismiss = { templateDialog = false },
+            onPick = { paper ->
+                updateCurrent { it.copy(paper = paper) }
+                templateDialog = false
+            },
+        )
+    }
+
+    if (backgroundDialog) {
+        BackgroundPickerDialog(
+            current = current.backgroundColor,
+            onDismiss = { backgroundDialog = false },
+            onPick = { color ->
+                updateCurrent { it.copy(backgroundColor = color) }
+                backgroundDialog = false
+            },
+        )
+    }
+
+    if (folderDialog) {
+        JournalFolderDialog(
+            initial = current.folder,
+            folders = allFolders,
+            onDismiss = { folderDialog = false },
+            onPick = { folder ->
+                updateCurrent { it.copy(folder = folder) }
+                folderDialog = false
+            },
+        )
+    }
+
+    if (tagsDialog) {
+        JournalTagsDialog(
+            initial = current.tags,
+            onDismiss = { tagsDialog = false },
+            onSaveTags = { tags ->
+                updateCurrent { it.copy(tags = tags) }
+                tagsDialog = false
+            },
+        )
+    }
+
+    if (setPinDialog) {
+        JournalSetPinDialog(
+            onDismiss = { setPinDialog = false },
+            onSet = { pin ->
+                scope.launch {
+                    container.settingsRepository.setJournalPin(pin)
+                    if (lockAfterPin) {
+                        updateCurrent { it.copy(locked = true) }
+                        JournalUnlockSession.lock(current.id)
+                    }
+                    setPinDialog = false
                 }
             },
         )
     }
+}
+
+private fun buildNoteShareText(page: JournalPage): String = buildString {
+    val jalali = JalaliDate.fromGregorian(page.date)
+    appendLine(page.title.ifBlank { DateFormatters.jalaliWithWeekday(jalali) })
+    appendLine(DateFormatters.jalaliWithWeekday(jalali))
+    appendLine()
+    page.blocks.forEach { block ->
+        when (block.kind) {
+            JournalBlockKind.TEXT -> if (block.text.isNotBlank()) appendLine(block.text)
+            JournalBlockKind.DIVIDER -> appendLine("----------------")
+            JournalBlockKind.INK -> appendLine("[نوشتهٔ دستی]")
+            JournalBlockKind.PHOTO -> appendLine("[عکس] ${block.caption}".trim())
+            JournalBlockKind.VIDEO -> appendLine("[ویدیو] ${block.caption}".trim())
+            JournalBlockKind.DRAWING -> appendLine("[نقاشی] ${block.caption}".trim())
+        }
+    }
+}
+
+@Composable
+private fun InkBlockView(
+    block: JournalBlock,
+    readOnly: Boolean,
+    pageBackground: Color,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val inkColor = readableInkColor(0xFF2B2740, pageBackground)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .aspectRatio(INK_ASPECT_RATIO)
+            .clip(RoundedCornerShape(18.dp))
+            .background(pageBackground)
+            .border(1.dp, inkColor.copy(alpha = 0.18f), RoundedCornerShape(18.dp))
+            .then(if (!readOnly) Modifier.clickable(onClick = onOpen) else Modifier),
+    ) {
+        if (block.ink.isEmpty()) {
+            Text(
+                text = stringResource(R.string.journal_ink_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = inkColor.copy(alpha = 0.55f),
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawInkStrokes(block.ink, pageBackground)
+            }
+        }
+        if (!readOnly) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.journal_remove_block),
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawInkStrokes(strokes: List<JournalInkStroke>, background: Color) {
+    strokes.forEach { stroke -> drawInkStroke(stroke, background) }
+}
+
+private fun DrawScope.drawInkStroke(stroke: JournalInkStroke, background: Color) {
+    if (stroke.points.size < 4) return
+    val path = Path()
+    var first = true
+    var i = 0
+    while (i + 1 < stroke.points.size) {
+        val x = stroke.points[i] * size.width
+        val y = stroke.points[i + 1] * size.height
+        if (first) {
+            path.moveTo(x, y)
+            first = false
+        } else {
+            path.lineTo(x, y)
+        }
+        i += 2
+    }
+    val highlighter = stroke.tool == JournalInkTool.HIGHLIGHTER
+    val color = readableInkColor(stroke.color, background).copy(
+        alpha = when (stroke.tool) {
+            JournalInkTool.HIGHLIGHTER -> stroke.opacity.coerceIn(0.15f, 0.55f)
+            JournalInkTool.MARKER -> stroke.opacity.coerceIn(0.25f, 0.9f)
+            JournalInkTool.PENCIL -> stroke.opacity.coerceIn(0.35f, 0.9f)
+            JournalInkTool.PEN -> stroke.opacity.coerceIn(0.2f, 1f)
+        },
+    )
+    val widthFactor = when (stroke.tool) {
+        JournalInkTool.HIGHLIGHTER -> 2.4f
+        JournalInkTool.MARKER -> 1.9f
+        JournalInkTool.PENCIL -> 0.7f
+        JournalInkTool.PEN -> 1f
+    }
+    val width = max(1.5f, stroke.width * size.width * widthFactor)
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(
+            width = width,
+            cap = if (stroke.tool == JournalInkTool.HIGHLIGHTER || stroke.tool == JournalInkTool.MARKER) {
+                StrokeCap.Square
+            } else {
+                StrokeCap.Round
+            },
+            join = StrokeJoin.Round,
+        ),
+    )
+}
+
+@Composable
+private fun JournalInkCanvasDialog(
+    initialStrokes: List<JournalInkStroke>,
+    background: Color,
+    onSave: (List<JournalInkStroke>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val inkColor = readableInkColor(0xFF2B2740, background)
+    val strokes = remember { mutableStateListOf<JournalInkStroke>().apply { addAll(initialStrokes) } }
+    val undoStack = remember { mutableStateListOf<List<JournalInkStroke>>() }
+    val redoStack = remember { mutableStateListOf<List<JournalInkStroke>>() }
+    var current by remember { mutableStateOf<JournalInkStroke?>(null) }
+    var tool by remember { mutableStateOf(JournalInkTool.PEN) }
+    var eraser by remember { mutableStateOf(false) }
+    var color by remember { mutableStateOf(0xFF2B2740) }
+    var width by remember { mutableFloatStateOf(0.015f) }
+    var opacity by remember { mutableFloatStateOf(1f) }
+
+    fun commit(newList: List<JournalInkStroke>) {
+        undoStack.add(strokes.toList())
+        if (undoStack.size > 60) undoStack.removeAt(0)
+        redoStack.clear()
+        strokes.clear()
+        strokes.addAll(newList)
+    }
+
+    fun undo() {
+        val prev = undoStack.removeLastOrNull() ?: return
+        redoStack.add(strokes.toList())
+        strokes.clear()
+        strokes.addAll(prev)
+    }
+
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.add(strokes.toList())
+        strokes.clear()
+        strokes.addAll(next)
+    }
+
+    fun eraseNear(nx: Float, ny: Float) {
+        val removed = strokes.filter { stroke ->
+            var hit = false
+            var i = 0
+            while (i + 1 < stroke.points.size) {
+                val dx = stroke.points[i] - nx
+                val dy = stroke.points[i + 1] - ny
+                if (abs(dx) < 0.04f + stroke.width && abs(dy) < 0.05f + stroke.width) {
+                    hit = true
+                    break
+                }
+                i += 2
+            }
+            hit
+        }
+        if (removed.isNotEmpty()) commit(strokes.filterNot { it in removed })
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(background)
+                .imePadding()
+                .testTag(JOURNAL_INK_DIALOG_TEST_TAG),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel), tint = inkColor)
+                }
+                Text(
+                    text = stringResource(R.string.journal_ink_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = inkColor,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = { onSave(strokes.toList()) }, shape = RoundedCornerShape(16.dp)) {
+                    Text(stringResource(R.string.journal_done))
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(INK_ASPECT_RATIO)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(background)
+                        .border(1.dp, inkColor.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
+                        .pointerInput(eraser, tool, color, width, opacity) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                val w = size.width.toFloat().coerceAtLeast(1f)
+                                val h = size.height.toFloat().coerceAtLeast(1f)
+                                val startX = down.position.x / w
+                                val startY = down.position.y / h
+                                if (eraser) {
+                                    eraseNear(startX, startY)
+                                    drag(down.id) { change ->
+                                        eraseNear(change.position.x / w, change.position.y / h)
+                                        change.consume()
+                                    }
+                                } else {
+                                    var points = mutableListOf(startX, startY)
+                                    current = JournalInkStroke(
+                                        points = points.toList(),
+                                        color = color,
+                                        width = width,
+                                        opacity = if (tool == JournalInkTool.HIGHLIGHTER) opacity * 0.5f else opacity,
+                                        tool = tool,
+                                    )
+                                    drag(down.id) { change ->
+                                        points = (points + listOf(change.position.x / w, change.position.y / h)).toMutableList()
+                                        current = current?.copy(points = points.toList())
+                                        change.consume()
+                                    }
+                                    current?.let { stroke ->
+                                        if (stroke.points.size >= 4) commit(strokes + stroke)
+                                    }
+                                    current = null
+                                }
+                            }
+                        },
+                ) {
+                    drawInkStrokes(strokes, background)
+                    current?.let { drawInkStroke(it, background) }
+                }
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                tonalElevation = 2.dp,
+                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        listOf(
+                            Triple(JournalInkTool.PEN, R.string.journal_ink_pen, 0.015f),
+                            Triple(JournalInkTool.PENCIL, R.string.journal_ink_pencil, 0.008f),
+                            Triple(JournalInkTool.MARKER, R.string.journal_ink_marker, 0.03f),
+                            Triple(JournalInkTool.HIGHLIGHTER, R.string.journal_ink_highlighter, 0.045f),
+                        ).forEach { (inkTool, label, defaultWidth) ->
+                            FilterChip(
+                                selected = !eraser && tool == inkTool,
+                                onClick = {
+                                    eraser = false
+                                    tool = inkTool
+                                    width = defaultWidth
+                                },
+                                label = { Text(stringResource(label)) },
+                                leadingIcon = if (inkTool == JournalInkTool.PEN) {
+                                    { Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                        FilterChip(
+                            selected = eraser,
+                            onClick = { eraser = true },
+                            label = { Text(stringResource(R.string.journal_ink_eraser)) },
+                        )
+                        JournalInkColors.forEach { ink ->
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(ink))
+                                    .border(
+                                        width = if (color == ink) 3.dp else 1.dp,
+                                        color = if (color == ink) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                        shape = CircleShape,
+                                    )
+                                    .clickable {
+                                        color = ink
+                                        eraser = false
+                                    },
+                            )
+                        }
+                        TextButton(onClick = { undo() }, enabled = undoStack.isNotEmpty()) {
+                            Text(stringResource(R.string.journal_undo))
+                        }
+                        TextButton(onClick = { redo() }, enabled = redoStack.isNotEmpty()) {
+                            Text(stringResource(R.string.journal_redo))
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.journal_ink_thickness),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = width,
+                            onValueChange = { width = it },
+                            valueRange = 0.004f..0.06f,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.journal_ink_opacity),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Slider(
+                            value = opacity,
+                            onValueChange = { opacity = it },
+                            valueRange = 0.2f..1f,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockedNoteGate(
+    page: JournalPage,
+    expectedPin: String,
+    inkColor: Color,
+    background: Color,
+    date: LocalDate,
+    onBack: () -> Unit,
+    onUnlocked: () -> Unit,
+) {
+    var prompt by remember { mutableStateOf(true) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(background)
+            .testTag(JOURNAL_SCREEN_TEST_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 32.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = inkColor,
+                modifier = Modifier.size(54.dp),
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.journal_locked_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = inkColor,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.journal_locked_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = inkColor.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = DateFormatters.jalaliWithWeekday(JalaliDate.fromGregorian(date)),
+                style = MaterialTheme.typography.bodySmall,
+                color = inkColor.copy(alpha = 0.55f),
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(onClick = { prompt = true }, shape = RoundedCornerShape(16.dp)) {
+                Text(stringResource(R.string.journal_locked_unlock_action))
+            }
+        }
+    }
+    if (prompt) {
+        JournalEnterPinDialog(
+            expectedPin = expectedPin,
+            onDismiss = onBack,
+            onUnlocked = {
+                prompt = false
+                onUnlocked()
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TemplatePickerDialog(
+    current: JournalPaper,
+    onDismiss: () -> Unit,
+    onPick: (JournalPaper) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.journal_template_title)) },
+        text = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                JournalPaper.entries.forEach { paper ->
+                    FilterChip(
+                        selected = current == paper,
+                        onClick = { onPick(paper) },
+                        label = { Text(paperLabel(paper)) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun BackgroundPickerDialog(
+    current: Long,
+    onDismiss: () -> Unit,
+    onPick: (Long) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.journal_background_title)) },
+        text = {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    JournalBackgrounds.take(4).forEach { bg ->
+                        BackgroundSwatch(bg, current == bg) { onPick(bg) }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    JournalBackgrounds.drop(4).forEach { bg ->
+                        BackgroundSwatch(bg, current == bg) { onPick(bg) }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.journal_background_default),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun BackgroundSwatch(value: Long, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val background = if (value == 0L) scheme.background else Color(value)
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(background)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) scheme.primary else scheme.outline,
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (value == 0L) {
+            Text("A", style = MaterialTheme.typography.labelMedium, color = scheme.onBackground)
+        }
+    }
+}
+
+@Composable
+private fun JournalTagsDialog(
+    initial: List<String>,
+    onDismiss: () -> Unit,
+    onSaveTags: (List<String>) -> Unit,
+) {
+    var text by remember { mutableStateOf(initial.joinToString("، ")) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.journal_tags_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.journal_tags_label)) },
+                placeholder = { Text(stringResource(R.string.journal_tags_placeholder)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val tags = text.split('،', ',', ' ')
+                    .map { it.trim().trimStart('#') }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                onSaveTags(tags)
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -687,6 +1444,7 @@ private fun InsertItemSheet(
     onDismiss: () -> Unit,
     onAddText: (JournalBlockStyle) -> Unit,
     onAddDivider: () -> Unit,
+    onAddInk: () -> Unit,
     onAddPhoto: () -> Unit,
     onAddVideo: () -> Unit,
     onAddDrawing: () -> Unit,
@@ -738,6 +1496,14 @@ private fun InsertItemSheet(
                     }
                 }
                 FilledTonalButton(
+                    onClick = onAddInk,
+                    modifier = Modifier.testTag(JOURNAL_INSERT_INK_TEST_TAG),
+                ) {
+                    Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.journal_add_ink))
+                }
+                FilledTonalButton(
                     onClick = onAddDivider,
                     modifier = Modifier.testTag(JOURNAL_INSERT_DIVIDER_TEST_TAG),
                 ) {
@@ -768,17 +1534,20 @@ private fun TextBlockEditor(
     block: JournalBlock,
     number: Int?,
     active: Boolean,
+    readOnly: Boolean,
+    pageBackground: Color,
     autoFocus: Boolean,
     onFocused: () -> Unit,
     onChange: ((JournalBlock) -> JournalBlock) -> Unit,
 ) {
     val focusRequester = remember(block.id) { FocusRequester() }
     LaunchedEffect(autoFocus) {
-        if (autoFocus) {
+        if (autoFocus && !readOnly) {
             runCatching { focusRequester.requestFocus() }
         }
     }
-    val style = journalTextStyle(block)
+    val style = journalTextStyle(block, pageBackground)
+    val adaptedInk = readableInkColor(0xFF2B2740, pageBackground)
     val placeholder = stringResource(
         when (block.style) {
             JournalBlockStyle.TITLE -> R.string.journal_placeholder_title
@@ -795,8 +1564,9 @@ private fun TextBlockEditor(
         BasicTextField(
             value = block.text,
             onValueChange = { text -> onChange { it.copy(text = text) } },
+            enabled = !readOnly,
             textStyle = style,
-            cursorBrush = SolidColor(Color(0xFF6D5DF6)),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
@@ -812,7 +1582,7 @@ private fun TextBlockEditor(
                     if (block.text.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = style.copy(color = Color(PaperMuted).copy(alpha = 0.7f)),
+                            style = style.copy(color = adaptedInk.copy(alpha = 0.45f)),
                         )
                     }
                     field()
@@ -826,17 +1596,22 @@ private fun TextBlockEditor(
         .clip(RoundedCornerShape(12.dp))
         .border(
             width = if (active) 1.dp else 0.dp,
-            color = if (active) Color(0xFF6D5DF6).copy(alpha = 0.55f) else Color.Transparent,
+            color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else Color.Transparent,
             shape = RoundedCornerShape(12.dp),
         )
-        .padding(horizontal = 4.dp, vertical = 3.dp)
+        .padding(
+            start = (4 + block.indent.coerceIn(0, 6) * 20).dp,
+            end = 4.dp,
+            top = 3.dp,
+            bottom = 3.dp,
+        )
 
     when (block.style) {
         JournalBlockStyle.QUOTE -> {
             Row(
                 modifier = rowModifier
                     .height(IntrinsicSize.Min)
-                    .background(Color(0xFF6D5DF6).copy(alpha = 0.06f), RoundedCornerShape(12.dp)),
+                    .background(adaptedInk.copy(alpha = 0.07f), RoundedCornerShape(12.dp)),
                 verticalAlignment = Alignment.Top,
             ) {
                 Box(
@@ -851,10 +1626,11 @@ private fun TextBlockEditor(
                 Box(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) { inner() }
             }
         }
-        JournalBlockStyle.BULLET -> ListRow(rowModifier, marker = "•", inner)
+        JournalBlockStyle.BULLET -> ListRow(rowModifier, marker = "•", markerColor = adaptedInk, inner)
         JournalBlockStyle.NUMBERED -> ListRow(
             rowModifier,
             marker = PersianDigits.toPersian(number ?: 1) + ".",
+            markerColor = adaptedInk,
             inner,
         )
         JournalBlockStyle.CHECKLIST -> {
@@ -868,13 +1644,17 @@ private fun TextBlockEditor(
                         .padding(top = 3.dp)
                         .size(24.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(if (checked) Color(0xFF6D5DF6) else Color.Transparent)
+                        .background(if (checked) MaterialTheme.colorScheme.primary else Color.Transparent)
                         .border(
                             width = 1.5.dp,
-                            color = if (checked) Color(0xFF6D5DF6) else Color(0xFF8F89A8),
+                            color = if (checked) MaterialTheme.colorScheme.primary else adaptedInk.copy(alpha = 0.5f),
                             shape = RoundedCornerShape(7.dp),
                         )
-                        .clickable { onChange { it.copy(checked = !it.checked) } },
+                        .then(
+                            if (readOnly) Modifier else Modifier.clickable {
+                                onChange { it.copy(checked = !it.checked) }
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (checked) {
@@ -898,13 +1678,14 @@ private fun TextBlockEditor(
 private fun ListRow(
     modifier: Modifier,
     marker: String,
+    markerColor: Color,
     inner: @Composable () -> Unit,
 ) {
     Row(modifier = modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
         Text(
             text = marker,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color(0xFF6D5DF6),
+            color = markerColor,
             modifier = Modifier.widthIn(min = 24.dp).padding(top = 1.dp),
         )
         Spacer(modifier = Modifier.width(4.dp))
@@ -915,9 +1696,12 @@ private fun ListRow(
 @Composable
 private fun AutoMediaGallery(
     blocks: List<JournalBlock>,
+    readOnly: Boolean,
+    pageBackground: Color,
     onDelete: (JournalBlock) -> Unit,
     onEdit: (JournalBlock) -> Unit,
 ) {
+    var playingVideoId by remember { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -927,8 +1711,11 @@ private fun AutoMediaGallery(
                 MediaCell(
                     block = blocks.first(),
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                    readOnly = readOnly,
+                    pageBackground = pageBackground,
                     onDelete = onDelete,
                     onEdit = onEdit,
+                    onPlayVideo = { playingVideoId = it.mediaId },
                 )
             }
             blocks.size == 2 -> {
@@ -940,8 +1727,11 @@ private fun AutoMediaGallery(
                         MediaCell(
                             block = block,
                             modifier = Modifier.weight(1f).aspectRatio(1f),
+                            readOnly = readOnly,
+                            pageBackground = pageBackground,
                             onDelete = onDelete,
                             onEdit = onEdit,
+                            onPlayVideo = { playingVideoId = it.mediaId },
                         )
                     }
                 }
@@ -952,8 +1742,11 @@ private fun AutoMediaGallery(
                 MediaCell(
                     block = featured,
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                    readOnly = readOnly,
+                    pageBackground = pageBackground,
                     onDelete = onDelete,
                     onEdit = onEdit,
+                    onPlayVideo = { playingVideoId = it.mediaId },
                 )
                 rest.chunked(2).forEach { pair ->
                     Row(
@@ -964,8 +1757,11 @@ private fun AutoMediaGallery(
                             MediaCell(
                                 block = block,
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
+                                readOnly = readOnly,
+                                pageBackground = pageBackground,
                                 onDelete = onDelete,
                                 onEdit = onEdit,
+                                onPlayVideo = { playingVideoId = it.mediaId },
                             )
                         }
                         if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
@@ -974,15 +1770,22 @@ private fun AutoMediaGallery(
             }
         }
     }
+    playingVideoId?.let { id ->
+        JournalVideoDialog(videoId = id, onDismiss = { playingVideoId = null })
+    }
 }
 
 @Composable
 private fun MediaCell(
     block: JournalBlock,
     modifier: Modifier,
+    readOnly: Boolean,
+    pageBackground: Color,
     onDelete: (JournalBlock) -> Unit,
     onEdit: (JournalBlock) -> Unit,
+    onPlayVideo: (JournalBlock) -> Unit,
 ) {
+    val inkColor = readableInkColor(0xFF2B2740, pageBackground)
     Column(modifier = modifier) {
         Box(
             modifier = Modifier
@@ -998,12 +1801,14 @@ private fun MediaCell(
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     if (block.kind == JournalBlockKind.DRAWING) {
-                        Color(0xFFF7F2EA)
+                        if (pageBackground.luminance() > 0.5f) Color(0xFFF7F2EA) else Color(0xFF2C2939)
                     } else {
                         Color(0xFF1D1A2D).copy(alpha = 0.06f)
                     },
                 )
-                .clickable { onEdit(block) },
+                .clickable(enabled = !readOnly || block.kind == JournalBlockKind.VIDEO) {
+                    if (readOnly) onPlayVideo(block) else onEdit(block)
+                },
         ) {
             val mediaId = if (block.kind == JournalBlockKind.VIDEO) block.thumbId else block.mediaId
             PhotoImage(
@@ -1040,22 +1845,24 @@ private fun MediaCell(
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable { onDelete(block) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.journal_remove_block),
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
+            if (!readOnly) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable { onDelete(block) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.journal_remove_block),
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
         if (block.caption.isNotBlank()) {
@@ -1063,7 +1870,7 @@ private fun MediaCell(
             Text(
                 text = block.caption,
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = Vazirmatn),
-                color = Color(PaperInk).copy(alpha = 0.85f),
+                color = inkColor.copy(alpha = 0.85f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1254,6 +2061,33 @@ private fun JournalTextToolbar(
                         contentDescription = stringResource(R.string.journal_align_end),
                     )
                 }
+                ToolButton(
+                    active = block.align == JournalAlign.JUSTIFY,
+                    onClick = { onChange { it.copy(align = JournalAlign.JUSTIFY) } },
+                ) {
+                    Icon(
+                        Icons.Filled.FormatAlignJustify,
+                        contentDescription = stringResource(R.string.journal_align_justify),
+                    )
+                }
+                ToolButton(
+                    active = block.indent > 0,
+                    onClick = { onChange { it.copy(indent = (it.indent + 1).coerceAtMost(6)) } },
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.FormatIndentIncrease,
+                        contentDescription = stringResource(R.string.journal_indent_increase),
+                    )
+                }
+                ToolButton(
+                    active = false,
+                    onClick = { onChange { it.copy(indent = (it.indent - 1).coerceAtLeast(0)) } },
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.FormatIndentDecrease,
+                        contentDescription = stringResource(R.string.journal_indent_decrease),
+                    )
+                }
                 FilterChip(
                     selected = block.direction == JournalDirection.RTL,
                     onClick = {
@@ -1376,5 +2210,16 @@ private fun fontLabel(font: JournalFont): String = stringResource(
         JournalFont.VAZIR -> R.string.journal_font_vazir
         JournalFont.LALEZAR -> R.string.journal_font_lalezar
         JournalFont.AREF -> R.string.journal_font_aref
+    },
+)
+
+@Composable
+private fun paperLabel(paper: JournalPaper): String = stringResource(
+    when (paper) {
+        JournalPaper.PLAIN -> R.string.journal_paper_plain
+        JournalPaper.LINED -> R.string.journal_paper_lined
+        JournalPaper.DOTTED -> R.string.journal_paper_dotted
+        JournalPaper.GRID -> R.string.journal_paper_grid
+        JournalPaper.DIARY -> R.string.journal_paper_diary
     },
 )

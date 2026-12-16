@@ -35,19 +35,28 @@ object PlannerQueries {
     fun anniversariesOn(data: PlannerData, date: LocalDate): List<Anniversary> =
         data.anniversaries.filter { AnniversaryDates.occursOn(it, date) }
 
-    /** Journal pages of one day, oldest first. */
+    /** Active journal pages of one day, oldest first (trashed pages excluded). */
     fun journalPagesOn(data: PlannerData, date: LocalDate): List<JournalPage> =
-        data.journal.filter { it.date == date }.sortedBy { it.createdAt }
+        data.journal.filter { it.date == date && it.trashedAt == null }.sortedBy { it.createdAt }
 
-    /** The whole journal ordered like a book: by day, then by creation time. */
+    /** The whole active journal ordered like a book: by day, then by creation time. */
     fun journalPagesSorted(data: PlannerData): List<JournalPage> =
-        data.journal.sortedWith(compareBy<JournalPage> { it.date }.thenBy { it.createdAt })
+        data.journal.filter { it.trashedAt == null }
+            .sortedWith(compareBy<JournalPage> { it.date }.thenBy { it.createdAt })
 
-    /** All journal pages grouped by day, newest day first. */
+    /** Active journal pages grouped by day, newest day first. */
     fun journalByDay(data: PlannerData): List<Pair<LocalDate, List<JournalPage>>> =
-        data.journal.groupBy { it.date }.entries
+        data.journal.filter { it.trashedAt == null }.groupBy { it.date }.entries
             .sortedByDescending { it.key }
             .map { (date, pages) -> date to pages.sortedBy { it.createdAt } }
+
+    /** All active (non-trashed) journal entries for the library screen. */
+    fun activeJournal(data: PlannerData): List<JournalPage> =
+        data.journal.filter { it.trashedAt == null }
+
+    /** Trashed journal entries waiting in the recycle bin. */
+    fun trashedJournal(data: PlannerData): List<JournalPage> =
+        data.journal.filter { it.trashedAt != null }.sortedByDescending { it.trashedAt }
 
     /** Open tasks on or after [from], ordered by date then time. */
     fun upcomingTasks(data: PlannerData, from: LocalDate): List<TaskItem> =

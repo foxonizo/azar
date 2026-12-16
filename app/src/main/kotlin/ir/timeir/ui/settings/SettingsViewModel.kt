@@ -38,6 +38,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         settingsRepository.setAlarmSoundUri(uri)
     }
 
+    fun setAlarmVolume(volume: Float) = launch {
+        settingsRepository.setAlarmVolume(volume)
+    }
+
     fun setPrayerTimesEnabled(enabled: Boolean) = launch {
         settingsRepository.setPrayerTimesEnabled(enabled)
     }

@@ -54,9 +54,15 @@ object AlarmPlayer {
      * Starts ringing [soundUri] on the alarm stream, replacing any alarm that is
      * already ringing. Returns true when playback started.
      */
-    fun play(context: Context, soundUri: String, maxDurationMs: Long = MAX_RING_MS): Boolean {
+    fun play(
+        context: Context,
+        soundUri: String,
+        maxDurationMs: Long = MAX_RING_MS,
+        volume: Float = 1f,
+    ): Boolean {
         stop()
         val appContext = context.applicationContext
+        val level = volume.coerceIn(0f, 1f)
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -68,6 +74,7 @@ object AlarmPlayer {
             mp.setDataSource(appContext, uri)
             mp.isLooping = true
             mp.prepare()
+            mp.setVolume(level, level)
             mp.start()
             player = mp
             true

@@ -53,6 +53,7 @@ class AppContainer(context: Context) {
      * every planner or settings change, so nothing shows stale values.
      */
     suspend fun refreshDerivedState() {
+        plannerRepository.purgeExpiredTrash()
         reminderScheduler.rescheduleAll()
         dateNotification.update()
         widgetUpdater.updateAll()

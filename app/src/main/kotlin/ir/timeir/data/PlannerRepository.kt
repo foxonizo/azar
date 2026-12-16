@@ -190,6 +190,53 @@ class PlannerRepository(
         return id
     }
 
+    /** Moves a journal page to the recycle bin (recoverable for 30 days). */
+    suspend fun trashJournalPage(id: String) {
+        val timestamp = now()
+        edit { current ->
+            current.copy(
+                journal = current.journal.map {
+                    if (it.id == id) it.copy(trashedAt = timestamp, updatedAt = timestamp) else it
+                },
+            )
+        }
+    }
+
+    /** Restores a journal page from the recycle bin. */
+    suspend fun restoreJournalPage(id: String) {
+        val timestamp = now()
+        edit { current ->
+            current.copy(
+                journal = current.journal.map {
+                    if (it.id == id) it.copy(trashedAt = null, updatedAt = timestamp) else it
+                },
+            )
+        }
+    }
+
+    /** Permanently removes trash items older than 30 days and their media. */
+    suspend fun purgeExpiredTrash(nowMillis: Long = now(), maxAgeMs: Long = TRASH_RETENTION_MS) {
+        val removedMedia = ArrayList<String>()
+        edit { current ->
+            val expired = current.journal.filter {
+                val trashTime = it.trashedAt
+                trashTime != null && nowMillis - trashTime > maxAgeMs
+            }
+            if (expired.isEmpty()) return@edit current
+            val expiredIds = expired.map { it.id }.toSet()
+            val stillUsed = current.journal.asSequence()
+                .filter { it.id !in expiredIds }
+                .flatMap { it.blocks.asSequence() }
+                .flatMap { sequenceOf(it.mediaId, it.thumbId) }
+                .filter { it.isNotBlank() }
+                .toSet()
+            removedMedia += expired.flatMap { page -> page.blocks.flatMap { b -> listOf(b.mediaId, b.thumbId) } }
+                .filter { it.isNotBlank() && it !in stillUsed }
+            current.copy(journal = current.journal.filterNot { it.id in expiredIds })
+        }
+        photoStore.delete(removedMedia)
+    }
+
     /** Removes a journal page and all media only it referenced. */
     suspend fun deleteJournalPage(id: String) {
         val removedMedia = ArrayList<String>()
@@ -234,6 +281,11 @@ class PlannerRepository(
         edit { current ->
             current.copy(anniversaries = current.anniversaries.filterNot { it.id == id })
         }
+    }
+
+    companion object {
+        /** Recycle-bin retention window before automatic permanent deletion. */
+        const val TRASH_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
     }
 
     private suspend fun edit(transform: (PlannerData) -> PlannerData) {
@@ -308,6 +360,13 @@ class PlannerRepository(
             blocks = dto.blocks.mapNotNull(::decodeBlock),
             createdAt = dto.createdAt,
             updatedAt = dto.updatedAt,
+            folder = dto.folder,
+            tags = dto.tags.map { it.trim() }.filter { it.isNotBlank() }.distinct(),
+            favorite = dto.favorite,
+            pinned = dto.pinned,
+            locked = dto.locked,
+            trashedAt = dto.trashedAt,
+            backgroundColor = dto.backgroundColor,
         )
     }.getOrNull()
 
@@ -319,6 +378,13 @@ class PlannerRepository(
         blocks = page.blocks.map(::encodeBlock),
         createdAt = page.createdAt,
         updatedAt = page.updatedAt,
+        folder = page.folder,
+        tags = page.tags,
+        favorite = page.favorite,
+        pinned = page.pinned,
+        locked = page.locked,
+        trashedAt = page.trashedAt,
+        backgroundColor = page.backgroundColor,
     )
 
     private fun decodeBlock(dto: StoredBlock): JournalBlock? = runCatching {
@@ -341,12 +407,23 @@ class PlannerRepository(
             align = runCatching { JournalAlign.valueOf(dto.align) }.getOrDefault(JournalAlign.START),
             direction = runCatching { JournalDirection.valueOf(dto.direction) }
                 .getOrDefault(JournalDirection.RTL),
+            indent = dto.indent.coerceIn(0, 6),
             mediaId = dto.mediaId,
             thumbId = dto.thumbId,
             caption = dto.caption,
             widthFraction = dto.widthFraction.coerceIn(0.25f, 1f),
             rotation = dto.rotation.coerceIn(-45f, 45f),
             shadow = dto.shadow,
+            ink = dto.ink.map { stroke ->
+                ir.timeir.domain.planner.JournalInkStroke(
+                    points = stroke.points,
+                    color = stroke.color,
+                    width = stroke.width.coerceIn(0.002f, 0.2f),
+                    opacity = stroke.opacity.coerceIn(0f, 1f),
+                    tool = runCatching { ir.timeir.domain.planner.JournalInkTool.valueOf(stroke.tool) }
+                        .getOrDefault(ir.timeir.domain.planner.JournalInkTool.PEN),
+                )
+            },
         )
     }.getOrNull()
 
@@ -366,12 +443,22 @@ class PlannerRepository(
         checked = block.checked,
         align = block.align.name,
         direction = block.direction.name,
+        indent = block.indent.coerceIn(0, 6),
         mediaId = block.mediaId,
         thumbId = block.thumbId,
         caption = block.caption,
         widthFraction = block.widthFraction,
         rotation = block.rotation,
         shadow = block.shadow,
+        ink = block.ink.map { stroke ->
+            StoredInkStroke(
+                points = stroke.points,
+                color = stroke.color,
+                width = stroke.width,
+                opacity = stroke.opacity,
+                tool = stroke.tool.name,
+            )
+        },
     )
 
     /** Converts a version-1 memory into a journal page. */
@@ -471,12 +558,23 @@ private data class StoredBlock(
     val checked: Boolean = false,
     val align: String = "START",
     val direction: String = "RTL",
+    val indent: Int = 0,
     val mediaId: String = "",
     val thumbId: String = "",
     val caption: String = "",
     val widthFraction: Float = 0.72f,
     val rotation: Float = 0f,
     val shadow: Boolean = true,
+    val ink: List<StoredInkStroke> = emptyList(),
+)
+
+@Serializable
+private data class StoredInkStroke(
+    val points: List<Float> = emptyList(),
+    val color: Long = 0xFF2B2740,
+    val width: Float = 0.015f,
+    val opacity: Float = 1f,
+    val tool: String = "PEN",
 )
 
 @Serializable
@@ -488,6 +586,13 @@ private data class StoredPage(
     val blocks: List<StoredBlock> = emptyList(),
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    val folder: String = "",
+    val tags: List<String> = emptyList(),
+    val favorite: Boolean = false,
+    val pinned: Boolean = false,
+    val locked: Boolean = false,
+    val trashedAt: Long? = null,
+    val backgroundColor: Long = 0L,
 )
 
 @Serializable

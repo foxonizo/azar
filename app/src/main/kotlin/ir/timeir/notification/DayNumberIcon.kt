@@ -32,13 +32,13 @@ object DayNumberIcon {
     private const val BASE_DP = 24f
 
     /** Inset of the square from the canvas edge, so the tile never gets clipped. */
-    private const val SQUARE_INSET_FRACTION = 0.055f
+    private const val SQUARE_INSET_FRACTION = 0.02f
 
     /** Corner radius of the tile relative to its side. */
-    private const val CORNER_FRACTION = 0.20f
+    private const val CORNER_FRACTION = 0.16f
 
     /** The number's ink box is limited to this fraction of the tile side. */
-    private const val TEXT_FILL_FRACTION = 0.68f
+    private const val TEXT_FILL_FRACTION = 0.82f
 
     /**
      * The 24dp status-bar small icon: opaque white rounded square with the day

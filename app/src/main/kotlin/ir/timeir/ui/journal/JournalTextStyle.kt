@@ -14,11 +14,11 @@ import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.domain.planner.JournalDirection
 
 /** The Compose text style of a journal text block, shared by view and editor. */
-fun journalTextStyle(block: JournalBlock): TextStyle {
+fun journalTextStyle(block: JournalBlock, pageBackground: Color = PaperColor): TextStyle {
     val bold = block.bold || block.style == JournalBlockStyle.TITLE || block.style == JournalBlockStyle.SUBTITLE
     val italic = block.italic || block.style == JournalBlockStyle.QUOTE
     val checked = block.style == JournalBlockStyle.CHECKLIST && block.checked
-    val baseColor = Color(block.color)
+    val baseColor = readableInkColor(block.color, pageBackground)
     val decorations = buildList {
         if (block.underline) add(TextDecoration.Underline)
         if (block.strike || checked) add(TextDecoration.LineThrough)
@@ -36,6 +36,7 @@ fun journalTextStyle(block: JournalBlock): TextStyle {
             JournalAlign.START -> TextAlign.Start
             JournalAlign.CENTER -> TextAlign.Center
             JournalAlign.END -> TextAlign.End
+            JournalAlign.JUSTIFY -> TextAlign.Justify
         },
         textDirection = if (block.direction == JournalDirection.RTL) TextDirection.Rtl else TextDirection.Ltr,
     )
