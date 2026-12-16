@@ -22,7 +22,7 @@ Room/KSP/Hilt/Media3/WorkManager, pure `:domain`, and a release APK far below
 | --- | --- |
 | Aesthetic | One UI–style calm surfaces: warm off-white background, white cards, soft pastel accents, generous whitespace |
 | Shape | 16–24 dp rounded cards/sheets; 22 dp library cards, 18 dp paper sheet, 16 dp dialogs/buttons, pill chips |
-| Typography | Vazirmatn everywhere; Lalezar and Aref Ruqaa available for note text |
+| Typography | Vazirmatn everywhere; Lalezar, Aref Ruqaa and Noto Nastaliq Urdu available for note text; splash «آذر» uses Noto Nastaliq Urdu |
 | Direction | Full RTL (`layoutDirection="rtl"`, Persian digits via `PersianDigits`, Jalali dates via `DateFormatters`) |
 | Themes | Light / dark / system. Journal paper switches to charcoal `#211E2C` in dark theme unless the note has an explicit background colour; every text/ink colour passes through `readableInkColor()` so it stays legible when the paper flips |
 | Paper templates | Plain, ruled, dotted, grid and daily-log (`DIARY` with a soft header band), drawn behind content on a rounded sheet |
@@ -168,7 +168,7 @@ live in the page-level pen mode so there is no separate drawing screen.
 **Text toolbar (appears under the sheet when a text block is focused):**
 
 - Row 1: style chips (متن/تیتر/…/چک‌لیست) + delete.
-- Row 2: font chips (وزیر/لاله‌زار/عرف), size − / value / +, bold, italic,
+- Row 2: font chips (وزیر/لاله‌زار/عرف/نستعلیق), size − / value / +, bold, italic,
   underline, strikethrough, align start/center/end/**justify**, indent
   increase/decrease (0–6 levels), RTL/LTR toggle.
 - Row 3: six ink colours and six highlight swatches (including no-highlight).
@@ -349,7 +349,7 @@ documents keep loading.
           "id": "uuid",
           "kind": "TEXT",                // TEXT | PHOTO | VIDEO | DRAWING | INK | DIVIDER
           "text": "…",
-          "font": "VAZIR",               // VAZIR | LALEZAR | AREF
+          "font": "VAZIR",               // VAZIR | LALEZAR | AREF | NASTALIQ
           "fontSize": 18,                // 10..48
           "color": 4281029696,           // ARGB Long
           "bold": false, "italic": false, "underline": false, "strike": false,
@@ -460,7 +460,8 @@ auto-flow values when absent.
 - [x] Bottom-left new-note FAB and editable Shamsi-date default title.
 - [x] Journal templates PLAIN / LINED / DOTTED / GRID / DIARY + 8 backgrounds +
       automatic light/dark paper inversion.
-- [x] Rich-text block toolbar: styles, 3 fonts, size, bold/italic/underline/strike,
+- [x] Rich-text block toolbar: styles, 4 fonts (including Noto Nastaliq Urdu), size,
+      bold/italic/underline/strike,
       colour/highlight, start/center/end/justify, indent/outdent, RTL/LTR,
       bullet/numbered/checklist.
 - [x] Read-only mode.

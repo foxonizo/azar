@@ -30,13 +30,14 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
 - [x] `assembleDebug` سبز؛ سه APK ساخته می‌شود (`app-armeabi-v7a-debug.apk`،
       `app-arm64-v8a-debug.apk`، `app-universal-debug.apk`) و `:app:installDebug` خودش
       APK مناسب ABI گوشی (روی Redmi 9C: `app-armeabi-v7a-debug.apk`) را نصب می‌کند.
-- [x] تست‌های واحد: **۱۵۴ تست یکتا (۱۰۰ دامنه + ۵۴ اپ)**، ۰ شکست (`:domain:test` و
+- [x] تست‌های واحد: **۱۵۶ تست یکتا (۱۰۰ دامنه + ۵۶ اپ)**، ۰ شکست (`:domain:test` و
       `:app:testDebugUnitTest`).
-- [x] `lintDebug`: **۰ خطا، ۲۶ هشدار** (`BUILD SUCCESSFUL`؛ ۱ `ObsoleteSdkInt`، ۲
-      `InlinedApi` برای ثابت‌های `LineBreaker` و ۲۳ منبع/رشتهٔ بلااستفاده).
-- [x] تست‌های روی دستگاه (اجرای جداگانهٔ هر کلاس با `am instrument`): **۳۲ تست، ۰ شکست**
-      (۱۹ UI + ۹ رفتار واقعی + ۳ اسکرین‌شات + ۱ نمایش اعلان).
-- [x] `AppUiTest` (۱۹ تست روی گوشی): تقویم ماه جاری و هایلایت امروز، **تاریخ میلادی/قمری
+- [x] `lintDebug`: **۰ خطا، ۳۰ هشدار** (`BUILD SUCCESSFUL`؛ ۱ `ObsoleteSdkInt`، ۲
+      `InlinedApi`، ۱ `RtlSymmetry`، ۱ `DisableBaselineAlignment`، ۲ `SmallSp` و ۲۳ منبع/
+      رشتهٔ بلااستفاده).
+- [x] تست‌های روی دستگاه (اجرای جداگانهٔ هر کلاس با `am instrument`): **۳۵ تست، ۰ شکست**
+      (۲۱ UI + ۹ رفتار واقعی + ۴ اسکرین‌شات + ۱ نمایش اعلان).
+- [x] `AppUiTest` (۲۱ تست روی گوشی): تقویم ماه جاری و هایلایت امروز، **تاریخ میلادی/قمری
       روز فعال در سربرگ**، باز شدن دفتر روز
       با ترتیب تازهٔ بخش‌ها («مناسبت‌های تقویم» → «سالگردها و ماهگردها» → «برنامه‌های کاری و
       درسی»/«کارهای شخصی»/«دفتر خاطرات»)، افزودن کار از داخل دفتر روز و ذخیرهٔ واقعی آن در
@@ -67,7 +68,7 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       PendingIntentهای یادآوری/نیمه‌شب، و **اعلان واقعی «پریود شما شروع شد؟» با دو اکشن
       «بله/نه» و ارسال واقعی اکشن «بله» → ثبت پریود امروز، حذف اعلان و شروع چرخهٔ جدید از
       امروز**.
-- [x] `ScreenshotTest` (۳ تست، ۳۵ اسکرین‌شات از صفحه‌های واقعی): تقویم با مناسبت‌ها و
+- [x] `ScreenshotTest` (۴ تست، ۳۸ اسکرین‌شات از صفحه‌های واقعی): تقویم با مناسبت‌ها و
       سالگردها/ماهگردهای روز و **تاریخ فعال در سربرگ**، **روز انتخاب‌شدهٔ دیگر (شمارش‌ها + مناسبت روز
       و بدون بخش سالگرد خالی)**، **انتخابگر
       «برو به»**، دفتر روز با ترتیب تازه، برنامه‌ریز (کاری/شخصی/دفتر خاطرات/سالگردها
@@ -81,7 +82,9 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       بانوان، تقویم رنگی چرخه، دیالوگ ثبت روز، **کتابخانه و ویرایشگر در تم تیره
       (`27-journal-dark` و `28-journal-editor-dark`)** و **رندر واقعی `contentView` /
       `bigContentView` اعلان تاریخ (`25-notification-collapsed` و
-      `26-notification-expanded`)**. تست سوم اندازهٔ آیکون را دست‌کم ۵۲dp/۶۰dp بررسی کرد.
+      `26-notification-expanded`)**، **بخش‌های جدید تنظیمات (`09-settings-widgets`،
+      `09-settings-backup`)** و **پیش‌نمایش ویجت تقویم شفاف (`29-widget-cute-preview`)**.
+      تست سوم اندازهٔ آیکون را دست‌کم ۵۲dp/۶۰dp بررسی کرد.
       تصاویر از `/sdcard/Android/data/ir.timeir.debug/files/shots` کشیده و یکی‌یکی بررسی شدند.
 - [x] **ماندن اعلان تاریخ بعد از بسته شدن تسک (با adb، نه لمس):** برنامه اجرا شد؛
       `dumpsys activity services ir.timeir.debug` سرویس `DateNotificationService` را با
@@ -582,3 +585,40 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       کشیدن با قلم لمسی و دیدن جایگاه اعلان در بالای نوار اعلان روی نصب تازه (بدون فیلتر
       نویز تست‌های MIUI) در این محیط با تزریق لمس مسدود/آلوده قابل تأیید نبود؛ منطق با
       تست‌های Compose/دستگاه و `dumpsys` پوشش داده شد.
+
+## دور جدید: فونت نستعلیق، تنظیمات کاربردی‌تر، ویجت تقویم شفاف و پشتیبان‌گیری ZIP
+
+- [x] **فونت نستعلیق در صفحهٔ شروع و دفتر:** `noto_nastaliq_urdu.ttf` (۶۹۰٬۳۰۴ بایت،
+      مجوز OFL در `docs/licenses/NotoNastaliqUrdu-OFL.txt`) اضافه شد؛ نام «آذر» در
+      `SplashScreen` با `Nastaliq` (۴۲sp/۶۶sp) نمایش داده می‌شود و با اسکرین‌شات cold-start
+      روی گوشی بررسی شد. `JournalFont.NASTALIQ` در انتخابگر فونت دفتر، استایل متن و خروجی
+      PNG/PDF پشتیبانی می‌شود و در `PlannerRepositoryTest` رفت‌وبرگشت آن تأیید شد.
+- [x] **تنظیمات دسترسی‌پذیری/ویجت/پشتیبان:** بخش «دسترسی‌پذیری و راحتی» (سه گزینهٔ اندازهٔ
+      متن ۱/۱٫۱۸/۱٫۳۵ با `LocalDensity.fontScale` × مقیاس سیستم + سوییچ کنتراست بالا با
+      دو پالت پرکنتراست)، بخش «ویجت‌ها» (لغزندهٔ شفافیت ۲۰..۱۰۰٪ با پیش‌فرض ۸۲٪) و بخش
+      «پشتیبان‌گیری و انتقال داده» (دو دکمهٔ خروجی/بازیابی) اضافه شدند. اسکرین‌شات‌های
+      `09-settings`، `09-settings-widgets`، `09-settings-backup` بررسی شدند و
+      `AppUiTest.settings_has_accessibility_widget_and_backup_controls_and_changes_font_scale`
+      تغییر `fontScale` به ۱٫۱۸ و وجود کنترل‌ها را سبز کرد.
+- [x] **ویجت چهارم «تقویم شفاف»:** `TransparentCalendarWidget` (Glance، ۴×۳) با پس‌زمینهٔ
+      نیمه‌شفاف قابل تنظیم، تقویم ماه با هایلایت امروز و نقطه‌های رویدادها و ستون مناسبت‌ها/
+      سالگردهای امروز در سمت چپ؛ همهٔ رنگ‌ها `ColorProvider` روز/شب هستند. گیرنده در مانیفست
+      ثبت شد (`AppUiTest.cute_calendar_widget_is_registered_with_the_system` سبز)،
+      `WidgetUpdater.updateAll` آن را به‌روز می‌کند و پیش‌نمایش استاتیک آن در اسکرین‌شات
+      `29-widget-cute-preview.png` بررسی شد.
+- [x] **پشتیبان‌گیری/بازیابی ZIP:** `AppBackupManager` سه DataStore و پوشهٔ photos را با
+      `backup_meta.json` ZIP می‌کند و بازیابی با لیست سفید مسیر/پسوند، سقف حجم/تعداد، پوشهٔ
+      موقت، جایگزینی اتمیک نسبی و راه‌اندازی مجدد برنامه انجام می‌شود. `AppBackupManagerTest`
+      رفت‌وبرگشت کامل، حذف فایل‌های قدیمی و رد ZIP بدون متادیتا/مسیر خطرناک را تأیید کرد.
+- [x] **اعتبارسنجی و خروجی نهایی:** ۱۵۶ تست واحد (۱۰۰ دامنه + ۵۶ اپ)، `lintDebug` با ۰ خطا
+      و ۳۰ هشدار غیرمسدودکننده، ۳۵ تست دستگاه (۲۱ `AppUiTest` + ۹ `RuntimeBehaviorTest` +
+      ۴ `ScreenshotTest` + ۱ `NotificationShowcaseTest`) و ۳۸ اسکرین‌شات. ریلیز بدون امضا:
+      armv7 ‎۴٬۱۹۹٬۷۴۹، arm64 ‎۴٬۲۰۲٬۴۴۱، universal ‎۴٬۳۰۰٬۳۷۷ بایت؛ debug-signed:
+      ‎۴٬۳۱۳٬۲۴۸ / ‎۴٬۳۱۳٬۲۴۴ / ‎۴٬۴۱۲٬۰۶۸ بایت؛ AAB ‎۷٬۳۹۸٬۴۴۶ بایت؛ دیباگ:
+      ‎۲۲٬۴۵۴٬۱۶۹ / ‎۲۲٬۴۵۶٬۸۶۱ / ‎۲۲٬۵۵۴٬۷۹۷ بایت. verify امضای v2/v3 هر سه سبز و
+      `application-label:'Azar'` تأیید شد.
+- [ ] **نیاز به بررسی دستی:** افزودن واقعی ویجت «تقویم شفاف» به صفحهٔ اصلی لانچر و دیدن
+      شفافیت/تم تیره در لانچر واقعی، انتخاب فایل پشتیبان با SAF روی دو گوشی واقعی و طی کردن
+      چرخهٔ کامل «خروجی → گوشی دوم → بازیابی → راه‌اندازی مجدد» با لمس واقعی در این محیط
+      (تزریق لمس مسدود است) انجام نشد؛ منطق با تست‌های واحد/دستگاه، رندر پیش‌نمایش و
+      اسکرین‌شات صفحهٔ شروع/تنظیمات پوشش داده شد.

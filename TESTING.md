@@ -30,9 +30,9 @@ Use `./gradlew` instead of `$gradle` on machines where the Gradle wrapper works.
 
 Expected:
 - `BUILD SUCCESSFUL`
-- Unit tests: **154 total** = **100 domain** + **54 app** (JUnit4 + Robolectric)
-- `lintDebug`: **0 errors, 26 warnings** (non-blocking: 1 `ObsoleteSdkInt`, 2 `InlinedApi`
-  for `LineBreaker` justification constants, 23 unused resources; report at
+- Unit tests: **156 total** = **100 domain** + **56 app** (JUnit4 + Robolectric)
+- `lintDebug`: **0 errors, 30 warnings** (non-blocking: 1 `ObsoleteSdkInt`, 2 `InlinedApi`,
+  1 `RtlSymmetry`, 1 `DisableBaselineAlignment`, 2 `SmallSp`, 23 unused resources; report at
   `app/build/reports/lint-results-debug.txt`)
 - `assembleDebug` now produces three ABI-split debug APKs in `app/build/outputs/apk/debug/`:
   `app-armeabi-v7a-debug.apk`, `app-arm64-v8a-debug.apk`, `app-universal-debug.apk`.
@@ -98,28 +98,31 @@ foreach ($c in @(
 }
 ```
 
-Expected (current baseline, **32 device tests, 0 failures**, plus the 850 ms animated splash on
-every activity launch):
-- `ir.timeir.AppUiTest` - 19 tests: calendar header/active date/today, fixed calendar height
+Expected (current baseline, **35 device tests, 0 failures**, plus the 850 ms animated splash on
+every activity launch; the splash now shows «آذر» in Noto Nastaliq Urdu):
+- `ir.timeir.AppUiTest` - 21 tests: calendar header/active date/today, fixed calendar height
   with 10 anniversaries on the selected day + scrollable day card, day board section order
   (events first, then anniversaries/monthly anniversaries and hidden when empty, then
   work/personal/journal), adding a task from the day board, free journal document (insert
   sheet -> checklist -> auto-save), journal library FAB -> new note -> autosave -> card in
   library, inline page drawing (pen button -> swipe stroke -> `page.ink` saved -> eraser ->
   cleared -> done), real on-device PNG/PDF export of a note (magic bytes checked), planner
-  tabs/empty states, date converter, settings/version, calendar tab menu behavior (menu only
-  when already on calendar), prayer times screen, summary from notification extra, women's
-  health from menu + logging a day + settings back navigation, select-then-open calendar
-  interaction (counts, events, anniversaries), monthly anniversary in calendar card and day
-  board, and `برو به` jump + `امروز` return.
+  tabs/empty states, date converter, settings/version + new accessibility/widget/backup
+  controls changing `fontScale` to 1.18, cute calendar widget registered in
+  `AppWidgetManager`, calendar tab menu behavior (menu only when already on calendar), prayer
+  times screen, summary from notification extra, women's health from menu + logging a day +
+  settings back navigation, select-then-open calendar interaction (counts, events,
+  anniversaries), monthly anniversary in calendar card and day board, and `برو به` jump +
+  `امروز` return.
 - `ir.timeir.runtime.RuntimeBehaviorTest` - 9 tests: notification channel importance (including
   the separate `ALARMS` channel), date notification, task reminder with done action, **alarm
   card labeled زنگ هشدار with stop + done actions**, real exact-alarm firing -> notification ->
   done, anniversary reminder only on its day, test reminder, pending intents, real period
   check-in notification «بله/نه» and «بله» action logging the period.
-- `ir.timeir.ScreenshotTest` - 3 tests: seeds demo data and captures **35 screenshots** (see §4);
-  the third test renders the real `contentView`/`bigContentView` RemoteViews of the date
-  notification and asserts the icon views are >= 52 dp (collapsed) / >= 60 dp (expanded).
+- `ir.timeir.ScreenshotTest` - 4 tests: seeds demo data and captures **38 screenshots** (see §4);
+  one test renders the real `contentView`/`bigContentView` RemoteViews of the date
+  notification and asserts the icon views are >= 52 dp (collapsed) / >= 60 dp (expanded);
+  another renders the cute calendar widget preview (`29-widget-cute-preview.png`).
 - `ir.timeir.NotificationShowcaseTest` - 1 test: displays the date notification for visual
   inspection.
 
@@ -137,19 +140,20 @@ before the suite.
 $pull = "C:\Users\Saba\AppData\Local\Temp\opencode\shots-review"
 Remove-Item -Recurse -Force $pull -ErrorAction SilentlyContinue
 & $adb pull /sdcard/Android/data/ir.timeir.debug/files/shots $pull
-(Get-ChildItem $pull -Filter *.png).Count   # expected: 35
+(Get-ChildItem $pull -Filter *.png).Count   # expected: 38
 ```
 
-Current 35 files:
+Current 38 files:
 `01-calendar`, `01b-calendar-selected-day`, `01c-go-to-date-picker`, `02-day-board-top`,
 `03-day-board-journal`, `04-day-board-tasks`, `05-planner-work`, `06-planner-personal`,
 `07-planner-journal`, `07b-journal-drawer`, `08-planner-anniversaries`, `09-settings`,
-`09-settings-prayer`, `09-settings-health`, `10-converter`, `11-age-calculator`,
-`12-work-task-editor`, `13-date-picker`, `14-time-picker`, `15-journal-book`,
-`16-journal-insert-sheet`, `16a-journal-ink`, `16b-journal-editor`, `17-anniversary-editor`,
-`18-calendar-menu`, `19-prayer-times`, `20-health`, `21-health-calendar`,
-`22-health-day-dialog`, `23-calendar-dark`, `24-day-board-dark`, `25-notification-collapsed`,
-`26-notification-expanded`, `27-journal-dark`, `28-journal-editor-dark`.
+`09-settings-widgets`, `09-settings-backup`, `09-settings-prayer`, `09-settings-health`,
+`10-converter`, `11-age-calculator`, `12-work-task-editor`, `13-date-picker`,
+`14-time-picker`, `15-journal-book`, `16-journal-insert-sheet`, `16a-journal-ink`,
+`16b-journal-editor`, `17-anniversary-editor`, `18-calendar-menu`, `19-prayer-times`,
+`20-health`, `21-health-calendar`, `22-health-day-dialog`, `23-calendar-dark`,
+`24-day-board-dark`, `25-notification-collapsed`, `26-notification-expanded`,
+`27-journal-dark`, `28-journal-editor-dark`, `29-widget-cute-preview`.
 
 Review at minimum:
 - every screen your change touched,
@@ -164,7 +168,12 @@ Review at minimum:
   (template paper, rich text/checklist, free media stage with dedicated caption strips,
   insert sheet, inline page drawing with the bottom pen strip, inline editor),
 - `27-journal-dark` / `28-journal-editor-dark` (smart paper/ink inversion in dark theme),
-- `09-settings` (sectioned cards, alarm sound picker, alarm volume slider, test rows),
+- `09-settings` (appearance + accessibility «اندازهٔ متن برنامه»/«کنتراست بالا» +
+  «شفافیت ویجت تقویم»), `09-settings-widgets`, `09-settings-backup` (backup export/import
+  buttons), `09-settings-prayer`, `09-settings-health`,
+- `09-settings` also shows the sectioned cards, alarm sound picker and volume slider is
+  further down in the settings screenshot set; `29-widget-cute-preview` is the static preview
+  layout of the new 4×3 «تقویم شفاف» widget,
 - `25-notification-collapsed` / `26-notification-expanded` (actual RemoteViews of the ongoing
   date notification; icon 52/60 dp, date 20 sp),
 - dark variants `23-calendar-dark` / `24-day-board-dark` when touching calendar/day board.
@@ -198,14 +207,14 @@ Notes:
 ```
 
 Outputs:
-- `app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk` (~3.63 MB; 3,805,080 B)
-- `app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk` (~3.63 MB; 3,807,772 B)
-- `app/build/outputs/apk/release/app-universal-release-unsigned.apk` (~3.72 MB; 3,905,708 B)
-- `app/build/outputs/bundle/release/app-release.aab` (~6.67 MB; 6,989,398 B)
+- `app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk` (~4.01 MB; 4,199,749 B)
+- `app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk` (~4.01 MB; 4,202,441 B)
+- `app/build/outputs/apk/release/app-universal-release-unsigned.apk` (~4.10 MB; 4,300,377 B)
+- `app/build/outputs/bundle/release/app-release.aab` (~7.06 MB; 7,398,446 B)
 
-Debug-signed copies (sideload only) for this round are about 3.73–3.83 MB:
-`Azar-1.0.0-armeabi-v7a.apk` 3,915,711 B, `Azar-1.0.0-arm64-v8a.apk` 3,919,803 B,
-`Azar-1.0.0-universal.apk` 4,018,627 B. Debug ABI APKs are ~22.03–22.13 MB.
+Debug-signed copies (sideload only) for this round are about 4.11–4.21 MB:
+`Azar-1.0.0-armeabi-v7a.apk` 4,313,248 B, `Azar-1.0.0-arm64-v8a.apk` 4,313,244 B,
+`Azar-1.0.0-universal.apk` 4,412,068 B. Debug ABI APKs are ~22.45–22.56 MB.
 
 Create installable debug-signed copies (there is no real release keystore in the repo; these are
 for sideload/testing only):
@@ -283,11 +292,11 @@ When behavior/tests/sizes change, update:
   `.github/workflows/pages.yml`; enable Settings → Pages → Source: GitHub Actions to publish).
 
 Current baseline numbers to keep in sync:
-- Unit tests: **154** (100 domain + 54 app)
-- Device tests: **32** (19 AppUiTest + 9 RuntimeBehaviorTest + 3 ScreenshotTest + 1 NotificationShowcaseTest)
-- Screenshots: **35**
-- Lint: **0 errors, 26 warnings**
-- Release APKs (unsigned): armv7 3,805,080 B, arm64 3,807,772 B, universal 3,905,708 B; AAB 6,989,398 B
+- Unit tests: **156** (100 domain + 56 app)
+- Device tests: **35** (21 AppUiTest + 9 RuntimeBehaviorTest + 4 ScreenshotTest + 1 NotificationShowcaseTest)
+- Screenshots: **38**
+- Lint: **0 errors, 30 warnings**
+- Release APKs (unsigned): armv7 4,199,749 B, arm64 4,202,441 B, universal 4,300,377 B; AAB 7,398,446 B
 - Design/data/roadmap deliverable: `docs/JOURNAL_SAMSUNG_NOTES.md`
 
 ## 9. Troubleshooting

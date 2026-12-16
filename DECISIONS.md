@@ -934,3 +934,60 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   ‎۳٬۹۰۵٬۷۰۸ بایت؛ debug-signed ‎۳٬۹۱۵٬۷۱۱ / ‎۳٬۹۱۹٬۸۰۳ / ‎۴٬۰۱۸٬۶۲۷ بایت؛ AAB
   ‎۶٬۹۸۹٬۳۹۸ بایت؛ دیباگ ‎۲۲٬۰۲۶٬۳۸۷ / ‎۲۲٬۰۲۹٬۰۷۹ / ‎۲۲٬۱۲۷٬۰۱۵ بایت. امضای v2/v3
   هر سه تأیید و `application-label:'Azar'` بررسی شد.
+
+## ۲۸. فونت نستعلیق، تنظیمات دسترسی‌پذیری/ویجت، ویجت تقویم شفاف و پشتیبان‌گیری ZIP
+
+- **فونت نستعلیق:** فونت آزاد **Noto Nastaliq Urdu** (۶۹۰٬۳۰۴ بایت، مجوز SIL OFL در
+  `docs/licenses/NotoNastaliqUrdu-OFL.txt`) در `app/src/main/res/font/noto_nastaliq_urdu.ttf`
+  قرار گرفت و `Nastaliq` در `ui/theme/Type.kt` تعریف شد. صفحهٔ شروع (`SplashScreen`) نام
+  «آذر» را با `fontFamily = Nastaliq`، اندازهٔ ۴۲sp و `lineHeight = 66sp` نمایش می‌دهد؛
+  روی گوشی با اسکرین‌شات cold-start بررسی شد و کشیدگی/دنبالهٔ نستعلیق بریده نمی‌شود.
+  `JournalFont.NASTALIQ` هم به مدل اضافه شد (سازگار با JSON قدیمی؛ مقدار ناشناخته به
+  VAZIR برمی‌گردد) و در `JournalFonts.kt`، `JournalTextStyle` (lineHeight ۲٫۳۵ برابر برای
+  نستعلیق)، `JournalExport.kt` (Typeface از همان فونت) و چیپ‌های نوار ابزار پشتیبانی
+  می‌شود. حجم APK ریلیز حدود ۴۰۰KB بیشتر شد ولی همچنان ~۴٫۱MB است.
+- **تنظیمات دسترسی‌پذیری و راحتی:** `AppSettings.fontScale` (پیش‌فرض ۱، مجاز ۰٫۸۵..۱٫۴) و
+  `highContrast` (پیش‌فرض false) اضافه شدند. `SettingsScreen` سه چیپ «عادی/بزرگ/خیلی بزرگ»
+  (۱، ۱٫۱۸، ۱٫۳۵) و سوییچ کنتراست بالا دارد. `AzarTheme` یک `Density` با
+  `fontScale = density.fontScale * fontScale` روی `LocalDensity` می‌دهد تا همهٔ spهای
+  برنامه (از جمله متن‌های صریح) بزرگ شوند و مقیاس فونت سیستم هم حفظ شود. دو پالت
+  `HighContrastLightColors`/`HighContrastDarkColors` با پس‌زمینه/متن/حاشیهٔ واضح‌تر برای
+  کم‌بینایی ساخته شدند. این تنظیمات بلافاصله از طریق DataStore روی UI اعمال می‌شوند.
+- **ویجت «تقویم شفاف» (چهارمین ویجت ۴×۳):** `TransparentCalendarWidget` در Glance با
+  `widget_cute_calendar_info.xml`، گیرندهٔ `TransparentCalendarWidgetReceiver` در
+  مانیفست، پیش‌نمایش `widget_preview_cute_calendar.xml` و به‌روزرسانی در
+  `WidgetUpdater.updateAll`. سمت راست (در RTL) تقویم ماه با هایلایت امروز به‌صورت کپسول
+  بنفش، جمعه‌ها قرمز و نقطه‌های کار/دفتر/سالگرد است؛ سمت چپ «امروز» و فهرست مناسبت‌های
+  رسمی امروز و سالگرد/ماهگردهای امروز (`WidgetData.todayOccasions`) را نشان می‌دهد.
+  همهٔ رنگ‌ها `ColorProvider(day=…, night=…)` هستند تا با تم روشن/تیرهٔ **اندروید** هماهنگ
+  بمانند. پس‌زمینه از `calendarWidgetAlpha` (پیش‌فرض ۰٫۸۲، مجاز ۰٫۲..۱) آلفا می‌گیرد؛
+  لغزندهٔ «شفافیت ویجت تقویم» در بخش «ویجت‌ها»ی تنظیمات است و پس از تغییر،
+  `refreshDerivedState` همهٔ ویجت‌ها را به‌روز می‌کند. در Android 12 و پایین‌تر جهت ویجت‌ها
+  از زبان سیستم پیروی می‌کند (مستند در `AzarApp`)، در Android 13+ زبان فارسی برنامه تثبیت
+  شده و چیدمان راست‌به‌چپ است.
+- **پشتیبان‌گیری و انتقال داده:** `AppBackupManager` (در `AppContainer.backupManager`) سه
+  فایل `datastore/planner.preferences_pb`، `settings.preferences_pb` و
+  `health.preferences_pb` به‌همراه فایل‌های مجاز پوشهٔ `photos` (jpg/jpeg/png/mp4 با نام
+  امن، شامل بندانگشتی ویدیوها) را در یک ZIP با `backup_meta.json` (نسخه ۱) ذخیره می‌کند.
+  خروجی و ورودی از طریق Storage Access Framework (`CreateDocument("application/zip")` و
+  `OpenDocument`) و بدون مجوز حافظه/اینترنت است. بازیابی ابتدا ZIP را با سقف تعداد/حجم و
+  لیست سفید مسیرها در پوشهٔ cache باز می‌کند (رد `..`، مسیر مطلق، فایل ناشناخته و ZIP بدون
+  متادیتا)، سپس فایل‌های DataStore و پوشهٔ photos را جایگزین می‌کند و در پایان
+  `restartApp()` با تسک تازه و خروج فرایند باعث می‌شود DataStore فایل‌های جدید را از دیسک
+  بخواند. در تنظیمات بخش «پشتیبان‌گیری و انتقال داده» دو دکمهٔ «گرفتن فایل پشتیبان» و
+  «بازیابی از فایل پشتیبان» با دیالوگ تأیید و پیام‌های وضعیت دارد. تست واحد
+  `AppBackupManagerTest` رفت‌وبرگشت کامل سه DataStore و مدیا، حذف فایل‌های قدیمی و رد
+  ZIPهای نامعتبر/مسیرخراب را بررسی می‌کند.
+- **مستندات و صفحهٔ معرفی:** `docs/index.html` همچنان کوتاه است و فقط اشاره‌های کوتاه به
+  فونت نستعلیق، ویجت شفاف و پشتیبان ZIP اضافه شد؛ `docs/JOURNAL_SAMSUNG_NOTES.md` هم
+  گزینهٔ نستعلیق را در طرح داده/فونت دارد. تصاویر `settings.jpg`، `settings-widgets.jpg`،
+  `settings-backup.jpg` و `widget-cute.jpg` در `docs/assets/screenshots` به‌روز/اضافه شدند.
+- **اعتبارسنجی این دور:** ۱۵۶ تست واحد (۱۰۰ دامنه + ۵۶ اپ؛ شامل ۲ تست جدید
+  `AppBackupManagerTest` و بررسی فونت NASTALIQ در `PlannerRepositoryTest`)، `lintDebug`
+  با ۰ خطا و ۳۰ هشدار غیرمسدودکننده، ۳۵ تست دستگاه (۲۱ `AppUiTest` + ۹
+  `RuntimeBehaviorTest` + ۴ `ScreenshotTest` + ۱ `NotificationShowcaseTest`) و ۳۸
+  اسکرین‌شات؛ همه سبز/بررسی شدند. صفحهٔ شروع نستعلیق با اسکرین‌شات cold-start روی گوشی
+  دیده شد. خروجی‌های نهایی: ریلیز بدون امضا armv7 ‎۴٬۱۹۹٬۷۴۹، arm64 ‎۴٬۲۰۲٬۴۴۱ و
+  universal ‎۴٬۳۰۰٬۳۷۷ بایت؛ debug-signed ‎۴٬۳۱۳٬۲۴۸ / ‎۴٬۳۱۳٬۲۴۴ / ‎۴٬۴۱۲٬۰۶۸ بایت؛
+  AAB ‎۷٬۳۹۸٬۴۴۶ بایت؛ دیباگ ‎۲۲٬۴۵۴٬۱۶۹ / ‎۲۲٬۴۵۶٬۸۶۱ / ‎۲۲٬۵۵۴٬۷۹۷ بایت. امضای
+  v2/v3 هر سه تأیید و `application-label:'Azar'` بررسی شد.
