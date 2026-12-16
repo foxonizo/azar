@@ -56,6 +56,15 @@ class JournalExportTest {
                 ),
             ),
         ),
+        ink = listOf(
+            JournalInkStroke(
+                points = listOf(0.2f, 0.5f, 0.45f, 0.35f, 0.7f, 0.55f),
+                color = 0xFFE85C86,
+                width = 0.02f,
+                opacity = 1f,
+                tool = JournalInkTool.PEN,
+            ),
+        ),
     )
 
     @Test

@@ -407,6 +407,23 @@ class PlannerRepositoryTest {
                             ),
                         ),
                     ),
+                    JournalBlock(
+                        kind = JournalBlockKind.PHOTO,
+                        mediaId = "positioned-photo",
+                        widthFraction = 0.6f,
+                        rotation = 12f,
+                        posX = 0.3f,
+                        posY = 0.7f,
+                    ),
+                ),
+                ink = listOf(
+                    JournalInkStroke(
+                        points = listOf(0.15f, 0.25f, 0.55f, 0.65f),
+                        color = 0xFFE85C86,
+                        width = 0.025f,
+                        opacity = 0.9f,
+                        tool = JournalInkTool.HIGHLIGHTER,
+                    ),
                 ),
             ),
         )
@@ -432,6 +449,14 @@ class PlannerRepositoryTest {
         assertEquals(0.8f, ink.ink[0].opacity, 0.0001f)
         assertEquals(JournalInkTool.PENCIL, ink.ink[1].tool)
         assertEquals(0.008f, ink.ink[1].width, 0.0001f)
+        val positioned = page.blocks[2]
+        assertEquals(0.3f, positioned.posX, 0.0001f)
+        assertEquals(0.7f, positioned.posY, 0.0001f)
+        assertEquals(0.6f, positioned.widthFraction, 0.0001f)
+        assertEquals(12f, positioned.rotation, 0.0001f)
+        assertEquals(1, page.ink.size)
+        assertEquals(listOf(0.15f, 0.25f, 0.55f, 0.65f), page.ink[0].points)
+        assertEquals(JournalInkTool.HIGHLIGHTER, page.ink[0].tool)
 
         // The daily-log template is stored by name too.
         val diaryId = repository.saveJournalPage(
@@ -509,7 +534,10 @@ class PlannerRepositoryTest {
         assertFalse(page.locked)
         assertNull(page.trashedAt)
         assertEquals(0L, page.backgroundColor)
+        assertTrue(page.ink.isEmpty())
         assertEquals(0, page.blocks.single().indent)
+        assertEquals(-1f, page.blocks.single().posX, 0.0001f)
+        assertEquals(-1f, page.blocks.single().posY, 0.0001f)
     }
 
     @Test

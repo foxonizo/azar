@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -23,6 +24,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.JalaliDate
@@ -49,10 +52,11 @@ import ir.timeir.ui.calendar.calendarDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_DRAW_FAB_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_DRAW_TOOLBAR_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INK_OVERLAY_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_DIVIDER_TEST_TAG
-import ir.timeir.ui.journal.JOURNAL_INSERT_INK_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
-import ir.timeir.ui.journal.JOURNAL_INK_DIALOG_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
@@ -698,26 +702,26 @@ class ScreenshotTest {
             rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         capture("16-journal-insert-sheet")
-
-        // Vector ink canvas: tools, colours, thickness/opacity, undo/redo.
-        rule.onNodeWithTag(JOURNAL_INSERT_INK_TEST_TAG).performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag(JOURNAL_INK_DIALOG_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
-        }
-        Thread.sleep(400)
-        capture("16a-journal-ink")
-        rule.onNodeWithContentDescription("انصراف").performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag(JOURNAL_INK_DIALOG_TEST_TAG)).fetchSemanticsNodes().isEmpty()
-        }
-
-        rule.onNodeWithTag(JOURNAL_ADD_ITEM_TEST_TAG).performClick()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
-        }
         rule.onNodeWithTag(JOURNAL_INSERT_DIVIDER_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
+
+        // Drawing lives directly on the note page: the pen button turns the
+        // sheet into a canvas with inline tools and no separate screen.
+        rule.onNodeWithTag(JOURNAL_DRAW_FAB_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_DRAW_TOOLBAR_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Draw one short stroke directly on the page for the visual check.
+        rule.onNodeWithTag(JOURNAL_INK_OVERLAY_TEST_TAG).performTouchInput {
+            swipe(start = Offset(320f, 205f), end = Offset(560f, 192f), durationMillis = 300)
+        }
+        Thread.sleep(400)
+        capture("16a-journal-ink")
+        rule.onAllNodesWithText("تمام").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_DRAW_TOOLBAR_TEST_TAG)).fetchSemanticsNodes().isEmpty()
         }
         capture("16b-journal-editor")
         goBack()

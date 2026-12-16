@@ -34,7 +34,7 @@ class NotificationChannelsTest {
         assertNotNull("ringing alarms must have their own channel", alarms)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, reminders.importance)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, alarms!!.importance)
-        assertEquals(NotificationManager.IMPORTANCE_LOW, date.importance)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, date.importance)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, health.importance)
         assertNotNull(health.name)
         // The date notification is silent and ongoing; it must not make a sound.

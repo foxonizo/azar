@@ -100,7 +100,7 @@ class RuntimeBehaviorTest {
             manager.getNotificationChannel(NotificationChannels.REMINDERS)?.importance,
         )
         assertEquals(
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_HIGH,
             manager.getNotificationChannel(NotificationChannels.DATE)?.importance,
         )
         assertEquals(

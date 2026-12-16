@@ -1,6 +1,8 @@
 package ir.timeir
 
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +18,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.timeir.domain.calendar.HijriCalendar
@@ -36,6 +40,7 @@ import ir.timeir.domain.planner.JournalInkStroke
 import ir.timeir.domain.planner.JournalInkTool
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.JournalPaper
+import ir.timeir.ui.calendar.CALENDAR_DAY_CARD_TEST_TAG
 import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
 import ir.timeir.ui.calendar.calendarDayTestTag
@@ -43,7 +48,10 @@ import ir.timeir.ui.components.pickerDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
 import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_DRAW_FAB_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_DRAW_TOOLBAR_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INK_OVERLAY_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_LIBRARY_FAB_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_LIBRARY_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
@@ -608,6 +616,80 @@ class AppUiTest {
             rule.onAllNodesWithText("یادداشت آزمایشی").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("یادداشت آزمایشی").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun calendar_keeps_its_size_when_the_selected_day_has_many_anniversaries() {
+        val before = rule.onNodeWithTag(TODAY_CELL_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val todayJ = today
+        runBlocking {
+            val repo = app.container.plannerRepository
+            repeat(10) { index ->
+                repo.saveAnniversary(
+                    Anniversary(
+                        title = "سالگرد آزمایشی ${PersianDigits.toPersian(index + 1)}",
+                        month = todayJ.month,
+                        day = todayJ.day,
+                        startYear = todayJ.year - (index + 1),
+                        reminder = false,
+                    ),
+                )
+            }
+        }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("سالگرد آزمایشی ۱۰").fetchSemanticsNodes().isNotEmpty()
+        }
+        val after = rule.onNodeWithTag(TODAY_CELL_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("the month grid height must stay fixed", before.height, after.height, 1.5f)
+        assertEquals("the month grid top must stay fixed", before.top, after.top, 1.5f)
+        rule.onNodeWithTag(CALENDAR_DAY_CARD_TEST_TAG, useUnmergedTree = true).assert(hasScrollAction())
+    }
+
+    @Test
+    fun journal_page_draws_and_erases_directly_on_the_note() {
+        openTab("برنامه")
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("برنامه‌ریز من").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("دفتر خاطرات").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_LIBRARY_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(JOURNAL_LIBRARY_FAB_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // The pen button turns the note page itself into a canvas.
+        rule.onNodeWithTag(JOURNAL_DRAW_FAB_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_DRAW_TOOLBAR_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(JOURNAL_INK_OVERLAY_TEST_TAG).performTouchInput {
+            swipe(start = Offset(120f, 180f), end = Offset(420f, 300f), durationMillis = 300)
+        }
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runBlocking {
+                app.container.plannerRepository.snapshot().journal.any { it.ink.isNotEmpty() }
+            }
+        }
+        rule.waitForIdle()
+        Thread.sleep(600)
+
+        // Switch to the eraser and touch the stroke: the page ink layer clears.
+        rule.onAllNodesWithText("پاک‌کن").onFirst().performScrollTo().performClick()
+        rule.onNodeWithTag(JOURNAL_INK_OVERLAY_TEST_TAG).performTouchInput {
+            swipe(start = Offset(120f, 180f), end = Offset(150f, 200f), durationMillis = 200)
+        }
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runBlocking {
+                app.container.plannerRepository.snapshot().journal.none { it.ink.isNotEmpty() }
+            }
+        }
+        rule.onAllNodesWithText("تمام").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_DRAW_TOOLBAR_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test
