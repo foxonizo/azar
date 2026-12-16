@@ -1,5 +1,6 @@
 package ir.timeir
 
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assert
@@ -107,6 +108,9 @@ class AppUiTest {
             container.settingsRepository.setPeriodReminderEnabled(true)
             container.settingsRepository.setPmsReminderEnabled(true)
             container.settingsRepository.setFertilityReminderEnabled(true)
+            container.settingsRepository.setFontScale(1f)
+            container.settingsRepository.setHighContrast(false)
+            container.settingsRepository.setCalendarWidgetAlpha(0.82f)
             container.refreshDerivedState()
         }
         rule.waitUntil(timeoutMillis = 15_000) {
@@ -227,12 +231,41 @@ class AppUiTest {
         openTab("تنظیمات")
 
         rule.onAllNodesWithText("ظاهر").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("اعلان‌ها").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("دسترسی‌پذیری و راحتی").onFirst().assertIsDisplayed()
 
-        rule.onAllNodes(hasScrollAction()).onFirst()
-            .performScrollToNode(hasText("نسخه", substring = true))
+        val list = rule.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("اعلان‌ها"))
+        rule.onAllNodesWithText("اعلان‌ها").onFirst().assertIsDisplayed()
+        list.performScrollToNode(hasText("نسخه", substring = true))
         rule.onAllNodesWithText("نسخه", substring = true).onFirst().assertIsDisplayed()
         rule.onAllNodesWithText(BuildConfig.VERSION_NAME, substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun settings_has_accessibility_widget_and_backup_controls_and_changes_font_scale() {
+        openTab("تنظیمات")
+        val list = rule.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("دسترسی‌پذیری و راحتی"))
+        rule.onAllNodesWithText("اندازهٔ متن برنامه").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("بزرگ").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { app.container.settingsRepository.settings.first().fontScale == 1.18f }
+        }
+        rule.waitForIdle()
+        list.performScrollToNode(hasText("شفافیت ویجت تقویم"))
+        rule.onAllNodesWithText("شفافیت ویجت تقویم").onFirst().assertIsDisplayed()
+        list.performScrollToNode(hasText("گرفتن فایل پشتیبان"))
+        rule.onAllNodesWithText("گرفتن فایل پشتیبان").onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText("بازیابی از فایل پشتیبان").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun cute_calendar_widget_is_registered_with_the_system() {
+        val providers = AppWidgetManager.getInstance(app).installedProviders
+        assertTrue(
+            "TransparentCalendarWidgetReceiver must be registered",
+            providers.any { it.provider.className == "ir.timeir.widget.TransparentCalendarWidgetReceiver" },
+        )
     }
 
     @Test

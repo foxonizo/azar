@@ -384,6 +384,7 @@ class PlannerRepositoryTest {
                     JournalBlock(
                         kind = JournalBlockKind.TEXT,
                         text = "متن تراز شده",
+                        font = ir.timeir.domain.planner.JournalFont.NASTALIQ,
                         align = JournalAlign.JUSTIFY,
                         indent = 2,
                         style = ir.timeir.domain.planner.JournalBlockStyle.BODY,
@@ -438,6 +439,7 @@ class PlannerRepositoryTest {
         assertTrue(page.locked)
         assertNull(page.trashedAt)
         val text = page.blocks[0]
+        assertEquals(ir.timeir.domain.planner.JournalFont.NASTALIQ, text.font)
         assertEquals(JournalAlign.JUSTIFY, text.align)
         assertEquals(2, text.indent)
         val ink = page.blocks[1]

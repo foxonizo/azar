@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
@@ -103,6 +104,9 @@ class ScreenshotTest {
             container.settingsRepository.setPeriodReminderEnabled(true)
             container.settingsRepository.setPmsReminderEnabled(true)
             container.settingsRepository.setFertilityReminderEnabled(true)
+            container.settingsRepository.setFontScale(1f)
+            container.settingsRepository.setHighContrast(false)
+            container.settingsRepository.setCalendarWidgetAlpha(0.82f)
             val repo = container.plannerRepository
             val old = repo.snapshot()
             old.tasks.forEach { repo.deleteTask(it.id) }
@@ -620,6 +624,10 @@ class ScreenshotTest {
         }
         capture("09-settings")
         rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("شفافیت ویجت تقویم"))
+        rule.waitForIdle()
+        capture("09-settings-widgets")
+        rule.onAllNodes(hasScrollAction()).onFirst()
             .performScrollToNode(hasText("شهر اوقات شرعی"))
         rule.waitForIdle()
         capture("09-settings-prayer")
@@ -627,6 +635,10 @@ class ScreenshotTest {
             .performScrollToNode(hasText("یادآوری PMS"))
         rule.waitForIdle()
         capture("09-settings-health")
+        rule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("گرفتن فایل پشتیبان"))
+        rule.waitForIdle()
+        capture("09-settings-backup")
 
         openTab("تبدیل تاریخ")
         rule.waitUntil(timeoutMillis = 5_000) {
@@ -825,6 +837,35 @@ class ScreenshotTest {
         runBlocking {
             app.container.settingsRepository.setThemeMode(ir.timeir.ui.theme.ThemeMode.SYSTEM)
         }
+    }
+
+    @Test
+    fun captureCuteCalendarWidgetPreview() {
+        val parent = FrameLayout(context)
+        val view = LayoutInflater.from(context).inflate(R.layout.widget_preview_cute_calendar, parent, false)
+        val widthPx = 660
+        val heightPx = 360
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        // Soft pastel wallpaper-like backdrop so the translucent card is visible.
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(
+            0f, 0f, widthPx.toFloat(), heightPx.toFloat(),
+            intArrayOf(0xFFF3E8FF.toInt(), 0xFFFFE4EC.toInt(), 0xFFE8F3FF.toInt()),
+            null,
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, widthPx.toFloat(), heightPx.toFloat(), paint)
+        view.draw(canvas)
+        File(shotsDir, "29-widget-cute-preview.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
     }
 
     private fun renderRemoteViews(remoteViews: RemoteViews, name: String): View {

@@ -27,6 +27,9 @@ class AppSettingsTest {
         assertEquals("", defaults.alarmSoundUri)
         assertEquals(1f, defaults.alarmVolume, 0.0001f)
         assertEquals("", defaults.journalPin)
+        assertEquals(1f, defaults.fontScale, 0.0001f)
+        assertFalse(defaults.highContrast)
+        assertEquals(0.82f, defaults.calendarWidgetAlpha, 0.0001f)
     }
 
     @Test
