@@ -113,6 +113,8 @@ The route `/journal/{date}` is kept for backward compatibility.
   right before back is persisted.
 - Title block: «یادداشت» + Shamsi date subtitle.
 - Insert **+** («افزودن مورد»): opens the insert bottom sheet.
+- **قلم** quick button (above the paper): enters inline drawing mode directly
+  on the note page (no separate drawing screen).
 - Read-mode eye toggle («حالت مطالعه» / «خروج از حالت مطالعه»): disables all text
   edits, hides insert/toolbars and block delete controls while keeping the
   document scrollable and video playable.
@@ -141,23 +143,27 @@ The route `/journal/{date}` is kept for backward compatibility.
     numbered, checklist) with automatic numbering for consecutive numbered items.
     Quote blocks get a rose start-side accent and tinted card; checklists are
     interactive boxes with strikethrough on checked items.
-  - **Media groups** — consecutive photos, videos and bitmap drawings are
-    auto-collaged: 1 item = 4:3 feature, 2 items = square pair, 3+ = 16:9 feature
-    plus two-column rows. Tap edits caption/play/delete.
-  - **Vector ink blocks** — rounded canvas preview of stored strokes, tap to
-    reopen the ink dialog, small × removes the block. A new ink insert opens the
-    canvas immediately.
+  - **Media groups** — consecutive photos, videos and drawings are placed on a
+    rounded collage stage, each with a **dedicated caption strip below the image**
+    so captions never overlap the picture. Hold a picture and drag to move it,
+    drag the round corner handle (appears when selected) to resize, or tap the
+    picture / ✎ button to open the edit sheet with caption, size, X/Y position
+    and rotation sliders. A small hint under the stage explains the gestures.
+  - **Legacy ink blocks** — old `INK` blocks from earlier builds are still shown
+    as static stroke previews and can be deleted.
   - **Dividers** — thin accent line.
 - When the block is empty a Persian hint explains how to start.
+- A page-level vector ink layer (`page.ink`) is drawn over the sheet; in drawing
+  mode the sheet gets a highlighted border and a hint chip at the top.
 - On dark paper the text/ink colours are automatically inverted/lightened by
   `readableInkColor`; highlight colours stay as chosen.
 
 **Insert bottom sheet («افزودن مورد»):**
 
-FlowRow of 13 options: متن، تیتر، تیتر فرعی، نقل‌قول، لیست نقطه‌ای، لیست شماره‌دار،
-چک‌لیست، قلم و دست‌نویس، خط جداکننده، عکس، ویدیو، نقاشی. Photos/videos come from
-the system picker and are copied into private storage; drawing opens the existing
-bitmap canvas dialog.
+FlowRow of 10 options: متن، تیتر، تیتر فرعی، نقل‌قول، لیست نقطه‌ای، لیست شماره‌دار،
+چک‌لیست، خط جداکننده، عکس، ویدیو. Photos/videos come from the system picker and are
+copied into private storage. Drawing and handwriting are not in this sheet: they
+live in the page-level pen mode so there is no separate drawing screen.
 
 **Text toolbar (appears under the sheet when a text block is focused):**
 
@@ -169,18 +175,21 @@ bitmap canvas dialog.
 - All formatting is saved immediately through the same 450 ms debounced autosave
   and manual back-save as text.
 
-**Ink canvas dialog («قلم و دست‌نویس»):**
+**Inline drawing mode on the note page («قلم»):**
 
-- Full-screen dialog on the note's paper colour.
-- Tools: **خودکار** (pen), **مداد** (pencil), **ماژیک** (marker), **هایلایتر**
-  (highlighter), **پاک‌کن** (stroke eraser removing strokes near the pointer).
-- Colour palette (6 ink colours), thickness slider and opacity slider.
-- Undo/redo stacks (60 steps) and Done/Cancel.
-- Strokes are stored as normalized `x,y` point lists in `0..1`, so the preview
-  and exports stay crisp at any size.
-- The dialog is the MVP of the ink toolbar; pressure/calligraphy/fountain nibs,
-  area eraser, lasso, shape assist, eyedropper, favourite pens and straight
-  highlighter are scoped in the roadmap below.
+- Tapping **قلم** activates a transparent ink canvas over the note sheet itself
+  (the page border lights up and a hint chip appears). No separate dialog or
+  blank drawing page is opened; existing notes stay visible underneath.
+- Tools in the bottom strip: **خودکار** (pen), **مداد** (pencil), **ماژیک**
+  (marker), **هایلایتر** (highlighter), **پاک‌کن** (touch eraser removing strokes
+  near the finger), six colour swatches, thickness and opacity sliders.
+- **تمام** exits drawing mode, **پاک کردن همه** clears the layer (undoable), and
+  واگرد/از نو keep a 60-step history. Leaving read-only or pressing back saves via
+  the same autosave path.
+- Strokes are stored as normalized `x,y` point lists in `0..1` on `JournalPage.ink`,
+  so they stay crisp in the editor and in PNG/PDF exports.
+- Pressure/calligraphy/fountain nibs, area eraser, lasso, shape assist, eyedropper,
+  favourite pens and straight highlighter are scoped in the roadmap below.
 
 **Read-only mode:** toggled from the eye icon; title field is disabled, insert
 and delete controls disappear, text toolbar is hidden, and the library still
@@ -195,8 +204,8 @@ to the previous screen.
 
 - `InsertItemSheet`, `TemplatePickerDialog`, `BackgroundPickerDialog`,
   `JournalFolderDialog`, `JournalTagsDialog`, `JournalSetPinDialog`,
-  `JournalEnterPinDialog`, `MediaEditSheet` (caption, video playback, delete),
-  `JournalDrawingDialog`, `JournalVideoDialog`, export share chooser.
+  `JournalEnterPinDialog`, `MediaEditSheet` (caption, video playback, size/X/Y/
+  rotation sliders, delete), `JournalVideoDialog`, export share chooser.
 
 ### 2.3 Connected surfaces
 
@@ -255,25 +264,30 @@ JournalScreen
    │  ├─ Read-mode toggle
    │  ├─ Add-item IconButton (testTag: journal-add-item)
    │  └─ Overflow DropdownMenu (template/background/folder/tags/favorite/pin/lock/export/share/trash)
-   ├─ JournalSheet
-   │  └─ JournalPaperBackground (Canvas template)
-   │     └─ Column (testTag: journal-editor, vertical scroll)
-   │        ├─ Title BasicTextField (Shamsi placeholder)
-   │        ├─ Doc items (buildJournalDocItems):
-   │        │  ├─ TextBlockEditor (quote / bullet / numbered / checklist / body)
-   │        │  ├─ AutoMediaGallery → MediaCell → PhotoImage / video dialog
-   │        │  ├─ InkBlockView (Canvas drawInkStrokes)
-   │        │  └─ HorizontalDivider
-   │        └─ Empty hint
-   └─ JournalTextToolbar (only when a text block is active and not read-only)
+   ├─ «قلم» quick button (testTag: journal-draw-fab) → drawMode
+   ├─ Box(weight 1f) = note sheet + page ink overlay
+   │  ├─ JournalSheet
+   │  │  └─ JournalPaperBackground (Canvas template)
+   │  │     └─ Column (testTag: journal-editor, vertical scroll)
+   │  │        ├─ Title BasicTextField (Shamsi placeholder)
+   │  │        ├─ Doc items (buildJournalDocItems):
+   │  │        │  ├─ TextBlockEditor (quote / bullet / numbered / checklist / body)
+   │  │        │  ├─ AutoMediaGallery → MediaStageItem (free move/resize + caption strip)
+   │  │        │  ├─ InkBlockView (legacy static ink blocks)
+   │  │        │  └─ HorizontalDivider
+   │  │        └─ Empty hint
+   │  ├─ Canvas (testTag: journal-ink-overlay) → draws page.ink + active stroke
+   │  ├─ drawing-mode hint chip
+   │  └─ JournalPageInkToolbar (testTag: journal-draw-toolbar, replaces text toolbar while drawing)
+   └─ JournalTextToolbar (only when a text block is active, not read-only, not drawing)
       ├─ style chips + delete
       ├─ font/size/bold/italic/underline/strike/align/justify/indent/RTL chips
       └─ colour + highlight swatches
 
 Overlays owned by JournalScreen:
 ├─ InsertItemSheet (testTag: journal-insert-sheet)
-├─ JournalInkCanvasDialog (testTag: journal-ink-dialog)
-├─ MediaEditSheet, JournalDrawingDialog, JournalVideoDialog
+├─ MediaEditSheet (caption, size/X/Y/rotation sliders, video, delete)
+├─ JournalVideoDialog
 ├─ TemplatePickerDialog, BackgroundPickerDialog
 ├─ JournalFolderDialog, JournalTagsDialog
 └─ JournalSetPinDialog
@@ -321,6 +335,15 @@ documents keep loading.
       "trashedAt": null,                 // epoch ms; purge after 30 days
       "createdAt": 1760000000000,
       "updatedAt": 1760000000000,
+      "ink": [                           // page-level vector ink layer
+        {
+          "points": [0.42, 0.18, 0.55, 0.16], // normalized to the sheet
+          "color": 4281029696,
+          "width": 0.015,
+          "opacity": 1.0,
+          "tool": "PEN"
+        }
+      ],
       "blocks": [
         {
           "id": "uuid",
@@ -338,15 +361,8 @@ documents keep loading.
           "indent": 0,                   // 0..6
           "mediaId": "", "thumbId": "", "caption": "",
           "widthFraction": 0.72, "rotation": 0, "shadow": true,
-          "ink": [
-            {
-              "points": [0.12, 0.72, 0.28, 0.42], // normalized x,y pairs
-              "color": 4285373174,
-              "width": 0.018,                   // fraction of canvas width
-              "opacity": 1.0,                   // 0..1
-              "tool": "PEN"                     // PEN | HIGHLIGHTER | PENCIL | MARKER
-            }
-          ]
+          "posX": -1, "posY": -1,        // -1 = auto slot; else 0..1 stage centre
+          "ink": []                      // legacy block-level strokes, old notes only
         }
       ]
     }
@@ -360,8 +376,8 @@ documents keep loading.
 | --- | --- | --- |
 | Entry metadata | `JournalPage` fields (`date/title/paper/backgroundColor/folder/tags/favorite/pinned/locked/trashedAt/timestamps`) | library filters, sort, trash retention, themes, export header |
 | Rich text | `JournalBlock` with `kind = TEXT` + formatting/style fields | block-level rich text, checklists, lists, alignment, indent |
-| Vector ink | `JournalBlock.ink: List<JournalInkStroke>` in `kind = INK` blocks | resolution-independent strokes, tool/opacity/colour, no bitmap round-trip |
-| Media | blocks of kind PHOTO / VIDEO / DRAWING + `PhotoStore` files | private local storage, captions, width/rotation/shadow metadata, auto-collage |
+| Vector ink | `JournalPage.ink: List<JournalInkStroke>` (page layer); legacy `JournalBlock.ink` blocks still decode | resolution-independent strokes, tool/opacity/colour, no bitmap round-trip |
+| Media | blocks of kind PHOTO / VIDEO / DRAWING + `PhotoStore` files | private storage, dedicated caption strip, `posX`/`posY`/`widthFraction`/`rotation`, free collage stage |
 | Derived/export | in-memory renderer → `files/note_exports` | PNG/PDF export, text share |
 | Settings | AppSettings (`alarmVolume` 0..1, `journalPin` 4 digits) | alarm playback gain, note lock gate |
 
@@ -369,7 +385,8 @@ documents keep loading.
 
 - Blank ids get UUIDs; titles/captions are trimmed; blank TEXT blocks are dropped
   on save; block fontSize is clamped 10–48, widthFraction 0.25–1, rotation
-  −45..45°, indent 0–6, ink width 0.002–0.2, opacity 0–1.
+  −45..45°, indent 0–6, posX/posY either −1 (auto) or 0..1, ink width 0.002–0.2,
+  opacity 0–1. Page-level `ink` is stored on `StoredPage` with the same stroke DTO.
 - Unknown enum values (paper, tool, alignment, direction, font, style) fall back
   to safe defaults instead of dropping the page.
 - Legacy version-1 `memories` are still migrated to pages (caption text block +
@@ -401,12 +418,15 @@ JournalPage
    ├─ ink: strokes[]
    │    { points[x,y], pressure[] (planned), tool, color, width, opacity,
    │      zIndex, favoritePenId, boundingBox, shapeAssist(planned) }
-   │    (implemented today: points, color, width, opacity, tool=PEN/HIGHLIGHTER/PENCIL/MARKER)
-   ├─ floatingMedia[]
-   │    { mediaId, kind(PHOTO|VIDEO|DRAWING|AUDIO), x, y, z, width, height,
-   │      scale, rotation, crop[L,T,R,B], opacity, cornerRadius, locked }
-   │    (implemented today: auto-flow PHOTO/VIDEO/DRAWING blocks with caption,
-   │      widthFraction, rotation, shadow; free x/y/z/crop/opacity planned)
+   │    (implemented today on JournalPage.ink: points, color, width, opacity,
+   │      tool=PEN/HIGHLIGHTER/PENCIL/MARKER; legacy block.ink reads too)
+   ├─ mediaStage items
+   │    { mediaId, kind(PHOTO|VIDEO|DRAWING|AUDIO), posX, posY, widthFraction,
+   │      rotation, z(selection order), crop[L,T,R,B](planned), opacity(planned),
+   │      audioBookmark(planned) }
+   │    (implemented today: PHOTO/VIDEO/DRAWING blocks with dedicated caption
+   │      strip, posX/posY/widthFraction/rotation free placement; crop/opacity/
+   │      separate z-order/audio planned)
    ├─ textBoxes[] / stickers[] (planned floating layers)
    └─ audioBookmarks[]
         { mediaId, title, startMs, endMs, pageIndex, anchorX, anchorY }
@@ -444,15 +464,22 @@ auto-flow values when absent.
       colour/highlight, start/center/end/justify, indent/outdent, RTL/LTR,
       bullet/numbered/checklist.
 - [x] Read-only mode.
-- [x] Insert sheet for text styles, images, videos, drawings, divider, ink.
-- [x] Vector ink canvas (pen/pencil/marker/highlighter, stroke eraser, 6 colours,
-      thickness, opacity, undo/redo) with normalized persistence and preview.
+- [x] Insert sheet for text styles, images, videos, divider.
+- [x] Inline drawing directly on the note page (pen/pencil/marker/highlighter,
+      touch eraser, 6 colours, thickness, opacity, clear, undo/redo) with a quick
+      «قلم» button and bottom tool strip; strokes stored on `JournalPage.ink`.
+- [x] Media free-placement collage stage: dedicated caption strip under every
+      picture (no overlap), long-press drag to move, corner-handle resize, edit
+      button + sheet with size/X/Y/rotation sliders.
 - [x] Overflow actions: template, background, folder, tags, favourite, pin, lock,
       text share, PNG export, PDF export, soft delete.
 - [x] 450 ms autosave + system-back save, legacy JSON compatibility.
 - [x] Related UX round: grouped Settings sections, app-level alarm volume slider,
-      enlarged day-number notification icon/date (52 dp collapsed / 60 dp expanded,
-      20 sp date, 82% digit fill).
+      larger day-number icon (52 dp collapsed / 60 dp expanded) with normal-size
+      notification text (16/14/13 sp), high-priority date channel (new
+      `date_priority` id; sound/vibration off) that ranks at the top of the shade,
+      fixed 56/44 calendar/day-card split with scrolling day summary, short
+      single-page landing site.
 
 ### Phase 1 — Next (complete the note-taking core)
 
@@ -464,9 +491,8 @@ auto-flow values when absent.
    marker with flat cap, favorite pen slots, colour wheel + eyedropper, opacity
    presets, area eraser, lasso selection/move/delete, shape assist (line, circle,
    rectangle, arrow) with pressure/tilt where the device supports it.
-4. **Free-transform media** — a floating-media layer with drag/pinch/rotate,
-   crop dialog, opacity and z-order; keep the current auto-collage as the default
-   flow for quick entries.
+4. **Media transform v2** — crop dialog, opacity, pinch-to-rotate and explicit
+   z-order controls; current stage already ships move/resize/rotate/caption.
 5. **Templates & backgrounds v2** — ruled narrow/medium/wide line spacing,
    planner/cornell templates, custom background image (picked from gallery, copied
    into private storage).
@@ -505,33 +531,35 @@ check to keep ABI APKs well below 50 MB.
 | Persistence, trash/purge, ink/metadata DTOs | `app/.../data/PlannerRepository.kt` |
 | Settings (alarm volume, journal PIN) | `app/.../data/SettingsRepository.kt` |
 | Library / drawer / multi-select | `app/.../ui/journal/JournalLibrary.kt` |
-| Editor / toolbar / ink dialog / gate | `app/.../ui/journal/JournalScreen.kt` |
+| Editor / text toolbar / inline pen mode / gate | `app/.../ui/journal/JournalScreen.kt` |
 | PIN dialogs + unlock session | `app/.../ui/journal/JournalLockDialogs.kt` |
 | Templates, paper, ink adaptation | `app/.../ui/journal/JournalPaper.kt`, `JournalTextStyle.kt` |
 | Offline PNG/PDF/text export | `app/.../ui/journal/JournalExport.kt`, manifest FileProvider, `res/xml/note_paths.xml` |
 | Navigation | `app/.../ui/navigation/AzarNavHost.kt` (`/journal/{date}`, `/journalNew/{date}`, `/note/{date}/{pageId}`) |
 | Sectioned settings + alarm volume | `app/.../ui/settings/SettingsScreen.kt`, `SettingsViewModel.kt` |
-| Bigger notification icon/date | `notification/DayNumberIcon.kt`, `DateNotification.kt`, `res/layout/notification_date_collapsed/expanded.xml` |
+| Enlarged notification icon (normal text) + high-priority channel | `notification/DayNumberIcon.kt`, `DateNotification.kt`, `NotificationChannels.kt`, `res/layout/notification_date_collapsed/expanded.xml` |
 | Tests | `PlannerRepositoryTest`, `JournalExportTest`, `AppSettingsTest`, `DayNumberIconTest`; device `AppUiTest`, `ScreenshotTest`, `RuntimeBehaviorTest`, `NotificationShowcaseTest` |
 
 **Verification highlights:**
 
 - `ScreenshotTest` seeds demo notes with folders, tags, favourite/pin/lock badges,
-  a custom warm background, GRID + LINED + DOTTED templates and a vector-ink
-  block; captures library (`07-planner-journal`), right-side drawer
+  a custom warm background, GRID + LINED + DOTTED templates and a free media
+  stage; captures library (`07-planner-journal`), right-side drawer
   (`07b-journal-drawer`), editor (`15-journal-book`), insert sheet
-  (`16-journal-insert-sheet`), ink canvas (`16a-journal-ink`), text toolbar
-  editor (`16b-journal-editor`) and dark library/editor (`27-journal-dark`,
-  `28-journal-editor-dark`).
-- On the Redmi 9C (MIUI 12), the date notification's channel is intentionally
-  `IMPORTANCE_LOW` (silent/ongoing), and MIUI hides low-importance cards from
-  automated shade captures. `ScreenshotTest.captureDateNotificationCustomViews`
-  therefore renders the actual `contentView` / `bigContentView` RemoteViews from
+  (`16-journal-insert-sheet`), inline page drawing (`16a-journal-ink`) and
+  editor after drawing (`16b-journal-editor`), plus dark library/editor
+  (`27-journal-dark`, `28-journal-editor-dark`).
+- The date notification now uses the silent high-priority channel
+  `date_priority` (`IMPORTANCE_HIGH`, `PRIORITY_MAX`, sound/vibration off, no
+  `setSilent` group) and normal 16/14/13 sp text with the 52/60 dp day icon.
+  On the test Redmi 9C, MIUI's notification-noise filter hides the debug
+  package after hundreds of test posts, so `ScreenshotTest.captureDateNotificationCustomViews`
+  renders the actual `contentView` / `bigContentView` RemoteViews from
   `DateNotification.build()` at device width and saves
   `25-notification-collapsed.png` / `26-notification-expanded.png`; it also
   asserts the icon views are at least 52 dp (collapsed) and 60 dp (expanded).
-  `NotificationShowcaseTest` still posts the real notification and its presence
-  is checked in `RuntimeBehaviorTest`.
+  `RuntimeBehaviorTest` and `dumpsys notification` verify the real posted
+  notification's high importance/priority, ongoing/silent flags and bitmap icon.
 - PDF export is verified on the real device in `AppUiTest`
   (`journal_library_export_writes_real_png_and_pdf_files`) because Android's
   `PdfDocument` is not implemented by Robolectric; PNG rendering/export is

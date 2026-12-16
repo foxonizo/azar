@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>آذر (Azar) — تقویم شمسی، دفتر روز و برنامه‌ریز فارسی</title>
-  <meta name="description" content="آذر (Azar) یک برنامهٔ اندرویدی فارسی، آفلاین و خصوصی برای تقویم شمسی، برنامه‌ریزی روزانه، دفتر خاطرات، سالگرد و ماهگرد، اوقات شرعی و پایش سلامت بانوان است.">
+  <title>آذر (Azar) — تقویم و دفتر روزانهٔ فارسی</title>
+  <meta name="description" content="آذر یک برنامهٔ اندرویدی فارسی، آفلاین و خصوصی برای تقویم شمسی، برنامه‌ریزی روزانه، یادداشت‌برداری با قلم، اوقات شرعی و سلامت بانوان است.">
   <meta name="theme-color" content="#6D5DF6">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
@@ -13,903 +13,272 @@
       font-family: "Vazirmatn";
       src: url("assets/fonts/vazirmatn-regular.ttf") format("truetype");
       font-weight: 400;
-      font-style: normal;
       font-display: swap;
     }
     @font-face {
       font-family: "Vazirmatn";
       src: url("assets/fonts/vazirmatn-bold.ttf") format("truetype");
       font-weight: 700;
-      font-style: normal;
       font-display: swap;
     }
-
     :root {
       --primary: #6D5DF6;
-      --primary-dark: #5343d8;
-      --primary-soft: #EAE6FF;
-      --on-primary-soft: #1E1760;
-      --rose: #E85C86;
-      --rose-soft: #FFE1EA;
-      --amber: #E08A2C;
-      --amber-soft: #FFE8CC;
-      --bg: #FFF8F5;
+      --primary-soft: #EEEAFE;
+      --rose-soft: #FFE4EC;
+      --bg: #FFF9F6;
       --surface: #FFFFFF;
-      --surface-low: #FFF6F2;
       --text: #26243A;
-      --muted: #625D7C;
-      --border: #E9E2F3;
-      --outline: #DDD6EE;
-      --shadow: 0 18px 45px rgba(60, 43, 120, .10);
-      --radius: 26px;
+      --muted: #655F7D;
+      --border: #EAE3F2;
+      --radius: 22px;
     }
-
     * { box-sizing: border-box; }
-
-    html { scroll-behavior: smooth; max-width: 100%; overflow-x: clip; }
-
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      max-width: 100%;
-      overflow-x: clip;
       background:
-        radial-gradient(900px 500px at 90% -8%, #F2E9FF 0%, rgba(242, 233, 255, 0) 62%),
-        radial-gradient(760px 480px at -5% 20%, #FFE8EE 0%, rgba(255, 232, 238, 0) 60%),
+        radial-gradient(700px 380px at 92% -10%, #EEE8FF 0%, rgba(238, 232, 255, 0) 65%),
+        radial-gradient(620px 360px at -5% 12%, #FFE9EF 0%, rgba(255, 233, 239, 0) 62%),
         var(--bg);
       color: var(--text);
-      font-family: "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif;
-      line-height: 1.85;
+      font-family: "Vazirmatn", Tahoma, system-ui, sans-serif;
+      line-height: 1.8;
       font-size: 16px;
-      -webkit-font-smoothing: antialiased;
     }
-
     a { color: inherit; text-decoration: none; }
-
     img { max-width: 100%; height: auto; display: block; }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
 
-    .wrap {
-      width: calc(100% - 40px);
-      max-width: 1120px;
-      margin-inline: auto;
-    }
-
-    /* Header */
-    .site-header {
+    header {
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: rgba(255, 248, 245, .82);
-      border-bottom: 1px solid rgba(221, 214, 238, .65);
-    }
-    .header-inner {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      min-height: 68px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.1rem;
-      white-space: nowrap;
-    }
-    .brand img {
-      width: 40px;
-      height: 40px;
-      border-radius: 13px;
-      box-shadow: 0 6px 16px rgba(109, 93, 246, .18);
-    }
-    .brand small {
-      color: var(--muted);
-      font-weight: 400;
-      font-size: .78rem;
-      display: block;
-      line-height: 1.2;
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-inline-start: auto;
-      flex-wrap: wrap;
-    }
-    .nav a {
-      padding: 7px 12px;
-      border-radius: 999px;
-      color: var(--muted);
-      font-size: .92rem;
-      transition: background .18s ease, color .18s ease;
-    }
-    .nav a:hover {
-      background: var(--primary-soft);
-      color: var(--on-primary-soft);
-    }
-    .nav a.gh {
-      background: var(--text);
-      color: #fff;
-      padding-inline: 16px;
-    }
-    .nav a.gh:hover { background: #3b3758; color: #fff; }
-
-    /* Hero */
-    .hero {
-      padding: 58px 0 34px;
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.15fr .85fr;
-      gap: 38px;
-      align-items: center;
-    }
-    .hero-grid > *, .steps-panel > *, .build-grid > *, .card, figure, .panel { min-width: 0; }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--primary);
-      font-size: .86rem;
-      font-weight: 700;
-      box-shadow: 0 6px 18px rgba(109, 93, 246, .08);
-    }
-    .eyebrow .dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--rose);
-      box-shadow: 0 0 0 4px var(--rose-soft);
-    }
-    h1 {
-      font-size: clamp(2rem, 4.6vw, 3.35rem);
-      line-height: 1.35;
-      margin: 18px 0 14px;
-      letter-spacing: -.01em;
-    }
-    h1 .accent {
-      color: var(--primary);
-      background: linear-gradient(180deg, transparent 62%, var(--primary-soft) 62%);
-      padding-inline: 4px;
-      border-radius: 6px;
-    }
-    .lead {
-      color: var(--muted);
-      font-size: 1.06rem;
-      max-width: 620px;
-      margin: 0 0 26px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 26px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      border-radius: 999px;
-      padding: 12px 22px;
-      font-weight: 700;
-      font-size: .98rem;
-      border: 1.5px solid transparent;
-      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
-    }
-    .btn:hover { transform: translateY(-2px); }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      box-shadow: 0 12px 26px rgba(109, 93, 246, .30);
-    }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-ghost {
-      background: var(--surface);
-      border-color: var(--outline);
-      color: var(--text);
-    }
-    .btn-ghost:hover { border-color: var(--primary); color: var(--primary); box-shadow: 0 8px 20px rgba(109, 93, 246, .12); }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      max-width: 600px;
-    }
-    .stat {
-      background: rgba(255, 255, 255, .78);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 10px;
-      text-align: center;
-    }
-    .stat strong {
-      display: block;
-      font-size: 1.22rem;
-      color: var(--primary);
-      line-height: 1.4;
-    }
-    .stat span { color: var(--muted); font-size: .78rem; }
-
-    .header-inner, .nav, .brand, .phone-wrap, .phone, .actions, .stats,
-    .cards, .steps-panel, .gallery, .build-grid, .panel, .faq, details, .footer-inner { min-width: 0; }
-    .phone img { width: 100%; }
-
-    .phone-wrap {
-      display: flex;
-      justify-content: center;
-      position: relative;
-    }
-    .phone-glow {
-      position: absolute;
-      inset: 12% 8%;
-      background: linear-gradient(135deg, rgba(109, 93, 246, .30), rgba(232, 92, 134, .22) 55%, rgba(224, 138, 44, .22));
-      filter: blur(48px);
-      border-radius: 50%;
-      z-index: 0;
-    }
-    .phone {
-      position: relative;
-      z-index: 1;
-      width: min(300px, 82vw);
-      background: #1d1a2d;
-      border-radius: 40px;
-      padding: 10px;
-      box-shadow: 0 34px 70px rgba(43, 31, 95, .28);
-      transform: rotate(-2deg);
-    }
-    .phone img { border-radius: 31px; }
-
-    /* Sections */
-    section { padding: 54px 0; }
-    .section-head { margin-bottom: 26px; }
-    .kicker {
-      color: var(--rose);
-      font-weight: 700;
-      font-size: .86rem;
-      letter-spacing: .01em;
-    }
-    h2 {
-      margin: 4px 0 8px;
-      font-size: clamp(1.5rem, 3vw, 2.05rem);
-      line-height: 1.45;
-    }
-    .section-head p {
-      margin: 0;
-      color: var(--muted);
-      max-width: 720px;
-    }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 10px 26px rgba(60, 43, 120, .05);
-      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-    }
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow);
-      border-color: #d7cdf5;
-    }
-    .icon {
-      width: 46px;
-      height: 46px;
-      display: grid;
-      place-items: center;
-      border-radius: 16px;
-      font-size: 1.35rem;
-      margin-bottom: 12px;
-    }
-    .tint-violet { background: var(--primary-soft); color: var(--primary); }
-    .tint-rose { background: var(--rose-soft); color: #b72c58; }
-    .tint-amber { background: var(--amber-soft); color: #a45a0a; }
-    .tint-mint { background: #DDF6EE; color: #12725b; }
-    .card h3 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.5; }
-    .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.85; }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
-    .chip {
-      background: var(--surface-low);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px 10px;
-      color: var(--muted);
-      font-size: .76rem;
-    }
-
-    /* Calendar steps */
-    .steps-panel {
-      background: linear-gradient(135deg, #FFFFFF 0%, #FFF7FB 55%, #FFF9F0 100%);
-      border: 1px solid var(--border);
-      border-radius: 32px;
-      padding: 30px;
-      box-shadow: var(--shadow);
-      display: grid;
-      grid-template-columns: .95fr 1.05fr;
-      gap: 28px;
-      align-items: center;
-    }
-    .step-list { display: grid; gap: 14px; }
-    .step {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      background: rgba(255, 255, 255, .78);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 14px;
-    }
-    .step-no {
-      flex: 0 0 30px;
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 700;
-      font-size: .86rem;
-    }
-    .step strong { display: block; font-size: .96rem; }
-    .step span { color: var(--muted); font-size: .84rem; line-height: 1.75; }
-    .steps-panel h3 { margin: 0 0 6px; font-size: 1.2rem; }
-    .steps-panel > div > p { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
-
-    /* Gallery */
-    .gallery {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-    }
-    figure {
-      margin: 0;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 10px;
-      box-shadow: 0 10px 24px rgba(60, 43, 120, .06);
-    }
-    figure img {
-      width: 100%;
-      border-radius: 17px;
-      border: 1px solid #f0e9f7;
-    }
-    figcaption {
-      padding: 8px 6px 2px;
-      color: var(--muted);
-      font-size: .84rem;
-      text-align: center;
-    }
-
-    /* Build / install */
-    .build-grid {
-      display: grid;
-      grid-template-columns: 1.05fr .95fr;
-      gap: 18px;
-      align-items: start;
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: 0 10px 26px rgba(60, 43, 120, .05);
-    }
-    .panel h3 { margin: 0 0 9px; font-size: 1.1rem; }
-    .panel p { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
-    pre {
-      direction: ltr;
-      text-align: left;
-      max-width: 100%;
-      margin: 12px 0;
-      padding: 14px 16px;
-      border-radius: 16px;
-      background: #1d1a2d;
-      color: #efeaff;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-      font-size: .82rem;
-      line-height: 1.8;
-      unicode-bidi: plaintext;
-    }
-    pre .c { color: #a79bd8; }
-    code { overflow-wrap: anywhere; word-break: break-word; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: .86rem;
-    }
-    th, td {
-      padding: 9px 8px;
+      z-index: 10;
+      background: rgba(255, 249, 246, .88);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      text-align: right;
-      vertical-align: top;
     }
-    th:nth-child(1), td:nth-child(1) { width: 74px; }
-    th:nth-child(3), td:nth-child(3) { width: 68px; }
-    td code { font-size: .74rem; }
-    th { color: var(--muted); font-weight: 700; font-size: .8rem; }
-    tr:last-child td { border-bottom: none; }
-    .tag {
-      display: inline-block;
-      padding: 1px 9px;
-      border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--on-primary-soft);
-      font-size: .74rem;
-      font-weight: 700;
-    }
-    .note {
-      margin-top: 12px;
-      padding: 10px 13px;
-      border-radius: 14px;
-      background: var(--surface-low);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: .82rem;
-    }
+    .nav-row { display: flex; align-items: center; gap: 14px; min-height: 62px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+    .brand img { width: 38px; height: 38px; border-radius: 12px; }
+    nav { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; }
+    nav a { padding: 6px 11px; border-radius: 999px; color: var(--muted); font-size: .9rem; }
+    nav a:hover { background: var(--primary-soft); color: #2B2268; }
 
-    /* FAQ */
-    .faq { display: grid; gap: 10px; }
-    details {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px 18px;
-    }
-    summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: .96rem;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    summary::-webkit-details-marker { display: none; }
-    summary::after {
-      content: "+";
-      width: 26px; height: 26px;
-      flex: 0 0 26px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--primary-soft);
-      color: var(--primary);
-      font-weight: 700;
-      line-height: 1;
-    }
-    details[open] summary::after { content: "−"; }
-    details p { margin: 9px 0 2px; color: var(--muted); font-size: .9rem; }
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center; padding: 46px 0 30px; }
+    .badge { display: inline-block; background: var(--rose-soft); color: #8A2A48; font-size: .82rem; padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.45; margin: 0 0 12px; }
+    .lead { color: var(--muted); margin: 0 0 22px; max-width: 34rem; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 14px; font-weight: 700; font-size: .95rem; }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 10px 24px rgba(109, 93, 246, .25); }
+    .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .hero-art { display: flex; justify-content: center; }
+    .hero-art img { width: min(300px, 78vw); border-radius: 28px; box-shadow: 0 20px 50px rgba(60, 43, 120, .16); }
 
-    footer {
-      margin-top: 30px;
-      padding: 34px 0 42px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: .86rem;
-    }
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
-    .footer-links a:hover { color: var(--primary); }
+    section { padding: 34px 0; }
+    .section-title { margin: 0 0 6px; font-size: 1.45rem; }
+    .section-sub { margin: 0 0 20px; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .card .ico { font-size: 1.5rem; margin-bottom: 6px; }
+    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.75; }
 
-    @media (max-width: 980px) {
-      .hero-grid, .steps-panel, .build-grid { grid-template-columns: 1fr; }
-      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .phone-wrap { order: -1; }
-      .phone { width: min(250px, 68vw); }
+    .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .gallery figure { margin: 0; text-align: center; }
+    .gallery img { border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 10px 24px rgba(60, 43, 120, .10); }
+    .gallery figcaption { color: var(--muted); font-size: .8rem; margin-top: 8px; }
+
+    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .panel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .panel p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
+    pre { direction: ltr; text-align: left; background: #F6F2FC; border-radius: 14px; padding: 12px 14px; overflow-x: auto; font-size: .82rem; line-height: 1.7; }
+    code { font-family: ui-monospace, Consolas, monospace; }
+    .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 8px; }
+    .faq summary { font-weight: 700; cursor: pointer; }
+    .faq p { margin: 8px 0 0; color: var(--muted); font-size: .92rem; }
+
+    footer { padding: 26px 0 34px; color: var(--muted); font-size: .86rem; }
+    .footer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 16px; }
+    .footer-row a { margin-inline-start: 12px; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 28px; }
+      .hero-art { order: -1; }
+      .hero-art img { width: min(230px, 60vw); }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .gallery { grid-template-columns: repeat(3, 1fr); }
+      .install { grid-template-columns: 1fr; }
     }
-    @media (max-width: 680px) {
-      .wrap { width: calc(100% - 28px); max-width: 1120px; }
-      .header-inner { min-height: 62px; gap: 8px; }
-      .nav a:not(.gh) { display: none; }
-      .hero { padding-top: 34px; }
-      .cards, .gallery { grid-template-columns: 1fr; }
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .steps-panel { padding: 20px; border-radius: 26px; }
-      .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .gallery figure:last-child { grid-column: span 2; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      * { transition: none !important; }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: repeat(2, 1fr); }
+      nav a { padding: 5px 8px; font-size: .82rem; }
     }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="آذر (Azar)">
+  <header id="top">
+    <div class="wrap nav-row">
+      <a class="brand" href="#top">
         <img src="assets/icon.png" alt="آیکون آذر">
-        <span>آذر <small>Azar · تقویم و برنامه‌ریز</small></span>
+        <span>آذر <small style="color:var(--muted);font-weight:400">Azar</small></span>
       </a>
-      <nav class="nav" aria-label="ناوبری اصلی">
+      <nav>
         <a href="#features">امکانات</a>
-        <a href="#calendar">تقویم</a>
         <a href="#gallery">تصاویر</a>
-        <a href="#build">ساخت و نصب</a>
-        <a href="#faq">پرسش‌ها</a>
-        <a class="gh" data-repo-link href="#build">گیت‌هاب</a>
+        <a href="#install">نصب</a>
+        <a href="JOURNAL_SAMSUNG_NOTES.md">طراحی دفتر خاطرات</a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
+  <main class="wrap">
     <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
-          <span class="eyebrow"><span class="dot"></span> فارسی · آفلاین · خصوصی</span>
-          <h1>تقویم، دفتر روز و برنامه‌ریز <span class="accent">دنجِ</span> فارسی</h1>
-          <p class="lead">
-            <strong>آذر (Azar)</strong> یک برنامهٔ اندرویدی کامل برای روزمرگی‌های توست:
-            تقویم شمسی، میلادی و قمری همراه با مناسبت‌های رسمی، برنامه‌های کاری و درسی با ثبت زمان،
-            کارهای شخصی، دفتر خاطرات آزاد با چیدمان خودکار، سالگردها و ماهگردها، اوقات شرعی آفلاین،
-            پایش اختیاری سلامت بانوان، اعلان دائمی تاریخ و زنگ هشدارهای جداگانه با صدای قابل انتخاب.
-            همه‌چیز روی گوشی خودت می‌ماند و با شروع انیمیشنی لوگوی آذر از اولین لحظه منتظرت می‌ماند.
-          </p>
-          <div class="actions">
-            <a class="btn btn-primary" href="#features">دیدن امکانات</a>
-            <a class="btn btn-ghost" href="#build">ساخت و نصب</a>
-            <a class="btn btn-ghost" data-repo-link href="#build">مخزن گیت‌هاب</a>
-          </div>
-          <div class="stats" aria-label="آمار پروژه">
-            <div class="stat"><strong>۱۴۹</strong><span>تست واحد</span></div>
-            <div class="stat"><strong>۲۷</strong><span>تست روی گوشی</span></div>
-            <div class="stat"><strong>۲۹</strong><span>اسکرین‌شات بررسی‌شده</span></div>
-            <div class="stat"><strong>~۳٫۶MB</strong><span>حجم APK ریلیز</span></div>
-          </div>
+      <div>
+        <span class="badge">فارسی · راست‌به‌چپ · آفلاین</span>
+        <h1>تقویم، برنامه‌ریز و دفتر روزانه‌ات، یک‌جا روی گوشی</h1>
+        <p class="lead">آذر یک برنامهٔ سبک و کاملاً خصوصی برای روزمرگی‌های فارسی است: تاریخ شمسی، کارها و یادآوری‌ها، یادداشت‌برداری با قلم و اوقات شرعی؛ بدون حساب کاربری و بدون اینترنت.</p>
+        <div class="actions">
+          <a class="btn btn-primary" data-releases-link href="#install">دریافت از گیت‌هاب</a>
+          <a class="btn btn-ghost" href="#features">دیدن امکانات</a>
         </div>
-        <div class="phone-wrap">
-          <div class="phone-glow" aria-hidden="true"></div>
-          <div class="phone">
-            <img src="assets/screenshots/calendar.jpg" width="380" height="844" alt="صفحهٔ تقویم آذر با کارت روز انتخاب‌شده، مناسبت‌ها و سالگردها">
-          </div>
-        </div>
+      </div>
+      <div class="hero-art">
+        <img src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات آذر">
       </div>
     </section>
 
     <section id="features">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">امکانات</div>
-          <h2>همهٔ چیزی که برای برنامه‌ریزی روزانه لازم داری</h2>
-          <p>بدون حساب کاربری، بدون اینترنت و بدون کتابخانه‌های سنگین. رابط کاربری کاملاً فارسی و راست‌به‌چپ با ارقام فارسی است و حجم ریلیز آن حدود ۳٫۶ مگابایت می‌ماند.</p>
-        </div>
-        <div class="cards">
-          <article class="card">
-            <div class="icon tint-violet">📅</div>
-            <h3>تقویم سه‌گانه با مناسبت‌ها</h3>
-            <p>تقویم شمسی با تاریخ‌های میلادی و قمری، تعطیلات و مناسبت‌های رسمی (کاملاً آفلاین)، نقطه‌های رنگی برای رویدادها، کارها، دفتر خاطرات، سالگردها و فاز چرخه. سربرگ تقویم همیشه تاریخ روز فعال را نشان می‌دهد و بخش سالگردها/ماهگردها فقط وقتی چیزی برای آن روز باشد ظاهر می‌شود.</p>
-            <div class="chips"><span class="chip">شمسی</span><span class="chip">میلادی</span><span class="chip">قمری</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-amber">🎂</div>
-            <h3>سالگرد و ماهگرد</h3>
-            <p>برای هر مناسبت مهم، <strong>سالگرد</strong> (هر سال در همان ماه و روز) یا <strong>ماهگرد</strong> (هر ماه در همان روز) ثبت کن؛ برای هر کدام می‌توانی اعلان، زنگ هشدار یا هر دو را روشن کنی و نمایش در تقویم، دفتر روز و برنامه‌ریز.</p>
-            <div class="chips"><span class="chip">سالانه</span><span class="chip">ماهانه</span><span class="chip">اعلان</span><span class="chip">زنگ هشدار</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-mint">⏱️</div>
-            <h3>برنامه‌های کاری و درسی</h3>
-            <p>زمان تخمینی و ثبت‌شدهٔ هر برنامه با رنگ‌های جداگانه، تایمر شروع/توقف با سقف هر جلسه ۱۲ ساعت، خلاصهٔ کار روز و یادآوری ساعت ۲۰ برای روزهایی که زمانی ثبت نشده.</p>
-            <div class="chips"><span class="chip">تخمین</span><span class="chip">ثبت زمان</span><span class="chip">یادآوری</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-rose">✅</div>
-            <h3>کارهای شخصی</h3>
-            <p>کارت‌های پاستلی با پنج رنگ، یادداشت، ساعت و یادآوری دقیق، تا سه عکس برای هر کار و تیک زدن سریع. برنامه‌ریز چهار بخش کاری، شخصی، دفتر خاطرات و سالگردها دارد.</p>
-            <div class="chips"><span class="chip">رنگ</span><span class="chip">عکس</span><span class="chip">یادآوری</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-violet">📖</div>
-            <h3>دفتر خاطرات به سبک Samsung Notes</h3>
-            <p>کتابخانهٔ کامل با جست‌وجو، سه نمای شبکه‌ای/فهرستی/ساده، مرتب‌سازی، کشوی راست (همه، علاقه‌مندی‌ها، پوشه‌های رنگی، برچسب‌ها، قفل‌شده و سطل زبالهٔ ۳۰ روزه)، انتخاب چندتایی با نگه‌داشتن و دکمهٔ شناور «یادداشت جدید». ویرایشگر با قالب صفحه (ساده/خط‌دار/نقطه‌دار/شبکه‌ای/دفتر روزانه)، رنگ زمینه با وارونگی هوشمند، قلم برداری (خودکار، مداد، ماژیک، هایلایتر، پاک‌کن، رنگ، ضخامت، شفافیت، واگرد/از نو)، ابزار کامل متن (تراز دوطرفه، تورفتگی، چک‌لیست، هایلایت، سه فونت)، قفل رمز ۴ رقمی، حالت مطالعه و خروجی PNG/PDF/متن همه‌چیز را خودکار ذخیره می‌کند.</p>
-            <div class="chips"><span class="chip">کتابخانه و کشو</span><span class="chip">قلم برداری</span><span class="chip">قفل و سطل زباله</span><span class="chip">خروجی PDF/PNG</span><span class="chip">ذخیرهٔ خودکار</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-amber">🕌</div>
-            <h3>اوقات شرعی آفلاین</h3>
-            <p>اوقات هشت‌گانهٔ روز با روش مؤسسهٔ ژئوفیزیک دانشگاه تهران (کتابخانهٔ adhan)، کارت اذان بعدی با شمارش معکوس و جست‌وجوی ۱۲۳ شهر بدون مجوز موقعیت و اینترنت.</p>
-            <div class="chips"><span class="chip">آفلاین</span><span class="chip">۱۲۳ شهر</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-rose">🌸</div>
-            <h3>پایش سلامت بانوان</h3>
-            <p>بخشی کاملاً اختیاری که پیش‌فرض خاموش است: ثبت پریود، علائم، خلق‌وخو و یادداشت، تقویم رنگی چرخه، پیش‌بینی پریود بعدی/PMS/باروری، آمار چرخه‌ها و یادآوری‌های «پریود شروع شد؟» با دکمه‌های بله/نه.</p>
-            <div class="chips"><span class="chip">اختیاری</span><span class="chip">پیش‌فرض خاموش</span><span class="chip">خصوصی</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-mint">🎯</div>
-            <h3>محاسبهٔ دقیق سن</h3>
-            <p>در تب «تبدیل تاریخ» تاریخ تولد را انتخاب کن تا سن دقیق به سال و ماه و روز شمسی، تعداد روزها و هفته‌های زندگی و روزهای مانده تا تولد بعدی را ببینی.</p>
-            <div class="chips"><span class="chip">شمسی</span><span class="chip">کبیسه</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-violet">🔔</div>
-            <h3>اعلان و زنگ هشدار جدا</h3>
-            <p>اعلان‌ها و زنگ‌های هشدار از هم جدا هستند: در ویرایشگر کار و سالگرد می‌توانی اعلان، زنگ هشدار یا هر دو را روشن کنی و صدای زنگ از تنظیمات انتخاب می‌شود. در تنظیمات بخش‌بندی‌شده، لغزندهٔ «صدای زنگ هشدار» (۰ تا ۱۰۰٪) بلندی پخش زنگ را کنترل می‌کند. اعلان دائمی تاریخ با آیکون مربعی متضاد روز (۵۲dp جمع‌شده، ۶۰dp بازشده) و تاریخ ۲۰sp حدود ۲۵٪ خواناتر شده است؛ به‌علاوهٔ سه ویجت صفحهٔ اصلی.</p>
-            <div class="chips"><span class="chip">صدای زنگ</span><span class="chip">بلندی زنگ</span><span class="chip">اعلان بزرگ‌تر</span><span class="chip">۳ ویجت</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-mint">🔒</div>
-            <h3>خصوصی و آفلاین</h3>
-            <p>هیچ حسابی، هیچ سروری و هیچ ارسال داده‌ای وجود ندارد. همهٔ یادداشت‌ها، عکس‌ها، ویدیوها، تنظیمات و داده‌های سلامت در حافظهٔ همان گوشی می‌مانند.</p>
-            <div class="chips"><span class="chip">بدون اینترنت</span><span class="chip">بدون حساب</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-amber">🌙</div>
-            <h3>تم روشن و تیره</h3>
-            <p>رنگ‌های پاستلی و دنج، پشتیبانی کامل راست‌به‌چپ مستقل از زبان سیستم، ارقام فارسی در همه‌جا و انتخاب تم سیستم/روشن/تیره.</p>
-            <div class="chips"><span class="chip">RTL</span><span class="chip">ارقام فارسی</span><span class="chip">تیره</span></div>
-          </article>
-          <article class="card">
-            <div class="icon tint-rose">⚡</div>
-            <h3>سبک و سریع</h3>
-            <p>R8 و کوچک‌سازی منابع، بدون Room/KSP، بدون Media3 و WorkManager؛ سه APK جدا برای armv7، arm64 و universal، شروع سرد سریع و صفحهٔ شروع انیمیشنی با لوگوی آذر تا آماده شدن برنامه.</p>
-            <div class="chips"><span class="chip">~۳٫۶MB</span><span class="chip">armv7</span><span class="chip">arm64</span></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="calendar">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">تقویم در یک نگاه</div>
-          <h2>اول انتخاب، بعد جزئیات؛ همه‌چیز سر جای خودش</h2>
-          <p>کارت پایین تقویم همیشه خلاصهٔ روز انتخاب‌شده را نشان می‌دهد: مناسبت‌های روز و فقط اگر برای آن روز سالگرد یا ماهگردی باشد، آن‌ها هم زیر مناسبت‌ها می‌آیند. سربرگ تقویم تاریخ میلادی و قمری روز فعال را نشان می‌دهد (نه بازهٔ کل ماه). برای دیدن همهٔ جزئیات کافی است دوباره همان روز آبی را بزنی.</p>
-        </div>
-        <div class="steps-panel">
-          <div>
-            <h3>تعامل تازهٔ تقویم</h3>
-            <p>روزها دیگر با اولین ضربه باز نمی‌شوند؛ اول یک نگاه سریع می‌گیری، بعد وارد دفتر روز می‌شوی.</p>
-            <div class="step-list">
-              <div class="step">
-                <div class="step-no">۱</div>
-                <div><strong>ضربهٔ اول: انتخاب روز</strong><span>روز فعال با کپسول بنفش مشخص می‌شود و کارت پایین فقط شمارش کارها، صفحه‌های دفتر و سالگردها/ماهگردها، مناسبت‌های روز و در صورت وجود، سالگردها و ماهگردهای همان روز را نشان می‌دهد. سربرگ هم با تاریخ میلادی/قمری روز فعال به‌روز می‌شود.</span></div>
-              </div>
-              <div class="step">
-                <div class="step-no">۲</div>
-                <div><strong>ضربهٔ دوم: دفتر روز</strong><span>با ضربهٔ دوباره روی همان روز انتخاب‌شده (یا کارت پایین) دفتر روز باز می‌شود؛ آنجا اول مناسبت‌های تقویم، بعد سالگردها و ماهگردها و سپس کارهای کاری، کارهای شخصی و دفتر خاطرات می‌آید.</span></div>
-              </div>
-              <div class="step">
-                <div class="step-no">۳</div>
-                <div><strong>«برو به» و «امروز»</strong><span>دکمهٔ «برو به» کنار سربرگ ماه انتخابگر تاریخ شمسی را باز می‌کند و به ماه و روز انتخابی می‌پرد. دکمهٔ «امروز» هم هنگام مرور ماه‌های دیگر ظاهر می‌شود و به امروز برمی‌گردد.</span></div>
-              </div>
-              <div class="step">
-                <div class="step-no">۴</div>
-                <div><strong>منوی تب تقویم</strong><span>ضربه روی «تقویم» از هر تب یا صفحهٔ دیگر مستقیم به تقویم می‌برد؛ منوی رو به بالا (اوقات شرعی، سلامت بانوان، تقویم) فقط وقتی باز می‌شود که از قبل روی خود تقویم باشی.</span></div>
-              </div>
-            </div>
-          </div>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/day-board.jpg" width="380" height="844" alt="دفتر روز با مناسبت‌های تقویم در بالا و سپس سالگردها و ماهگردها و برنامه‌های کاری">
-            <figcaption>دفتر روز: مناسبت‌ها → سالگردها و ماهگردها → کارها و دفتر خاطرات</figcaption>
-          </figure>
-        </div>
+      <h2 class="section-title">چه کارهایی را ساده می‌کند؟</h2>
+      <p class="section-sub">فقط چیزهایی که هر روز لازم داری، بدون شلوغی.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico">📅</div>
+          <h3>تقویم شمسی</h3>
+          <p>تقویم ماهانه با مناسبت‌ها، سالگرد و ماهگرد، تبدیل تاریخ و محاسبهٔ دقیق سن.</p>
+        </article>
+        <article class="card">
+          <div class="ico">✅</div>
+          <h3>برنامه‌ریز روزانه</h3>
+          <p>کارهای کاری و شخصی، یادآوری و زنگ هشدار جدا، و ثبت زمان صرف‌شده.</p>
+        </article>
+        <article class="card">
+          <div class="ico">📝</div>
+          <h3>دفتر خاطرات</h3>
+          <p>متن، عکس و قلم برداری مستقیم روی صفحه؛ کتابخانه با جست‌وجو، پوشه، برچسب و قفل. خروجی PNG و PDF.</p>
+        </article>
+        <article class="card">
+          <div class="ico">🕌</div>
+          <h3>اوقات شرعی</h3>
+          <p>اوقات هشت‌گانهٔ روز برای شهرهای ایران، کاملاً آفلاین.</p>
+        </article>
+        <article class="card">
+          <div class="ico">🌸</div>
+          <h3>سلامت بانوان</h3>
+          <p>بخشی خصوصی و اختیاری برای پیگیری سلامت بانوان؛ پیش‌فرض خاموش و کاملاً روی گوشی.</p>
+        </article>
+        <article class="card">
+          <div class="ico">🔔</div>
+          <h3>اعلان تاریخ و ویجت</h3>
+          <p>تاریخ امروز روی نوار اعلان و سه ویجت ساده برای صفحهٔ اصلی گوشی.</p>
+        </article>
+        <article class="card">
+          <div class="ico">🔒</div>
+          <h3>خصوصی و آفلاین</h3>
+          <p>هیچ حسابی، سروری یا ارسال داده‌ای وجود ندارد؛ همه‌چیز در حافظهٔ گوشی می‌ماند.</p>
+        </article>
+        <article class="card">
+          <div class="ico">🌙</div>
+          <h3>تم روشن و تیره</h3>
+          <p>رابط کامل راست‌به‌چپ با ارقام فارسی، هماهنگ با تم سیستم.</p>
+        </article>
+        <article class="card">
+          <div class="ico">⚡</div>
+          <h3>سبک و سریع</h3>
+          <p>APK حدود ۴ مگابایت برای هر معماری، بدون کتابخانه‌های سنگین.</p>
+        </article>
       </div>
     </section>
 
     <section id="gallery">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">تصاویر</div>
-          <h2>نگاهی به صفحه‌های واقعی برنامه</h2>
-          <p>همهٔ تصاویر از اجرای واقعی برنامه روی گوشی اندروید ۱۰ (Redmi 9C) گرفته شده‌اند؛ شامل حالت روشن و تیره.</p>
-        </div>
-        <div class="gallery">
-          <figure>
-            <img loading="lazy" src="assets/screenshots/calendar.jpg" width="380" height="844" alt="تقویم ماهانه با کارت خلاصهٔ روز انتخاب‌شده">
-            <figcaption>تقویم و کارت روز انتخاب‌شده</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/day-board.jpg" width="380" height="844" alt="دفتر روز با ترتیب تازهٔ بخش‌ها">
-            <figcaption>دفتر روز با ترتیب تازه</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/anniversaries.jpg" width="380" height="844" alt="فهرست سالگردها و ماهگردها با شمارش معکوس">
-            <figcaption>سالگردها و ماهگردها</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/planner-work.jpg" width="380" height="844" alt="برنامه‌های کاری و درسی با زمان ثبت‌شده و تخمینی">
-            <figcaption>برنامه‌های کاری و درسی</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات با کارت‌های یادداشت، پوشه‌های رنگی و دکمهٔ یادداشت جدید">
-            <figcaption>کتابخانهٔ دفتر خاطرات با نمای شبکه‌ای، پوشه‌ها و نشان‌های سنجاق/علاقه‌مندی/قفل</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/journal-editor.jpg" width="380" height="844" alt="ویرایشگر یادداشت با قالب خط‌دار، نقل‌قول، چک‌لیست و کولاژ عکس">
-            <figcaption>ویرایشگر یادداشت با قالب، نقل‌قول، چک‌لیست و کولاژ خودکار</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/journal-ink.jpg" width="380" height="844" alt="صفحهٔ قلم و دست‌نویس با ابزارهای خودکار، مداد، ماژیک، هایلایتر، رنگ، ضخامت و شفافیت">
-            <figcaption>قلم و دست‌نویس برداری</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/settings.jpg" width="380" height="844" alt="تنظیمات بخش‌بندی‌شده با بخش‌های ظاهر، اعلان‌ها و زنگ هشدار و لغزندهٔ بلندی صدای زنگ">
-            <figcaption>تنظیمات بخش‌بندی‌شده و بلندی صدای زنگ هشدار</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/journal-dark.jpg" width="380" height="844" alt="ویرایشگر یادداشت در حالت تیره با کاغذ ذغالی و متن روشن خوانا">
-            <figcaption>ویرایشگر یادداشت در حالت تیره با وارونگی هوشمند کاغذ و جوهر</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/prayer-times.jpg" width="380" height="844" alt="صفحهٔ اوقات شرعی با اذان بعدی">
-            <figcaption>اوقات شرعی آفلاین</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/health.jpg" width="380" height="844" alt="صفحهٔ پایش سلامت بانوان">
-            <figcaption>پایش سلامت بانوان (اختیاری)</figcaption>
-          </figure>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/calendar-dark.jpg" width="380" height="844" alt="تقویم در حالت تیره">
-            <figcaption>حالت تیره</figcaption>
-          </figure>
-        </div>
+      <h2 class="section-title">نگاهی به برنامه</h2>
+      <p class="section-sub">تصاویر واقعی از گوشی اندروید، در تم روشن و تیره.</p>
+      <div class="gallery">
+        <figure>
+          <img loading="lazy" src="assets/screenshots/calendar.jpg" width="380" height="844" alt="تقویم شمسی آذر">
+          <figcaption>تقویم</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات">
+          <figcaption>دفتر خاطرات</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/journal-editor.jpg" width="380" height="844" alt="ویرایشگر یادداشت با عکس و متن">
+          <figcaption>یادداشت و عکس</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/journal-ink.jpg" width="380" height="844" alt="قلم برداری مستقیم روی صفحهٔ یادداشت">
+          <figcaption>قلم روی صفحه</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/settings.jpg" width="380" height="844" alt="تنظیمات بخش‌بندی‌شدهٔ آذر">
+          <figcaption>تنظیمات</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/journal-dark.jpg" width="380" height="844" alt="یادداشت در تم تیره">
+          <figcaption>تم تیره</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section id="journal">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">دفتر خاطرات تازه</div>
-          <h2>از کتابخانه تا قلم برداری؛ همه‌چیز در یک دفترچهٔ محلی</h2>
-          <p>دفتر خاطرات حالا با الهام از Samsung Notes بازطراحی شده است: کتابخانه‌ای با کشوی راست، جست‌وجو، سه نما، انتخاب چندتایی و سطل زبالهٔ ۳۰ روزه؛ و ویرایشگری که متن غنی، عکس و ویدیوی خودکار، قلم برداری، قالب و رنگ زمینه، قفل رمز و خروجی PDF/PNG را یک‌جا دارد. همه‌چیز روی همان گوشی می‌ماند و با تأخیر کوتاه خودکار ذخیره می‌شود.</p>
-        </div>
-        <div class="build-grid">
-          <div class="panel">
-            <h3>کتابخانه و کشوی راست</h3>
-            <p>همهٔ یادداشت‌ها، علاقه‌مندی‌ها، یادداشت‌های قفل‌شده، پوشه‌های رنگی، برچسب‌ها و سطل زباله در کشوی راست جمع شده‌اند. با نگه‌داشتن هر کارت، حالت انتخاب چندتایی برای سنجاق، قفل، انتقال به پوشه، تکثیر و حذف باز می‌شود؛ یادداشت‌های حذف‌شده تا ۳۰ روز قابل بازیابی‌اند.</p>
-            <div class="chips"><span class="chip">جست‌وجو</span><span class="chip">شبکه‌ای / فهرستی / ساده</span><span class="chip">مرتب‌سازی</span><span class="chip">انتخاب چندتایی</span><span class="chip">سطل زباله</span></div>
+    <section id="install">
+      <h2 class="section-title">نصب و ساخت</h2>
+      <p class="section-sub">اندروید ۸ (API 26) و بالاتر؛ برای armv7، arm64 و universal فایل جدا ساخته می‌شود.</p>
+      <div class="install">
+        <div class="panel">
+          <h3>دریافت فایل نصب</h3>
+          <p>نسخه‌های آماده در بخش Releases گیت‌هاب قرار دارند. کافی است فایل مناسب معماری گوشی را دانلود و نصب کنی.</p>
+          <div class="actions">
+            <a class="btn btn-primary" data-releases-link href="#install">Releases در گیت‌هاب</a>
+            <a class="btn btn-ghost" data-repo-link href="#install">سورس در گیت‌هاب</a>
           </div>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/journal-drawer.jpg" width="380" height="844" alt="کشوی راست دفتر خاطرات با فیلترها، پوشه‌های رنگی و برچسب‌ها">
-            <figcaption>کشوی راست: همه، علاقه‌مندی‌ها، قفل‌شده، پوشه‌ها، برچسب‌ها و سطل زباله</figcaption>
-          </figure>
         </div>
-        <div class="steps-panel" style="margin-top:24px">
-          <div>
-            <h3>قلم، قالب و خروجی</h3>
-            <p>در ویرایشگر می‌توانی قالب صفحه (ساده، خط‌دار، نقطه‌دار، شبکه‌ای، دفتر روزانه) و رنگ زمینه را عوض کنی؛ در تم تیره کاغذ ذغالی می‌شود و رنگ متن و جوهر به‌صورت هوشمند خوانا می‌ماند. ابزار قلم شامل خودکار، مداد، ماژیک، هایلایتر، پاک‌کن، شش رنگ، ضخامت، شفافیت و واگرد/از نو است. تراز از دو طرف، تورفتگی، چک‌لیست تعاملی، ذخیرهٔ کاملاً محلی و خروجی PNG/PDF/متن هم در دسترس‌اند.</p>
-            <div class="chips"><span class="chip">خودکار / مداد / ماژیک / هایلایتر</span><span class="chip">تراز دوطرفه</span><span class="chip">قالب و رنگ زمینه</span><span class="chip">خروجی PNG و PDF</span><span class="chip">قفل ۴ رقمی</span></div>
-            <p style="margin-top:12px">جزئیات کامل صفحه‌به‌صفحه، طرح دادهٔ لایه‌ای و نقشهٔ راه MVP/پیشرفته در <a href="JOURNAL_SAMSUNG_NOTES.md">docs/JOURNAL_SAMSUNG_NOTES.md</a> آمده است.</p>
-          </div>
-          <figure>
-            <img loading="lazy" src="assets/screenshots/notification-expanded.jpg" width="720" height="452" alt="پیش‌نمایش کارت بازشدهٔ اعلان تاریخ با آیکون بزرگ‌تر روز و تاریخ ۲۰sp">
-            <figcaption>اعلان تاریخ بزرگ‌تر: آیکون ۶۰dp و تاریخ ۲۰sp در حالت بازشده</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <section id="build">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">ساخت و نصب</div>
-          <h2>از سورس بساز یا از گیت‌هاب دریافت کن</h2>
-          <p>پروژه با Kotlin و Jetpack Compose (Material 3) نوشته شده، حداقل نسخهٔ اندروید ۸ (API 26) را پشتیبانی می‌کند و برای ساخت فقط JDK 17 و Android SDK 35 لازم دارد.</p>
-        </div>
-        <div class="build-grid">
-          <div class="panel">
-            <h3>ساخت از سورس</h3>
-            <p>از ریشهٔ پروژه دستورهای زیر را اجرا کن (اولین بار به Google Maven یا mirror نیاز دارد):</p>
-            <pre><span class="c"># تست‌های واحد دامنه و اپ</span>
-./gradlew testDebugUnitTest :domain:test
-
-<span class="c"># lint و ساخت APKهای دیباگ (سه ABI)</span>
+        <div class="panel">
+          <h3>ساخت از سورس</h3>
+          <p>با JDK 17 و Android SDK 35:</p>
+          <pre><code>./gradlew testDebugUnitTest :domain:test
 ./gradlew lintDebug assembleDebug
-
-<span class="c"># ساخت نسخهٔ ریلیز (R8 + کوچک‌سازی منابع) و AAB</span>
-./gradlew assembleRelease bundleRelease</pre>
-            <div class="note">
-              در محیط بدون دسترسی مستقیم به Google Maven می‌توانی از
-              <code>-PgoogleMavenMirror=https://maven.aliyun.com/repository/google</code> استفاده کنی.
-              تست‌های روی دستگاه با <code>./gradlew connectedDebugAndroidTest</code> یا
-              <code>am instrument</code> اجرا می‌شوند.
-            </div>
-          </div>
-          <div class="panel">
-            <h3>خروجی‌های APK</h3>
-            <p>برای هر ABI یک APK جدا و یک نسخهٔ universal ساخته می‌شود:</p>
-            <table>
-              <thead>
-                <tr><th>نوع</th><th>فایل</th><th>حجم</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><span class="tag">armv7</span></td><td><code dir="ltr">app-armeabi-v7a-release-unsigned.apk</code></td><td>~۳٫۶۵MB</td></tr>
-                <tr><td><span class="tag">arm64</span></td><td><code dir="ltr">app-arm64-v8a-release-unsigned.apk</code></td><td>~۳٫۶۵MB</td></tr>
-                <tr><td><span class="tag">universal</span></td><td><code dir="ltr">app-universal-release-unsigned.apk</code></td><td>~۳٫۷۵MB</td></tr>
-                <tr><td>دیباگ</td><td><code dir="ltr">app/build/outputs/apk/debug/</code></td><td>~۲۲MB</td></tr>
-              </tbody>
-            </table>
-            <div class="note">
-              خروجی‌های ریلیز بدون امضا هستند؛ برای نصب آزمایشی با کلید خودت امضا کن
-              (<code dir="ltr">apksigner sign --ks ...</code>) و برای انتشار در فروشگاه از کلید ریلیز واقعی استفاده کن.
-              نسخهٔ AAB هم برای انتشار در Google Play ساخته می‌شود.
-            </div>
-            <div class="actions" style="margin: 16px 0 0;">
-              <a class="btn btn-primary" data-releases-link href="#build">دریافت نسخه‌ها از Releases</a>
-              <a class="btn btn-ghost" data-repo-link href="#build">مشاهدهٔ سورس در گیت‌هاب</a>
-            </div>
-          </div>
+./gradlew assembleRelease bundleRelease</code></pre>
         </div>
       </div>
     </section>
 
-    <section id="faq">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="kicker">پرسش‌های رایج</div>
-          <h2>چیزهایی که شاید بخواهی بدانی</h2>
-        </div>
-        <div class="faq">
-          <details open>
-            <summary>آیا داده‌های من به اینترنت یا سرور فرستاده می‌شود؟</summary>
-            <p>نه. آذر هیچ مجوز اینترنت ندارد و همهٔ کارها، یادداشت‌ها، عکس‌ها، ویدیوها، نقاشی‌ها، تنظیمات و داده‌های سلامت فقط در حافظهٔ خصوصی همان گوشی (DataStore و پوشهٔ داخلی برنامه) ذخیره می‌شوند. حتی اوقات شرعی و مناسبت‌ها هم آفلاین محاسبه یا خوانده می‌شوند.</p>
-          </details>
-          <details>
-            <summary>تفاوت سالگرد و ماهگرد چیست؟</summary>
-            <p>سالگرد هر سال در همان ماه و روز شمسی تکرار می‌شود (مثلاً تولد یا سالگرد ازدواج). ماهگرد هر ماه در همان روز شمسی تکرار می‌شود (مثلاً شروع یک عادت یا قرار ماهانه) و اگر آن روز در ماه کوتاه‌تر وجود نداشته باشد به آخرین روز ماه تنظیم می‌شود. هر دو در تقویم، کارت پایین تقویم، دفتر روز و برنامه‌ریز نمایش داده می‌شوند و می‌توانند یادآوری ۹ صبح داشته باشند.</p>
-          </details>
-          <details>
-            <summary>چرا نام نصب‌شدهٔ برنامه «Azar» است ولی داخل برنامه «آذر» نوشته می‌شود؟</summary>
-            <p>نام نمایشی روی لانچر و فهرست برنامه‌ها به‌صورت انگلیسی <strong>Azar</strong> تنظیم شده تا در لانچرهای مختلف خواناتر باشد؛ متن‌های داخل برنامه کاملاً فارسی مانده‌اند و برند «آذر» در آن‌ها به کار می‌رود.</p>
-          </details>
-          <details>
-            <summary>پایش سلامت بانوان به‌صورت پیش‌فرض روشن است؟</summary>
-            <p>نه. این بخش کاملاً اختیاری است و در نصب تازه خاموش است؛ تا وقتی خودت در تنظیمات آن را روشن نکنی هیچ داده‌ای ثبت نمی‌شود، هیچ یادآوری‌ای تنظیم نمی‌شود و نقطه‌های چرخه در تقویم دیده نمی‌شوند.</p>
-          </details>
-          <details>
-            <summary>روی چه گوشی‌هایی اجرا می‌شود؟</summary>
-            <p>اندروید ۸ (API 26) و بالاتر. برای هر دو معماری رایج armv7 و arm64 فایل جدا و یک فایل universal وجود دارد. رابط کاربری همیشه راست‌به‌چپ و فارسی است، مستقل از زبان سیستم.</p>
-          </details>
-          <details>
-            <summary>اعلان تاریخ چطور بعد از بستن برنامه باقی می‌ماند؟</summary>
-            <p>اعلان تاریخ از یک سرویس پیش‌زمینهٔ سبک با نوع <code>specialUse</code> منتشر می‌شود و در تنظیمات قابل خاموش/روشن کردن است. حذف برنامه از «کارهای اخیر» اعلان را حذف نمی‌کند؛ فقط توقف اجباری یا خاموش کردن کلید تنظیمات آن را برمی‌دارد.</p>
-          </details>
-        </div>
-      </div>
+    <section id="faq" class="faq">
+      <h2 class="section-title">پرسش‌های کوتاه</h2>
+      <details open>
+        <summary>آیا داده‌هایم به جایی فرستاده می‌شود؟</summary>
+        <p>نه. آذر مجوز اینترنت ندارد و یادداشت‌ها، عکس‌ها، تنظیمات و داده‌های سلامت فقط در حافظهٔ خصوصی گوشی ذخیره می‌شوند.</p>
+      </details>
+      <details>
+        <summary>بخش سلامت بانوان پیش‌فرض روشن است؟</summary>
+        <p>نه. این بخش اختیاری است، در نصب تازه خاموش است و تا وقتی خودت از تنظیمات روشنش نکنی هیچ داده‌ای ثبت نمی‌شود.</p>
+      </details>
+      <details>
+        <summary>روی چه گوشی‌هایی اجرا می‌شود؟</summary>
+        <p>اندروید ۸ و بالاتر؛ رابط کاربری همیشه فارسی و راست‌به‌چپ است، مستقل از زبان سیستم.</p>
+      </details>
     </section>
   </main>
 
   <footer>
-    <div class="wrap footer-inner">
-      <div>
-        <strong>آذر (Azar)</strong> — ساخته‌شده با Kotlin و Jetpack Compose · داده‌ها فقط روی گوشی تو
-      </div>
-      <div class="footer-links">
+    <div class="wrap footer-row">
+      <span>آذر (Azar) — ساخته‌شده با Kotlin و Jetpack Compose · داده‌ها فقط روی گوشی تو</span>
+      <span>
         <a data-repo-link href="#top">گیت‌هاب</a>
         <a data-issues-link href="#top">گزارش مشکل</a>
-        <a href="#features">امکانات</a>
-        <a href="#build">ساخت و نصب</a>
-      </div>
+      </span>
     </div>
   </footer>
 

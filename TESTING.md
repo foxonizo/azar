@@ -31,8 +31,8 @@ Use `./gradlew` instead of `$gradle` on machines where the Gradle wrapper works.
 Expected:
 - `BUILD SUCCESSFUL`
 - Unit tests: **154 total** = **100 domain** + **54 app** (JUnit4 + Robolectric)
-- `lintDebug`: **0 errors, 23 warnings** (non-blocking: 1 `ObsoleteSdkInt`, 2 `InlinedApi`
-  for `LineBreaker` justification constants, 20 unused resources; report at
+- `lintDebug`: **0 errors, 26 warnings** (non-blocking: 1 `ObsoleteSdkInt`, 2 `InlinedApi`
+  for `LineBreaker` justification constants, 23 unused resources; report at
   `app/build/reports/lint-results-debug.txt`)
 - `assembleDebug` now produces three ABI-split debug APKs in `app/build/outputs/apk/debug/`:
   `app-armeabi-v7a-debug.apk`, `app-arm64-v8a-debug.apk`, `app-universal-debug.apk`.
@@ -98,18 +98,20 @@ foreach ($c in @(
 }
 ```
 
-Expected (current baseline, **30 device tests, 0 failures**, plus the 850 ms animated splash on
+Expected (current baseline, **32 device tests, 0 failures**, plus the 850 ms animated splash on
 every activity launch):
-- `ir.timeir.AppUiTest` - 17 tests: calendar header/active date/today, day board section order
+- `ir.timeir.AppUiTest` - 19 tests: calendar header/active date/today, fixed calendar height
+  with 10 anniversaries on the selected day + scrollable day card, day board section order
   (events first, then anniversaries/monthly anniversaries and hidden when empty, then
   work/personal/journal), adding a task from the day board, free journal document (insert
   sheet -> checklist -> auto-save), journal library FAB -> new note -> autosave -> card in
-  library, real on-device PNG/PDF export of a note (magic bytes checked), planner tabs/empty
-  states, date converter, settings/version, calendar tab menu behavior (menu only when already
-  on calendar), prayer times screen, summary from notification extra, women's health from menu
-  + logging a day + settings back navigation, select-then-open calendar interaction (counts,
-  events, anniversaries), monthly anniversary in calendar card and day board, and `برو به`
-  jump + `امروز` return.
+  library, inline page drawing (pen button -> swipe stroke -> `page.ink` saved -> eraser ->
+  cleared -> done), real on-device PNG/PDF export of a note (magic bytes checked), planner
+  tabs/empty states, date converter, settings/version, calendar tab menu behavior (menu only
+  when already on calendar), prayer times screen, summary from notification extra, women's
+  health from menu + logging a day + settings back navigation, select-then-open calendar
+  interaction (counts, events, anniversaries), monthly anniversary in calendar card and day
+  board, and `برو به` jump + `امروز` return.
 - `ir.timeir.runtime.RuntimeBehaviorTest` - 9 tests: notification channel importance (including
   the separate `ALARMS` channel), date notification, task reminder with done action, **alarm
   card labeled زنگ هشدار with stop + done actions**, real exact-alarm firing -> notification ->
@@ -159,7 +161,8 @@ Review at minimum:
 - `07-planner-journal` / `07b-journal-drawer` (new library cards, badges, colored folders/tags,
   scrollable right drawer),
 - `15-journal-book` / `16-journal-insert-sheet` / `16a-journal-ink` / `16b-journal-editor`
-  (template paper, rich text/checklist/collage, insert sheet, vector-ink canvas, inline editor),
+  (template paper, rich text/checklist, free media stage with dedicated caption strips,
+  insert sheet, inline page drawing with the bottom pen strip, inline editor),
 - `27-journal-dark` / `28-journal-editor-dark` (smart paper/ink inversion in dark theme),
 - `09-settings` (sectioned cards, alarm sound picker, alarm volume slider, test rows),
 - `25-notification-collapsed` / `26-notification-expanded` (actual RemoteViews of the ongoing
@@ -167,13 +170,13 @@ Review at minimum:
 - dark variants `23-calendar-dark` / `24-day-board-dark` when touching calendar/day board.
 
 Notification shade notes:
-- `NotificationShowcaseTest` posts the real date notification (id 1001). On MIUI 12 the date
-  channel is intentionally `IMPORTANCE_LOW` (silent/ongoing) and automated
-  `cmd statusbar expand-notifications` captures hide low-importance cards; that is why the
-  deterministic visual check is the RemoteViews render in `ScreenshotTest` (`25`/`26`).
-  `RuntimeBehaviorTest` still asserts the real notification is posted, ongoing, silent and uses
-  the bitmap icon. You can also verify the posted object with
-  `adb shell dumpsys notification --noredact | Select-String "ir.timeir.debug"`.
+- `NotificationShowcaseTest` posts the real date notification (id 1001). The date channel is
+  the high-priority silent channel `date_priority` (`IMPORTANCE_HIGH`, `PRIORITY_MAX`, no
+  sound/vibration, no `setSilent` group). On this dev device MIUI's notification-noise filter
+  hides the debug package after hundreds of test posts, so the deterministic visual check is
+  the RemoteViews render in `ScreenshotTest` (`25`/`26`, icon 52/60 dp, normal 16/14/13 sp
+  text). `RuntimeBehaviorTest` and `dumpsys notification --noredact` verify the real posted
+  notification (`channel=date_priority`, `importance=4`, `priority max`, ongoing, silent).
 
 Notes:
 - Screenshot demo data deliberately sets `prayerTimesEnabled = true`,
@@ -195,14 +198,14 @@ Notes:
 ```
 
 Outputs:
-- `app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk` (~3.62 MB; 3,800,184 B)
-- `app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk` (~3.63 MB; 3,802,876 B)
-- `app/build/outputs/apk/release/app-universal-release-unsigned.apk` (~3.72 MB; 3,900,812 B)
-- `app/build/outputs/bundle/release/app-release.aab` (~6.67 MB; 6,991,132 B)
+- `app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk` (~3.63 MB; 3,805,080 B)
+- `app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk` (~3.63 MB; 3,807,772 B)
+- `app/build/outputs/apk/release/app-universal-release-unsigned.apk` (~3.72 MB; 3,905,708 B)
+- `app/build/outputs/bundle/release/app-release.aab` (~6.67 MB; 6,989,398 B)
 
 Debug-signed copies (sideload only) for this round are about 3.73–3.83 MB:
-`Azar-1.0.0-armeabi-v7a.apk` 3,911,615 B, `Azar-1.0.0-arm64-v8a.apk` 3,915,707 B,
-`Azar-1.0.0-universal.apk` 4,014,531 B. Debug ABI APKs are ~22.02–22.12 MB.
+`Azar-1.0.0-armeabi-v7a.apk` 3,915,711 B, `Azar-1.0.0-arm64-v8a.apk` 3,919,803 B,
+`Azar-1.0.0-universal.apk` 4,018,627 B. Debug ABI APKs are ~22.03–22.13 MB.
 
 Create installable debug-signed copies (there is no real release keystore in the repo; these are
 for sideload/testing only):
@@ -281,10 +284,10 @@ When behavior/tests/sizes change, update:
 
 Current baseline numbers to keep in sync:
 - Unit tests: **154** (100 domain + 54 app)
-- Device tests: **30** (17 AppUiTest + 9 RuntimeBehaviorTest + 3 ScreenshotTest + 1 NotificationShowcaseTest)
+- Device tests: **32** (19 AppUiTest + 9 RuntimeBehaviorTest + 3 ScreenshotTest + 1 NotificationShowcaseTest)
 - Screenshots: **35**
-- Lint: **0 errors, 23 warnings**
-- Release APKs (unsigned): armv7 3,800,184 B, arm64 3,802,876 B, universal 3,900,812 B; AAB 6,991,132 B
+- Lint: **0 errors, 26 warnings**
+- Release APKs (unsigned): armv7 3,805,080 B, arm64 3,807,772 B, universal 3,905,708 B; AAB 6,989,398 B
 - Design/data/roadmap deliverable: `docs/JOURNAL_SAMSUNG_NOTES.md`
 
 ## 9. Troubleshooting

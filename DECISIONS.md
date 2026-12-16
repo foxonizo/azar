@@ -839,14 +839,19 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   (`SQUARE_INSET_FRACTION=0.02`)، گوشه‌ها `0.16` و کادر واقعی عدد به ۸۲٪ ضلع
   (`TEXT_FILL_FRACTION=0.82`) رسید؛ یعنی عدد نسبت به ۰٫۷۲ قبلی درشت‌تر است و مربع تقریباً
   کل بوم ۲۴dp را می‌گیرد. `DateNotification.createFilled` در حالت جمع‌شده ۵۲dp و در حالت
-  بازشده ۶۰dp است؛ `notification_date_collapsed.xml` تاریخ ۲۰sp Medium و
-  `notification_date_expanded.xml` عنوان ۲۰sp Medium، میلادی/قمری ۱۷sp Regular و خلاصه
-  ۱۵sp دارد. متن‌ها همچنان از تم روشن/تیرهٔ **سیستم** رنگ می‌گیرند. کانال `date` عمداً
-  `IMPORTANCE_LOW` می‌ماند تا بی‌صدا و دائمی باشد؛ روی MIUI 12 این کارت‌ها در اسکرین‌شات
-  خودکار نوار اعلان پنهان می‌شوند، پس `ScreenshotTest.captureDateNotificationCustomViews`
-  خودِ `contentView`/`bigContentView` را از `DateNotification.build()` می‌گیرد، در عرض
-  نمایشگر رندر می‌کند، اندازهٔ آیکون را دست‌کم ۵۲/۶۰dp بررسی می‌کند و تصاویر `25`/`26` را
-  ذخیره می‌کند.
+  بازشده ۶۰dp است؛ `notification_date_collapsed.xml` تاریخ ۱۶sp Medium و
+  `notification_date_expanded.xml` عنوان ۱۶sp Medium، میلادی/قمری ۱۴sp Regular و خلاصه
+  ۱۳sp دارد (متن‌ها به اندازهٔ عادی برگشتند). متن‌ها همچنان از تم روشن/تیرهٔ **سیستم** رنگ
+  می‌گیرند. برای اولویت بالای نوار اعلان، کانال قبلی `date` حذف و کانال جدید
+  `date_priority` با `IMPORTANCE_HIGH`، صدای null و بدون لرزش ساخته شد؛ `DateNotification`
+  با `PRIORITY_MAX`، `FOREGROUND_SERVICE_IMMEDIATE`، `setOnlyAlertOnce(true)` و
+  `setOngoing(true)` منتشر می‌شود و دیگر `setSilent(true)` (که گروه `silent` می‌ساخت) صدا
+  زده نمی‌شود تا در MIUI زیر اعلان‌های خاموش پنهان نشود. در `dumpsys notification` رکورد
+  فعال با `importance=4`، `pri=2` و بدون `groupKey=silent` تأیید شد. چون روی گوشی آزمایشی
+  MIUI به‌دلیل انبوه پست‌های تست، اعلان‌های پکیج دیباگ را فیلتر می‌کند،
+  `ScreenshotTest.captureDateNotificationCustomViews` خودِ `contentView`/`bigContentView`
+  را از `DateNotification.build()` می‌گیرد، در عرض نمایشگر رندر می‌کند، اندازهٔ آیکون را
+  دست‌کم ۵۲/۶۰dp بررسی می‌کند و تصاویر `25`/`26` را ذخیره می‌کند.
 - **تنظیمات بخش‌بندی‌شده + بلندی صدای زنگ:** `SettingsScreen` به `LazyColumn` از کارت‌های
   گرد با سربرگ‌های رنگی تبدیل شد: ظاهر، اعلان‌ها، زنگ هشدار، یادآوری‌ها، اوقات شرعی، پایش
   سلامت بانوان، تقویم، درباره. `AppSettings.alarmVolume: Float = 1f` با کلید
@@ -859,10 +864,12 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
 - **دفتر خاطرات Samsung Notes — تصمیم‌های اصلی:**
   - **مدل سازگار با دادهٔ قدیمی:** `JournalPage` فیلدهای `folder`، `tags`، `favorite`،
     `pinned`، `locked`، `trashedAt` و `backgroundColor` و `JournalPaper.GRID/DIARY` گرفت.
-    `JournalBlock` فیلد `indent` و `JournalAlign.JUSTIFY`؛ `JournalBlockKind.INK` با
+    `JournalBlock` فیلد `indent`، `JournalAlign.JUSTIFY` و `posX`/`posY` (مرکز در صحنهٔ
+    کولاژ، ‎-1 = چیدمان خودکار)؛ لایهٔ جوهر سطح صفحه `JournalPage.ink` با
     `JournalInkStroke` (`points` نرمال‌شده ۰..۱، `color`، `width` کسری از عرض، `opacity`،
-    `tool` = PEN/HIGHLIGHTER/PENCIL/MARKER) اضافه شد. `StoredPage`/`StoredBlock`/
-    `StoredInkStroke` همه را با پیش‌فرض دارند و مقادیر ناشناخته به پیش‌فرض امن برمی‌گردند.
+    `tool` = PEN/HIGHLIGHTER/PENCIL/MARKER) اضافه شد و بلوک‌های `INK` قدیمی فقط برای
+    سازگاری خوانده/رندر می‌شوند. `StoredPage`/`StoredBlock`/`StoredInkStroke` همه را با
+    پیش‌فرض دارند و مقادیر ناشناخته به پیش‌فرض امن برمی‌گردند.
     مدل یک سند بلوکیِ لایه‌ای است (متادیتا، متن غنی در سطح بلوک، جوهر برداری، مدیا با
     `PhotoStore`)؛ طرح دادهٔ کامل و فیلدهای آیندهٔ مدیای شناور/صدا/span در
     `docs/JOURNAL_SAMSUNG_NOTES.md` آمده است.
@@ -885,11 +892,26 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   - **ویرایشگر:** نوار بالا (بازگشت/ذخیره، عنوان، افزودن مورد، چشم حالت مطالعه، منوی بیشتر)،
     `BackHandler` برای ذخیرهٔ تضمینی با back سیستم، `JournalSheet` با قالب و رنگ زمینه و
     وارونگی هوشمند (`journalPageBackground`/`readableInkColor`)، عنوان با پیش‌فرض تاریخ شمسی،
-    بلوک‌های متن/مدیا/جوهر/جداکننده، شیت افزودن مورد و `JournalTextToolbar` (شامل تراز
-    `JUSTIFY` و تورفتگی ۰..۶). `JournalInkCanvasDialog` با چهار ابزار قلم، شش رنگ، ضخامت،
-    شفافیت، پاک‌کن ضربه‌ای و واگرد/از نو؛ حذف بلوک جوهر هم ممکن است. پشتیبانی از
-    فشار قلم/خطاطی/لاسو/شکل‌ساز/قطره‌چکان و مدیای آزاد (x/y/z/crop/opacity) و صدای ضبط‌شده
-    عمداً به فازهای ۱ و ۲ موکول شد تا MVP سبک و پایدار بماند.
+    شیت افزودن مورد (بدون گزینهٔ نقاشی/قلم جدا) و `JournalTextToolbar` (شامل تراز
+    `JUSTIFY` و تورفتگی ۰..۶). **قلم مستقیم روی صفحه:** دکمهٔ «قلم» بالای کاغذ حالت
+    `drawMode` را روشن می‌کند؛ یک `Canvas` روی همان `JournalSheet` (با `matchParentSize`)
+    لایهٔ `page.ink` را رسم و با `awaitEachGesture`/`drag` روی صفحه می‌کشد یا با پاک‌کن
+    پاک می‌کند و `JournalPageInkToolbar` در پایین صفحه ابزارها (خودکار/مداد/ماژیک/هایلایتر/
+    پاک‌کن، شش رنگ، ضخامت، شفافیت، تمام، پاک‌کردن همه، واگرد/از نو) را نشان می‌دهد؛
+    دیگر `JournalInkCanvasDialog` جداگانه‌ای وجود ندارد.
+    **عکس‌ها:** `AutoMediaGallery` یک صحنهٔ کولاژ با ارتفاع ثابت است؛ هر عکس با
+    `posX/posY/widthFraction` جای‌گذاری آزاد دارد، با نگه‌داشتن و کشیدن جابه‌جا می‌شود، با
+    دستهٔ گوشه یا لغزنده‌های `MediaEditSheet` (اندازه، جای افقی/عمودی، چرخش) تغییر اندازه
+    می‌دهد و دکمهٔ ✎/ضربه روی عکس شیت را باز می‌کند. کپشن در نوار ۳۴dp جداگانه زیر عکس
+    می‌نشیند و دیگر روی تصویر نمی‌افتد. پشتیبانی از فشار قلم/خطاطی/لاسو/شکل‌ساز/قطره‌چکان
+    و crop/opacity/shuffle z و صدای ضبط‌شده به فازهای ۱ و ۲ موکول شد.
+  - **تقویم با نسبت ثابت:** ریشهٔ `CalendarScreen` به دو وزن ثابت ۰٫۵۶ (کارت تقویم) و
+    ۰٫۴۴ (کارت روز) تقسیم شد و ستون کارت روز `verticalScroll` گرفت؛ روز پرمناسبت فقط
+    داخل کارت روز اسکرول می‌شود و ارتفاع/جای تقویم ثابت می‌ماند. تست دستگاه با ۱۰ سالگرد
+    ثابت‌ماندن `boundsInRoot` روز و اسکرول‌بودن کارت را بررسی می‌کند.
+  - **صفحهٔ معرفی کوتاه:** `docs/index.html` به یک صفحهٔ کوتاه و کاربردی بازنویسی شد؛
+    بدون اشاره به درصد بزرگ‌ترشدن یا جزئیات چرخهٔ سلامت و با توضیح کوتاه «سلامت بانوان:
+    بخشی خصوصی و اختیاری، پیش‌فرض خاموش».
   - **خروجی:** `JournalExport.kt` بدون کتابخانهٔ بیرونی، صفحه را با `StaticLayout` (متن
     راست‌به‌چپ/تراز/تورفتگی/کادر نقل‌قول/هایلایت)، `Canvas` (قالب، مدیای چرخیده/برش‌خورده،
     جوهر برداری) و `PdfDocument` (صفحات A4 چندصفحه‌ای) رندر می‌کند. فایل‌ها در
@@ -904,11 +926,11 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   `journal-ink.jpg`، `journal-drawer.jpg`، `journal-dark.jpg`، `settings.jpg` و
   `notification-expanded.jpg`) به‌روز شدند.
 - **اعتبارسنجی این دور:** ۱۵۴ تست واحد (۱۰۰ دامنه + ۵۴ اپ؛ شامل تست‌های جدید
-  `PlannerRepositoryTest` برای متادیتا/قلم/زباله/دادهٔ قدیمی و `JournalExportTest` برای رندر
-  PNG و پس‌زمینهٔ تیره)، `lintDebug` با ۰ خطا و ۲۳ هشدار غیرمسدودکننده، ۳۰ تست دستگاه
-  (۱۷ `AppUiTest` + ۹ `RuntimeBehaviorTest` + ۳ `ScreenshotTest` + ۱
-  `NotificationShowcaseTest`) و ۳۵ اسکرین‌شات؛ همه سبز/بررسی شدند. خروجی‌های نهایی: ریلیز
-  بدون امضا armv7 ‎۳٬۸۰۰٬۱۸۴، arm64 ‎۳٬۸۰۲٬۸۷۶ و universal ‎۳٬۹۰۰٬۸۱۲ بایت؛ debug-signed
-  ‎۳٬۹۱۱٬۶۱۵ / ‎۳٬۹۱۵٬۷۰۷ / ‎۴٬۰۱۴٬۵۳۱ بایت؛ AAB ‎۶٬۹۹۱٬۱۳۲ بایت؛ دیباگ
-  ‎۲۲٬۰۲۱٬۴۹۹ / ‎۲۲٬۰۲۴٬۱۹۱ / ‎۲۲٬۱۲۲٬۱۲۷ بایت. امضای v2/v3 هر سه تأیید و
-  `application-label:'Azar'` بررسی شد.
+  `PlannerRepositoryTest` برای متادیتا/قلم صفحه/جای عکس/زباله/دادهٔ قدیمی و
+  `JournalExportTest` برای رندر PNG، جوهر صفحه و پس‌زمینهٔ تیره)، `lintDebug` با ۰ خطا و
+  ۲۶ هشدار غیرمسدودکننده، ۳۲ تست دستگاه (۱۹ `AppUiTest` + ۹ `RuntimeBehaviorTest` + ۳
+  `ScreenshotTest` + ۱ `NotificationShowcaseTest`) و ۳۵ اسکرین‌شات؛ همه سبز/بررسی شدند.
+  خروجی‌های نهایی: ریلیز بدون امضا armv7 ‎۳٬۸۰۵٬۰۸۰، arm64 ‎۳٬۸۰۷٬۷۷۲ و universal
+  ‎۳٬۹۰۵٬۷۰۸ بایت؛ debug-signed ‎۳٬۹۱۵٬۷۱۱ / ‎۳٬۹۱۹٬۸۰۳ / ‎۴٬۰۱۸٬۶۲۷ بایت؛ AAB
+  ‎۶٬۹۸۹٬۳۹۸ بایت؛ دیباگ ‎۲۲٬۰۲۶٬۳۸۷ / ‎۲۲٬۰۲۹٬۰۷۹ / ‎۲۲٬۱۲۷٬۰۱۵ بایت. امضای v2/v3
+  هر سه تأیید و `application-label:'Azar'` بررسی شد.
