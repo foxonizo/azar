@@ -163,6 +163,10 @@ Hilt نیازمند KSP و پلاگین‌های بیشتر است و برای B
 
 ## ۱۱. دفتر خاطرات: مدل بلوک‌ها، ورق سه‌بعدی و ابزارهای نگارش
 
+> **تاریخچه:** این بخش طراحی اولیه (کتاب سه‌بعدی/پلاروید) را ثبت کرده است. مدل و
+> پیاده‌سازی فعلی (کتابخانهٔ Samsung Notes، قلم برداری، قفل، سطل زباله و خروجی)
+> در بخش ۲۷ آمده و مرجع نهایی است.
+
 - **مدل:** `JournalPage` (تاریخ، عنوان، `JournalPaper` = ساده/خط‌دار/نقطه‌دار،
   بلوک‌ها، `createdAt`/`updatedAt`) و `JournalBlock` با `kind` در چهار نوع
   `TEXT`، `PHOTO`، `VIDEO`، `DRAWING`. یک بلوک می‌تواند هم‌زمان فیلدهای متنی
@@ -274,23 +278,20 @@ Hilt نیازمند KSP و پلاگین‌های بیشتر است و برای B
   پیش‌زمینه از پس‌زمینه در Android 15 برای `specialUse` یا OEMهای سخت‌گیر) را با
   `runCatching` می‌بلعد؛ در آن حالت بدتر، اعلان فقط وقتی برنامه باز می‌شود نمایش داده
   می‌شود و کرشی رخ نمی‌دهد.
-- **چیدمان با اندازهٔ عادی اعلان‌ها:** `notification_date_collapsed.xml` فقط تاریخ شمسی را
-  با **۱۶sp** و وزن `vazirmatn_medium` نشان می‌دهد؛ `notification_date_expanded.xml`
-  تاریخ شمسی **۱۶sp** Medium، میلادی/قمری **۱۴sp** Regular و خلاصهٔ روز **۱۳sp** دارد؛
-  یعنی هم‌اندازهٔ بقیهٔ اعلان‌ها و نه بزرگ‌تر از آن‌ها. رنگ‌ها از حالت شب/روز **سیستم**
+- **چیدمان بزرگ‌تر (حدود ۲۵٪ خواناتر):** `notification_date_collapsed.xml` تاریخ شمسی را
+  با **۲۰sp** و وزن `vazirmatn_medium` کنار آیکون **۵۲dp** نشان می‌دهد؛
+  `notification_date_expanded.xml` آیکون **۶۰dp**، تاریخ شمسی **۲۰sp** Medium،
+  میلادی/قمری **۱۷sp** Regular و خلاصهٔ روز **۱۵sp** دارد. رنگ‌ها از حالت شب/روز **سیستم**
   انتخاب می‌شوند (نه تم برنامه). پرچم‌ها: `setOngoing(true)`, `setOnlyAlertOnce(true)`,
   `setSilent(true)` و کانال با اهمیت پایین.
-- **آیکون عدد روز در نوار وضعیت (بدون بولد مصنوعی، بزرگ‌تر):** اندازهٔ آیکون کوچک نوار
-  وضعیت را سیستم روی ۲۴dp ثابت نگه می‌دارد و قابل بزرگ‌کردن نیست؛ پس خودِ عدد با
-  **Vazirmatn Medium** (نه Bold، بدون `isFakeBoldText` و بدون `FILL_AND_STROKE`) و با
-  پرکردن تقریباً کل بوم بزرگ‌تر شد. در `DayNumberIcon` قاب واقعی متن با
-  `Paint.getTextBounds` اندازه‌گیری می‌شود و متن طوری مقیاس می‌شود که با حاشیهٔ امن
-  `max(1px, 3.5% اندازه)` قابش سقف عرض/ارتفاع بوم ۲۴dp را پر کند (تک‌رقمی تا سقف ارتفاع،
-  دورقمی تا سقف عرض) — نسبت به نسخهٔ اولیهٔ ۰٫۶۰/۰٫۴۶ برابرِ textSize، حدود ۳۵–۴۰٪
-  بزرگ‌تر. تراز افقی با `Paint.Align.CENTER` است تا ارقام راست‌به‌چپ دقیقاً وسط بنشینند
-  و تراز عمودی روی مرکز قاب واقعی متن. بیت‌مپ در تراکم دستگاه ساخته می‌شود.
-  `DayNumberIconTest` بررسی می‌کند که تک‌رقمی ≥۸۰٪ ارتفاع و دورقمی ≥۸۰٪/۸۵٪ عرض و ارتفاع
-  را پر کند و هیچ پیکسلی به لبه‌ها نچسبد (روزهای ۱ تا ۳۱).
+- **آیکون عدد روز مربعی (نوار وضعیت و اعلان دائمی):** `SQUARE_INSET_FRACTION = 0.02`،
+  گوشه‌ها `0.16` ضلع و کادر واقعی عدد تا `TEXT_FILL_FRACTION = 0.82` ضلع پر می‌شود؛
+  یعنی عدد نسبت به نسخهٔ قبل (۰٫۷۲) حدود ۱۴٪ درشت‌تر و کل مربع تقریباً کل بوم ۲۴dp را
+  می‌گیرد. فونت **Vazirmatn Medium** (بدون بولد مصنوعی) است؛ تراز افقی
+  `Paint.Align.CENTER` و تراز عمودی روی مرکز قاب واقعی متن. `create()` نسخهٔ آلفا-برشی
+  برای نوار وضعیت و `createFilled()` نسخهٔ رنگی برای اعلان دائمی می‌سازد (تم تیره: مربع
+  سفید با عدد مشکی؛ تم روشن: ذغالی با عدد سفید). `DayNumberIconTest` مربع، برش شفاف عدد،
+  اندازهٔ ۲۴dp، هر دو نسخهٔ رنگی و نچسبیدن به لبه‌ها را برای روزهای ۱ تا ۳۱ بررسی می‌کند.
 - **مقصد ضربه:** اعلان تاریخ با `openSummaryIntent` (`EXTRA_OPEN_DATE` +
   `EXTRA_OPEN_SUMMARY=true`) به مسیر `summary/{date}` می‌رود. صفحهٔ `SummaryScreen`
   مختصر است: `DayHero` (سه تاریخ)، کارت شمارش‌ها با ردیف‌های «کارها»، «زمان کار»،
@@ -776,10 +777,13 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   - `AlarmPlayer` (شیء ساده با `MediaPlayer` روی `USAGE_ALARM` و `isLooping=true`، سقف
     ۲ دقیقه، با fallback به `Ringtone`) صدا را پخش می‌کند؛ همه‌چیز در `runCatching` است و
     URI نامعتبر هرگز کرش نمی‌دهد. صدای پیش‌فرض خالی = `DEFAULT_ALARM_ALERT_URI`.
-  - `AppSettings.alarmSoundUri` در DataStore ذخیره می‌شود. در تنظیمات → یادآوری‌ها ردیف
-    «صدای زنگ هشدار» با `RingtoneManager.ACTION_RINGTONE_PICKER` (نوع alarm) صدای سیستم را
-    انتخاب می‌کند و نام فعلی را نشان می‌دهد؛ ردیف «آزمایش اعلان» و «آزمایش زنگ هشدار»
-    (پخش ۶ ثانیه‌ای) هر دو گزینه را قابل بررسی می‌کنند.
+  - `AppSettings.alarmSoundUri` و `AppSettings.alarmVolume` (۰..۱، پیش‌فرض ۱) در DataStore
+    ذخیره می‌شوند. در تنظیمات → بخش «زنگ هشدار» ردیف «صدای زنگ هشدار» با
+    `RingtoneManager.ACTION_RINGTONE_PICKER` (نوع alarm) صدای سیستم را انتخاب می‌کند،
+    لغزندهٔ «صدای زنگ هشدار» درصد را نشان می‌دهد و در `onValueChangeFinished` ذخیره می‌کند،
+    و ردیف «آزمایش زنگ هشدار» (پخش ۶ ثانیه‌ای با همان بلندی) قابل بررسی است. `AlarmPlayer.play`
+    پارامتر `volume` دارد و `ReminderDelivery` مقدار `settings.alarmVolume` را به آن می‌دهد؛
+    بنابراین بلندی زنگ سطح برنامه است و استریم سیستمی را تغییر نمی‌دهد.
   - ویرایشگر کار و سالگرد به‌جای یک سوییچ، دو ردیف جدا با آیکون و توضیح «اعلان» و «زنگ
     هشدار» دارند و در کارت‌های برنامه‌ریز/دفتر روز هم آیکون زنگ/اعلان هر کدام جدا نمایش
     داده می‌شود. تست‌های `ReminderSchedulerTest` (کانال/عنوان/اکشن‌ها)،
@@ -828,3 +832,83 @@ Android 13+ زبان برنامه در `AzarApp.onCreate` به `fa` پین می�
   ‎۳٬۶۴۹٬۶۷۲ (arm64) و ‎۳٬۷۴۷٬۶۰۸ (universal) بایت؛ نسخه‌های debug-signed
   ‎۳٬۷۶۰٬۰۰۷ / ‎۳٬۷۶۰٬۰۰۳ / ‎۳٬۸۵۸٬۸۲۷ بایت؛ AAB ‎۶٬۷۰۰٬۵۵۶ بایت؛ دیباگ
   ‎۲۱٬۹۸۰٬۲۳۹ تا ۲۲٬۰۸۰٬۸۶۷ بایت.
+
+## ۲۷. اعلان بزرگ‌تر، تنظیمات بخش‌بندی‌شده با بلندی زنگ، و دفتر خاطرات به سبک Samsung Notes
+
+- **اعلان تاریخ ~۲۵٪ بزرگ‌تر:** در `DayNumberIcon` حاشیهٔ مربع از بوم به ۲٪ ضلع
+  (`SQUARE_INSET_FRACTION=0.02`)، گوشه‌ها `0.16` و کادر واقعی عدد به ۸۲٪ ضلع
+  (`TEXT_FILL_FRACTION=0.82`) رسید؛ یعنی عدد نسبت به ۰٫۷۲ قبلی درشت‌تر است و مربع تقریباً
+  کل بوم ۲۴dp را می‌گیرد. `DateNotification.createFilled` در حالت جمع‌شده ۵۲dp و در حالت
+  بازشده ۶۰dp است؛ `notification_date_collapsed.xml` تاریخ ۲۰sp Medium و
+  `notification_date_expanded.xml` عنوان ۲۰sp Medium، میلادی/قمری ۱۷sp Regular و خلاصه
+  ۱۵sp دارد. متن‌ها همچنان از تم روشن/تیرهٔ **سیستم** رنگ می‌گیرند. کانال `date` عمداً
+  `IMPORTANCE_LOW` می‌ماند تا بی‌صدا و دائمی باشد؛ روی MIUI 12 این کارت‌ها در اسکرین‌شات
+  خودکار نوار اعلان پنهان می‌شوند، پس `ScreenshotTest.captureDateNotificationCustomViews`
+  خودِ `contentView`/`bigContentView` را از `DateNotification.build()` می‌گیرد، در عرض
+  نمایشگر رندر می‌کند، اندازهٔ آیکون را دست‌کم ۵۲/۶۰dp بررسی می‌کند و تصاویر `25`/`26` را
+  ذخیره می‌کند.
+- **تنظیمات بخش‌بندی‌شده + بلندی صدای زنگ:** `SettingsScreen` به `LazyColumn` از کارت‌های
+  گرد با سربرگ‌های رنگی تبدیل شد: ظاهر، اعلان‌ها، زنگ هشدار، یادآوری‌ها، اوقات شرعی، پایش
+  سلامت بانوان، تقویم، درباره. `AppSettings.alarmVolume: Float = 1f` با کلید
+  `alarm_volume` در DataStore ذخیره می‌شود، `SettingsViewModel.setAlarmVolume` آن را
+  کلیپ‌شده (۰..۱) ذخیره می‌کند و `AlarmPlayer.play(..., volume)` با `mp.setVolume(level, level)`
+  آن را روی استریم alarm اعمال می‌کند. `ReminderDelivery` و دکمهٔ آزمایش زنگ در تنظیمات همان
+  مقدار را می‌دهند. این کار استریم سیستمی کاربر را تغییر نمی‌دهد و کاملاً سطح برنامه است.
+  ردیف لغزنده تا پایان کشیدن (`onValueChangeFinished`) ذخیره می‌شود تا تعداد نوشتن‌های
+  DataStore کم بماند.
+- **دفتر خاطرات Samsung Notes — تصمیم‌های اصلی:**
+  - **مدل سازگار با دادهٔ قدیمی:** `JournalPage` فیلدهای `folder`، `tags`، `favorite`،
+    `pinned`، `locked`، `trashedAt` و `backgroundColor` و `JournalPaper.GRID/DIARY` گرفت.
+    `JournalBlock` فیلد `indent` و `JournalAlign.JUSTIFY`؛ `JournalBlockKind.INK` با
+    `JournalInkStroke` (`points` نرمال‌شده ۰..۱، `color`، `width` کسری از عرض، `opacity`،
+    `tool` = PEN/HIGHLIGHTER/PENCIL/MARKER) اضافه شد. `StoredPage`/`StoredBlock`/
+    `StoredInkStroke` همه را با پیش‌فرض دارند و مقادیر ناشناخته به پیش‌فرض امن برمی‌گردند.
+    مدل یک سند بلوکیِ لایه‌ای است (متادیتا، متن غنی در سطح بلوک، جوهر برداری، مدیا با
+    `PhotoStore`)؛ طرح دادهٔ کامل و فیلدهای آیندهٔ مدیای شناور/صدا/span در
+    `docs/JOURNAL_SAMSUNG_NOTES.md` آمده است.
+  - **سطل زباله:** `trashJournalPage` فقط `trashedAt` را ست می‌کند؛
+    `PlannerQueries.activeJournal`/`journalPagesOn`/`journalByDay`/`journalPagesSorted` و
+    ویجت‌ها/نشانه‌های تقویم صفحه‌های زباله را حذف می‌کنند. `restoreJournalPage` برمی‌گرداند
+    و `purgeExpiredTrash` پس از ۳۰ روز (`TRASH_RETENTION_MS`) صفحه‌ها و فقط مدیای بدون
+    استفادهٔ آن‌ها را پاک می‌کند. این تابع در `AppContainer.refreshDerivedState()` صدا زده
+    می‌شود. `deleteJournalPage` برای حذف همیشگی/تست‌ها دست‌نخورده ماند.
+  - **کتابخانه (`JournalLibrary.kt`):** `ModalNavigationDrawer` راست‌به‌چپ با کشوی
+    اسکرول‌شو (همه/علاقه‌مندی/قفل‌شده/پوشه‌ها با رنگ قطعی از هش نام/برچسب‌ها/سطل زباله و
+    شمارش)، جست‌وجوی محلی، سه نما، سه مرتب‌سازی (سنجاق‌شده‌ها همیشه بالا)، انتخاب چندتایی با
+    `combinedClickable` و FAB پایین-چپ. زبانهٔ `PlannerTab.JOURNAL` برنامه‌ریز حالا همین
+    کتابخانه است و `JournalTab` قدیمی حذف شد.
+  - **قفل:** `AppSettings.journalPin` (۴ رقم) در DataStore؛ اولین قفل‌کردن، دیالوگ تعیین رمز
+    (`JournalSetPinDialog`) را باز می‌کند. `JournalUnlockSession` مجموعه‌ای در حافظه است تا
+    بعد از ورود رمز در کتابخانه، ویرایشگر دوباره رمز نخواهد و با بسته‌شدن فرایند پاک می‌شود.
+    `LockedNoteGate` در `JournalScreen` برای مسیرهای مستقیم (دفتر روز/Deep link) محتوا را
+    تا ورود رمز نشان نمی‌دهد. بیومتریک در نقشهٔ راه فاز ۲ است.
+  - **ویرایشگر:** نوار بالا (بازگشت/ذخیره، عنوان، افزودن مورد، چشم حالت مطالعه، منوی بیشتر)،
+    `BackHandler` برای ذخیرهٔ تضمینی با back سیستم، `JournalSheet` با قالب و رنگ زمینه و
+    وارونگی هوشمند (`journalPageBackground`/`readableInkColor`)، عنوان با پیش‌فرض تاریخ شمسی،
+    بلوک‌های متن/مدیا/جوهر/جداکننده، شیت افزودن مورد و `JournalTextToolbar` (شامل تراز
+    `JUSTIFY` و تورفتگی ۰..۶). `JournalInkCanvasDialog` با چهار ابزار قلم، شش رنگ، ضخامت،
+    شفافیت، پاک‌کن ضربه‌ای و واگرد/از نو؛ حذف بلوک جوهر هم ممکن است. پشتیبانی از
+    فشار قلم/خطاطی/لاسو/شکل‌ساز/قطره‌چکان و مدیای آزاد (x/y/z/crop/opacity) و صدای ضبط‌شده
+    عمداً به فازهای ۱ و ۲ موکول شد تا MVP سبک و پایدار بماند.
+  - **خروجی:** `JournalExport.kt` بدون کتابخانهٔ بیرونی، صفحه را با `StaticLayout` (متن
+    راست‌به‌چپ/تراز/تورفتگی/کادر نقل‌قول/هایلایت)، `Canvas` (قالب، مدیای چرخیده/برش‌خورده،
+    جوهر برداری) و `PdfDocument` (صفحات A4 چندصفحه‌ای) رندر می‌کند. فایل‌ها در
+    `files/note_exports` ساخته و با `FileProvider` (`${applicationId}.notes`، مسیر
+    `res/xml/note_paths.xml`) به اشتراک گذاشته می‌شوند. اشتراک متن هم از همان منو در دسترس
+    است.
+  - **مسیرها:** `/journal/{date}` (سازگار با قبل)، `/journalNew/{date}` (FAB) و
+    `/note/{date}/{pageId}` (کارت کتابخانه) در `AzarNavHost`.
+- **مستند تحویلی و صفحهٔ معرفی:** `docs/JOURNAL_SAMSUNG_NOTES.md` تجزیهٔ UI/UX صفحه‌به‌صفحه،
+  سلسله‌مراتب کامپوننت‌ها، طرح دادهٔ لایه‌ای و نقشهٔ راه فازی (MVP/فاز۱/فاز۲) را ثبت می‌کند.
+  `docs/index.html` و `docs/assets/screenshots` (شامل `journal.jpg`، `journal-editor.jpg`،
+  `journal-ink.jpg`، `journal-drawer.jpg`، `journal-dark.jpg`، `settings.jpg` و
+  `notification-expanded.jpg`) به‌روز شدند.
+- **اعتبارسنجی این دور:** ۱۵۴ تست واحد (۱۰۰ دامنه + ۵۴ اپ؛ شامل تست‌های جدید
+  `PlannerRepositoryTest` برای متادیتا/قلم/زباله/دادهٔ قدیمی و `JournalExportTest` برای رندر
+  PNG و پس‌زمینهٔ تیره)، `lintDebug` با ۰ خطا و ۲۳ هشدار غیرمسدودکننده، ۳۰ تست دستگاه
+  (۱۷ `AppUiTest` + ۹ `RuntimeBehaviorTest` + ۳ `ScreenshotTest` + ۱
+  `NotificationShowcaseTest`) و ۳۵ اسکرین‌شات؛ همه سبز/بررسی شدند. خروجی‌های نهایی: ریلیز
+  بدون امضا armv7 ‎۳٬۸۰۰٬۱۸۴، arm64 ‎۳٬۸۰۲٬۸۷۶ و universal ‎۳٬۹۰۰٬۸۱۲ بایت؛ debug-signed
+  ‎۳٬۹۱۱٬۶۱۵ / ‎۳٬۹۱۵٬۷۰۷ / ‎۴٬۰۱۴٬۵۳۱ بایت؛ AAB ‎۶٬۹۹۱٬۱۳۲ بایت؛ دیباگ
+  ‎۲۲٬۰۲۱٬۴۹۹ / ‎۲۲٬۰۲۴٬۱۹۱ / ‎۲۲٬۱۲۲٬۱۲۷ بایت. امضای v2/v3 هر سه تأیید و
+  `application-label:'Azar'` بررسی شد.

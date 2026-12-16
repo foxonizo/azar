@@ -10,13 +10,17 @@ Jetpack Compose Material 3. Read this file before changing anything, then follow
   queries, anniversary/monthly-anniversary (`سالگرد`/`ماهگرد`) date arithmetic, reminder rules,
   prayer-time calculation (uses `adhan`), age calculator, women's-health cycle calculator.
 - `app/` — Android app: Compose UI, manual DI (`AppContainer`), Preferences DataStore repositories,
-  AlarmManager reminders, ringtone/alarm playback (`AlarmPlayer`) separate from notifications,
-  lightweight foreground date notification with square day-number icon, Glance widgets, animated
-  startup splash, and the free notebook-style journal editor with automatic layout.
+  AlarmManager reminders, ringtone/alarm playback (`AlarmPlayer`, app-level `alarmVolume`)
+  separate from notifications, lightweight foreground date notification with enlarged square
+  day-number icon (52/60 dp, 20 sp date), Glance widgets, animated startup splash, sectioned
+  Settings, and the Samsung-Notes-style journal (library + drawer + search/views/multi-select,
+  rich-text + media + vector-ink editor, templates/backgrounds, PIN lock, 30-day trash,
+  offline PNG/PDF export).
 - `app/src/main/res/values/strings.xml` — all UI strings are Persian, with Persian digits
   (`PersianDigits`).
-- `docs/` — Persian GitHub Pages site (`index.html` + local fonts/screenshots) and
-  `docs/EVENTS_TO_VERIFY.md`.
+- `docs/` — Persian GitHub Pages site (`index.html` + local fonts/screenshots),
+  `docs/JOURNAL_SAMSUNG_NOTES.md` (journal UX breakdown + component hierarchy + layered data
+  schema + phased roadmap) and `docs/EVENTS_TO_VERIFY.md`.
 - `icon/` — the provided launcher SVG source (never packaged in the APK).
 - `README.md`, `DECISIONS.md`, `CHECKLIST.md` — keep these current when behavior, tooling,
   test counts, sizes, or verified items change.
@@ -31,7 +35,8 @@ Jetpack Compose Material 3. Read this file before changing anything, then follow
   and notification extras/actions are intentionally stable for update/data/ADB compatibility.
   Do not rename them.
 - UI is always Persian and RTL; numbers go through `PersianDigits`.
-- Keep the app light: release APK per ABI ~3.5 MB (must stay far under the 50 MB download cap).
+- Keep the app light: release APK per ABI ~3.6–3.7 MB (~3.9–4.0 MB debug-signed; must stay far
+  under the 50 MB download cap).
 - Launcher label (`app_name`) is English **`Azar`**; in-app Persian text uses «آذر».
 - Launcher icon is adaptive (`@color/ic_launcher_background` `#FBF2E1` + foreground/monochrome
   PNGs in `drawable-mdpi..xxxhdpi`, `mipmap-anydpi-v26/ic_launcher*.xml`). Do not put the SVG in
@@ -81,8 +86,10 @@ Detailed commands, device quirks, screenshot review and troubleshooting are in
    ```
 4. Pull `/sdcard/Android/data/ir.timeir.debug/files/shots` and **look at** the screenshots
    affected by your change (including dark theme when relevant). See `TESTING.md` for the
-   expected 29 files and review checklist. Also inspect the notification shade when touching
-   notification/date-icon code (`NotificationShowcaseTest` + `cmd statusbar expand-notifications`).
+   expected 35 files and review checklist. For notification/date-icon changes, check the
+   RemoteViews render screenshots `25-notification-collapsed` / `26-notification-expanded`
+   (MIUI hides `IMPORTANCE_LOW` date cards from automated shade captures) and, when possible,
+   the real shade via `NotificationShowcaseTest` + `cmd statusbar expand-notifications`.
 5. If the change touches release-visible behavior, resources or Gradle, run
    `assembleRelease` and `bundleRelease`, refresh the signed copies with `apksigner` and verify
    ABIs/signatures/label with `apksigner verify` / `aapt2 dump badging`.
