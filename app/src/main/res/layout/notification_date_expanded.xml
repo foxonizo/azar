@@ -1,57 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Expanded (pulled-down) state of the ongoing date notification: the Shamsi date
-  as the title, then the Gregorian and Hijri equivalents and a short summary of
-  the day. All sizes are regular notification sizes (title 16sp, body 14sp,
-  summary 13sp) so it matches the other notifications.
+  Expanded (pulled-down) state of the ongoing date notification: the square
+  day-number tile on the right (start in RTL, slightly bigger) and, on the left,
+  the Shamsi date as the title, the Gregorian and Hijri equivalents and a short
+  summary of the day. Text sizes stay regular (16/14/13sp).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layoutDirection="rtl"
-    android:orientation="vertical"
+    android:gravity="top"
+    android:orientation="horizontal"
     android:paddingStart="16dp"
     android:paddingTop="10dp"
     android:paddingEnd="16dp"
     android:paddingBottom="12dp">
 
-    <TextView
-        android:id="@+id/notification_date_big"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/vazirmatn_medium"
-        android:maxLines="1"
-        android:textSize="16sp"
-        tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
+    <ImageView
+        android:id="@+id/notification_date_icon"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        tools:ignore="ContentDescription" />
 
-    <TextView
-        android:id="@+id/notification_date_gregorian"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="@font/vazirmatn_regular"
-        android:maxLines="1"
-        android:textSize="14sp"
-        tools:text="میلادی: ۱۴ دسامبر ۲۰۲۶" />
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/notification_date_hijri"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:fontFamily="@font/vazirmatn_regular"
-        android:maxLines="1"
-        android:textSize="14sp"
-        tools:text="قمری: ۴ رجب ۱۴۴۸" />
+        <TextView
+            android:id="@+id/notification_date_big"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/vazirmatn_medium"
+            android:maxLines="1"
+            android:textSize="16sp"
+            tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 
-    <TextView
-        android:id="@+id/notification_date_extra"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:fontFamily="@font/vazirmatn_regular"
-        android:lineSpacingExtra="2dp"
-        android:textSize="13sp"
-        tools:text="مناسبت: شب یلدا · ۳ کار برای امروز" />
+        <TextView
+            android:id="@+id/notification_date_gregorian"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/vazirmatn_regular"
+            android:maxLines="1"
+            android:textSize="14sp"
+            tools:text="میلادی: ۱۴ دسامبر ۲۰۲۶" />
+
+        <TextView
+            android:id="@+id/notification_date_hijri"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/vazirmatn_regular"
+            android:maxLines="1"
+            android:textSize="14sp"
+            tools:text="قمری: ۴ رجب ۱۴۴۸" />
+
+        <TextView
+            android:id="@+id/notification_date_extra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/vazirmatn_regular"
+            android:lineSpacingExtra="2dp"
+            android:textSize="13sp"
+            tools:text="مناسبت: شب یلدا · ۳ کار برای امروز" />
+    </LinearLayout>
 </LinearLayout>

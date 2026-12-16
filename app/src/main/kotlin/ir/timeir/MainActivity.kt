@@ -6,23 +6,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import ir.timeir.di.appContainer
+import ir.timeir.notification.AlarmPlayer
 import ir.timeir.notification.DateNotificationService
 import ir.timeir.ui.navigation.AzarNavHost
 import ir.timeir.ui.onboarding.OnboardingScreen
+import ir.timeir.ui.splash.SPLASH_MIN_MS
+import ir.timeir.ui.splash.SplashScreen
 import ir.timeir.ui.theme.ThemeMode
 import ir.timeir.ui.theme.AzarTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -45,6 +50,9 @@ class MainActivity : ComponentActivity() {
         openDate.value = intent.openDateOrNull()
         openSummary.value = intent.getBooleanExtra(EXTRA_OPEN_SUMMARY, false)
         openHealth.value = intent.getBooleanExtra(EXTRA_OPEN_HEALTH, false)
+        if (openDate.value != null || openSummary.value || openHealth.value) {
+            AlarmPlayer.stop()
+        }
         val container = (application as AzarApp).container
 
         // The date notification is owned by a foreground service so it survives
@@ -129,12 +137,17 @@ private fun AppRoot(
     val container = appContainer()
     val settings by container.settingsRepository.settings.collectAsState(initial = null)
     val current = settings
+    var minSplashDone by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPLASH_MIN_MS)
+        minSplashDone = true
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
         when {
-            current == null -> Box(modifier = Modifier.fillMaxSize())
+            current == null || !minSplashDone -> SplashScreen()
             !current.onboardingCompleted -> OnboardingScreen()
             else -> AzarNavHost(
                 openDate = openDate,

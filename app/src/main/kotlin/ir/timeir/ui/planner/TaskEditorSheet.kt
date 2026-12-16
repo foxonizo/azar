@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -92,6 +93,7 @@ fun TaskEditorSheet(
     var day by remember { mutableStateOf(initial?.date ?: date) }
     var time by remember { mutableStateOf(initial?.time) }
     var reminder by remember { mutableStateOf(initial?.reminder ?: true) }
+    var alarm by remember { mutableStateOf(initial?.alarm ?: false) }
     var color by remember { mutableStateOf(initial?.color ?: TaskColor.VIOLET) }
     var photoIds by remember { mutableStateOf(initial?.photoIds.orEmpty()) }
     var work by remember { mutableStateOf(initial?.work ?: defaultWork) }
@@ -141,6 +143,7 @@ fun TaskEditorSheet(
                 note = note.trim(),
                 time = time,
                 reminder = reminder && time != null,
+                alarm = alarm && time != null,
                 done = initial?.done ?: false,
                 color = color,
                 photoIds = photoIds,
@@ -217,35 +220,70 @@ fun TaskEditorSheet(
             }
 
             Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.NotificationsActive,
-                        contentDescription = null,
-                        tint = if (time != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.task_reminder_label),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (time != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsActive,
+                            contentDescription = stringResource(R.string.label_notification),
+                            tint = if (time != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         )
-                        if (time == null) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.task_reminder_needs_time),
+                                text = stringResource(R.string.label_notification),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (time != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (time == null) R.string.task_reminder_needs_time else R.string.reminder_notify_desc,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Switch(
+                            checked = reminder && time != null,
+                            onCheckedChange = { reminder = it },
+                            enabled = time != null,
+                        )
                     }
-                    Switch(
-                        checked = reminder && time != null,
-                        onCheckedChange = { reminder = it },
-                        enabled = time != null,
+                    androidx.compose.material3.HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Alarm,
+                            contentDescription = stringResource(R.string.label_alarm),
+                            tint = if (time != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline,
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.label_alarm),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (time != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (time == null) R.string.task_reminder_needs_time else R.string.reminder_alarm_desc,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = alarm && time != null,
+                            onCheckedChange = { alarm = it },
+                            enabled = time != null,
+                        )
+                    }
                 }
             }
 

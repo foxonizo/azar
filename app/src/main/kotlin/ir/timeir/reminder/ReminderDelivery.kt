@@ -11,6 +11,7 @@ import ir.timeir.domain.planner.AnniversaryDates
 import ir.timeir.domain.planner.PlannerQueries
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.ReminderRule
+import ir.timeir.notification.AlarmPlayer
 import ir.timeir.notification.ReminderNotifier
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -39,14 +40,27 @@ class ReminderDelivery(
             ReminderKind.TASK -> {
                 val task = data.tasks.firstOrNull { it.id == itemId } ?: return false
                 val time = task.time ?: return false
-                if (task.done || !task.reminder) return false
-                ReminderNotifier.notifyTask(appContext, task, reminderInstant(task.date, time))
+                val notify = task.reminder
+                val ring = task.alarm
+                if (task.done || (!notify && !ring)) return false
+                if (ring) {
+                    AlarmPlayer.play(appContext, settingsRepository.settings.first().alarmSoundUri)
+                }
+                ReminderNotifier.notifyTask(
+                    appContext,
+                    task,
+                    reminderInstant(task.date, time),
+                    notify = notify,
+                    ring = ring,
+                )
                 true
             }
 
             ReminderKind.ANNIVERSARY -> {
                 val anniversary = data.anniversaries.firstOrNull { it.id == itemId } ?: return false
-                if (!anniversary.reminder) return false
+                val notify = anniversary.reminder
+                val ring = anniversary.alarm
+                if (!notify && !ring) return false
                 if (!AnniversaryDates.occursOn(anniversary, date)) return false
                 val monthly = anniversary.recurrence == ir.timeir.domain.planner.AnniversaryRecurrence.MONTHLY
                 val count = if (monthly) {
@@ -54,7 +68,17 @@ class ReminderDelivery(
                 } else {
                     AnniversaryDates.yearsSince(anniversary, date)
                 }
-                ReminderNotifier.notifyAnniversary(appContext, anniversary, date, count)
+                if (ring) {
+                    AlarmPlayer.play(appContext, settingsRepository.settings.first().alarmSoundUri)
+                }
+                ReminderNotifier.notifyAnniversary(
+                    appContext,
+                    anniversary,
+                    date,
+                    count,
+                    notify = notify,
+                    ring = ring,
+                )
                 true
             }
 
@@ -153,6 +177,7 @@ class ReminderDelivery(
 
     /** Marks a task done from the notification action and dismisses its notification. */
     suspend fun markTaskDone(taskId: String) {
+        AlarmPlayer.stop()
         plannerRepository.setTaskDone(taskId, true)
         ReminderNotifier.cancel(appContext, ReminderNotifier.taskNotificationId(taskId))
     }

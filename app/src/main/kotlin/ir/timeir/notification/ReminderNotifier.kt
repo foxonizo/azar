@@ -46,10 +46,39 @@ object ReminderNotifier {
     fun anniversaryNotificationId(anniversaryId: String): Int =
         ANNIVERSARY_ID_BASE + (anniversaryId.hashCode() and ID_MASK)
 
+    /** Prefix a reminder title with whether it arrived as an alarm and/or a notification. */
+    private fun labeledTitle(context: Context, baseTitle: String, notify: Boolean, ring: Boolean): String {
+        val label = when {
+            ring && notify -> context.getString(R.string.label_alarm_and_notification)
+            ring -> context.getString(R.string.label_alarm)
+            else -> context.getString(R.string.label_notification)
+        }
+        return context.getString(R.string.reminder_labeled_title, label, baseTitle)
+    }
+
+    /** Broadcast PendingIntent that stops the ringing alarm and its alarm card. */
+    private fun stopAlarmIntent(context: Context, notificationId: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            7_000 + (notificationId and 0xFFF),
+            Intent(context, ReminderReceiver::class.java).apply {
+                action = ReminderReceiver.ACTION_STOP_ALARM
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
     // canPost() checks POST_NOTIFICATIONS/notification settings, so this is safe;
     // lint cannot see through that helper.
     @SuppressLint("MissingPermission")
-    fun notifyTask(context: Context, task: TaskItem, triggerAt: Long) {
+    fun notifyTask(
+        context: Context,
+        task: TaskItem,
+        triggerAt: Long,
+        /** Whether a notification was requested (the card also appears for an alarm-only reminder). */
+        notify: Boolean = true,
+        /** Whether the ringing alarm is active for this reminder. */
+        ring: Boolean = false,
+    ) {
         if (!NotificationChannels.canPost(context)) return
         val body = buildString {
             task.time?.let { append(context.getString(R.string.reminder_task_time, DateFormatters.time(it.hour, it.minute))) }
@@ -71,30 +100,48 @@ object ReminderNotifier {
         )
         val doneLabel = context.getString(R.string.reminder_done)
         val accent = accentColor(task.color)
-        val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
+        val builder = NotificationCompat.Builder(
+            context,
+            if (ring) NotificationChannels.ALARMS else NotificationChannels.REMINDERS,
+        )
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(accent)
-            .setContentTitle(task.title)
+            .setContentTitle(labeledTitle(context, task.title, notify, ring))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(if (ring) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setWhen(triggerAt)
             .setShowWhen(true)
             .setAutoCancel(true)
             .setContentIntent(openDateIntent(context, task.date, id))
-            .addAction(0, doneLabel, doneIntent)
-            .build()
-        NotificationManagerCompat.from(context).notify(id, notification)
+        if (ring) {
+            builder.addAction(0, context.getString(R.string.reminder_stop_alarm), stopAlarmIntent(context, id))
+            builder.setDeleteIntent(stopAlarmIntent(context, id))
+        }
+        builder.addAction(0, doneLabel, doneIntent)
+        NotificationManagerCompat.from(context).notify(id, builder.build())
     }
 
     @SuppressLint("MissingPermission")
-    fun notifyAnniversary(context: Context, anniversary: Anniversary, date: LocalDate, elapsed: Int) {
+    fun notifyAnniversary(
+        context: Context,
+        anniversary: Anniversary,
+        date: LocalDate,
+        elapsed: Int,
+        notify: Boolean = true,
+        ring: Boolean = false,
+    ) {
         if (!NotificationChannels.canPost(context)) return
         val monthly = anniversary.recurrence == ir.timeir.domain.planner.AnniversaryRecurrence.MONTHLY
-        val title = context.getString(
-            if (monthly) R.string.reminder_monthly_title else R.string.reminder_anniversary_title,
-            anniversary.title,
+        val title = labeledTitle(
+            context,
+            context.getString(
+                if (monthly) R.string.reminder_monthly_title else R.string.reminder_anniversary_title,
+                anniversary.title,
+            ),
+            notify,
+            ring,
         )
         val body = buildString {
             append(context.getString(R.string.reminder_anniversary_body, DateFormatters.jalaliDayMonth(dayOf(date))))
@@ -109,17 +156,23 @@ object ReminderNotifier {
             }
         }
         val id = anniversaryNotificationId(anniversary.id)
-        val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
+        val builder = NotificationCompat.Builder(
+            context,
+            if (ring) NotificationChannels.ALARMS else NotificationChannels.REMINDERS,
+        )
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(if (ring) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openDateIntent(context, date, id))
-            .build()
-        NotificationManagerCompat.from(context).notify(id, notification)
+        if (ring) {
+            builder.addAction(0, context.getString(R.string.reminder_stop_alarm), stopAlarmIntent(context, id))
+            builder.setDeleteIntent(stopAlarmIntent(context, id))
+        }
+        NotificationManagerCompat.from(context).notify(id, builder.build())
     }
 
     /**
@@ -129,7 +182,7 @@ object ReminderNotifier {
     @SuppressLint("MissingPermission")
     fun notifyNoWork(context: Context, date: LocalDate) {
         if (!NotificationChannels.canPost(context)) return
-        val title = context.getString(R.string.reminder_no_work_title)
+        val title = labeledTitle(context, context.getString(R.string.reminder_no_work_title), true, false)
         val body = context.getString(R.string.reminder_no_work_body)
         val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -150,7 +203,7 @@ object ReminderNotifier {
         if (!NotificationChannels.canPost(context)) return
         val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.reminder_test_title))
+            .setContentTitle(labeledTitle(context, context.getString(R.string.reminder_test_title), true, false))
             .setContentText(context.getString(R.string.reminder_test_body))
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(context.getString(R.string.reminder_test_body)),
@@ -173,7 +226,7 @@ object ReminderNotifier {
     @SuppressLint("MissingPermission")
     fun notifyPeriodCheck(context: Context, date: LocalDate, dayIndex: Int) {
         if (!NotificationChannels.canPost(context)) return
-        val title = context.getString(R.string.reminder_period_check_title)
+        val title = labeledTitle(context, context.getString(R.string.reminder_period_check_title), true, false)
         val bodyRes = if (dayIndex == 0) {
             R.string.reminder_period_check_body_first
         } else {
@@ -222,7 +275,7 @@ object ReminderNotifier {
     @SuppressLint("MissingPermission")
     fun notifyPeriodCare(context: Context) {
         if (!NotificationChannels.canPost(context)) return
-        val title = context.getString(R.string.reminder_period_care_title)
+        val title = labeledTitle(context, context.getString(R.string.reminder_period_care_title), true, false)
         val body = context.getString(R.string.reminder_period_care_body)
         val notification = NotificationCompat.Builder(context, NotificationChannels.HEALTH)
             .setSmallIcon(R.drawable.ic_notification)
@@ -262,7 +315,7 @@ object ReminderNotifier {
 
             else -> return
         }
-        val title = context.getString(titleRes)
+        val title = labeledTitle(context, context.getString(titleRes), true, false)
         val body = context.getString(bodyRes)
         val notification = NotificationCompat.Builder(context, NotificationChannels.HEALTH)
             .setSmallIcon(R.drawable.ic_notification)

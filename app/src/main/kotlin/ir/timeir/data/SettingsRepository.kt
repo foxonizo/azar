@@ -22,6 +22,11 @@ data class AppSettings(
     val prayerCityId: String = "tehran",
     /** Whether the evening "no work logged today" nudge is armed. */
     val workLogReminderEnabled: Boolean = true,
+    /**
+     * URI string of the alarm sound chosen in system settings. Empty means the
+     * system default alarm sound (`Settings.System.DEFAULT_ALARM_ALERT_URI`).
+     */
+    val alarmSoundUri: String = "",
     /** Whether the women's health (cycle tracking) feature is enabled. */
     val womenHealthEnabled: Boolean = false,
     /** Cycle reminder switches; only used while [womenHealthEnabled] is true. */
@@ -43,6 +48,7 @@ class SettingsRepository(private val context: Context) {
         val PRAYER_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val PRAYER_CITY = stringPreferencesKey("prayer_city_id")
         val WORK_LOG_REMINDER = booleanPreferencesKey("work_log_reminder_enabled")
+        val ALARM_SOUND = stringPreferencesKey("alarm_sound_uri")
         val WOMEN_HEALTH = booleanPreferencesKey("women_health_enabled")
         val PERIOD_REMINDER = booleanPreferencesKey("period_reminder_enabled")
         val PMS_REMINDER = booleanPreferencesKey("pms_reminder_enabled")
@@ -58,6 +64,7 @@ class SettingsRepository(private val context: Context) {
             prayerTimesEnabled = prefs[Keys.PRAYER_ENABLED] ?: true,
             prayerCityId = prefs[Keys.PRAYER_CITY] ?: "tehran",
             workLogReminderEnabled = prefs[Keys.WORK_LOG_REMINDER] ?: true,
+            alarmSoundUri = prefs[Keys.ALARM_SOUND] ?: "",
             womenHealthEnabled = prefs[Keys.WOMEN_HEALTH] ?: false,
             periodReminderEnabled = prefs[Keys.PERIOD_REMINDER] ?: true,
             pmsReminderEnabled = prefs[Keys.PMS_REMINDER] ?: true,
@@ -79,6 +86,8 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWorkLogReminderEnabled(enabled: Boolean) =
         edit { it[Keys.WORK_LOG_REMINDER] = enabled }
+
+    suspend fun setAlarmSoundUri(uri: String) = edit { it[Keys.ALARM_SOUND] = uri }
 
     suspend fun setWomenHealthEnabled(enabled: Boolean) = edit { it[Keys.WOMEN_HEALTH] = enabled }
 

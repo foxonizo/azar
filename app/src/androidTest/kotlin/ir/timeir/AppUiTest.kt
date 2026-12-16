@@ -9,13 +9,16 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import ir.timeir.domain.calendar.HijriCalendar
 import ir.timeir.domain.calendar.JalaliDate
 import ir.timeir.domain.format.CalendarNames
 import ir.timeir.domain.format.DateFormatters
@@ -26,12 +29,17 @@ import ir.timeir.domain.health.Mood
 import ir.timeir.domain.health.Symptom
 import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.AnniversaryRecurrence
+import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.ui.calendar.GO_TO_DATE_TEST_TAG
 import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
 import ir.timeir.ui.calendar.calendarDayTestTag
 import ir.timeir.ui.components.pickerDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
+import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
+import ir.timeir.ui.journal.journalInsertOptionTestTag
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
 import ir.timeir.ui.navigation.HEALTH_MENU_ITEM_TEST_TAG
@@ -100,6 +108,11 @@ class AppUiTest {
         val header = "${CalendarNames.jalaliMonths[today.month - 1]} ${PersianDigits.toPersian(today.year)}"
         rule.onAllNodesWithText(header, substring = true).onFirst().assertIsDisplayed()
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
+        // The header's second and third lines describe the active date, not the month range.
+        val todayDate = today.toGregorian()
+        rule.onAllNodesWithText("میلادی: " + DateFormatters.gregorian(todayDate)).onFirst().assertIsDisplayed()
+        val hijri = HijriCalendar.fromGregorian(todayDate)
+        rule.onAllNodesWithText("قمری: " + DateFormatters.hijri(hijri)).onFirst().assertIsDisplayed()
     }
 
     @Test
@@ -142,7 +155,7 @@ class AppUiTest {
             rule.onAllNodesWithText("کار جدید").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("خرید نان تازه")
-        rule.onAllNodesWithText("ذخیره").onFirst().performClick()
+        rule.onAllNodesWithText("ذخیره").onFirst().performScrollTo().performClick()
 
         rule.waitUntil(timeoutMillis = 10_000) {
             rule.onAllNodesWithText("خرید نان تازه").fetchSemanticsNodes().isNotEmpty()
@@ -436,6 +449,11 @@ class AppUiTest {
 
         rule.onNodeWithTag(TODAY_CELL_TEST_TAG).assertIsDisplayed()
         rule.onAllNodesWithText(DateFormatters.jalaliWithWeekday(otherJalali)).onFirst().assertIsDisplayed()
+        // The header follows the active date.
+        rule.onAllNodesWithText("میلادی: " + DateFormatters.gregorian(otherDate)).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText(
+            "قمری: " + DateFormatters.hijri(HijriCalendar.fromGregorian(otherDate)),
+        ).onFirst().assertIsDisplayed()
         // Only counts are shown for tasks / journal pages / anniversaries.
         rule.onAllNodesWithText("۰ کار", substring = true).onFirst().assertIsDisplayed()
         rule.onAllNodesWithText("۰ صفحهٔ دفتر", substring = true).onFirst().assertIsDisplayed()
@@ -454,9 +472,12 @@ class AppUiTest {
         } else {
             rule.onAllNodesWithText("مناسبتی برای این روز ثبت نشده").onFirst().assertIsDisplayed()
         }
-        // Below events, anniversaries of the active day are listed.
-        rule.onAllNodesWithText("سالگردها و ماهگردها").onFirst().assertIsDisplayed()
-        rule.onAllNodesWithText("سالگرد یا ماهگردی برای این روز ثبت نشده").onFirst().assertIsDisplayed()
+        // With no anniversaries/monthly anniversaries on the day, that section is hidden.
+        rule.waitForIdle()
+        assertTrue(
+            "anniversaries section must be hidden when the day has none",
+            rule.onAllNodesWithText("سالگردها و ماهگردها").fetchSemanticsNodes().isEmpty(),
+        )
 
         // Second tap on the active day opens the details board.
         rule.onNodeWithTag(calendarDayTestTag(otherDate)).performClick()
@@ -506,6 +527,40 @@ class AppUiTest {
         }
         rule.onAllNodesWithText("ماهگرد تست").onFirst().assertIsDisplayed()
         rule.onAllNodesWithText("ماهگرد · ", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun journal_is_a_free_document_that_adds_items_and_auto_saves_them() {
+        // Open today's day board and its journal section.
+        rule.onNodeWithTag(TODAY_CELL_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("دفتر خاطرات"))
+        rule.onAllNodesWithText("نوشتن صفحه").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Add a checklist item from the insert sheet; the app lays it out automatically.
+        rule.onNodeWithTag(JOURNAL_ADD_ITEM_TEST_TAG).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag(journalInsertOptionTestTag(JournalBlockStyle.CHECKLIST)).performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodes(hasText("مورد چک‌لیست…")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasSetTextAction()).onLast().performTextInput("خرید نان")
+
+        // The document auto-saves shortly after typing.
+        rule.waitUntil(timeoutMillis = 8_000) {
+            runBlocking {
+                app.container.plannerRepository.snapshot().journal.any { page ->
+                    page.blocks.any { it.text == "خرید نان" && it.style == JournalBlockStyle.CHECKLIST }
+                }
+            }
+        }
     }
 
     @Test

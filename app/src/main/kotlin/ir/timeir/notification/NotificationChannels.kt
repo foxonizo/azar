@@ -16,6 +16,7 @@ import ir.timeir.R
 object NotificationChannels {
 
     const val REMINDERS = "reminders"
+    const val ALARMS = "alarms"
     const val DATE = "date"
     const val HEALTH = "health"
 
@@ -50,6 +51,20 @@ object NotificationChannels {
             description = context.getString(R.string.reminder_channel_desc)
         }
         manager.createNotificationChannel(reminders)
+
+        // Ringing alarms are a separate concept from notifications: the chosen
+        // alarm sound is played by AlarmPlayer on the alarm audio stream, so this
+        // channel itself stays silent while still showing a heads-up reminder
+        // card with the stop action.
+        val alarms = NotificationChannel(
+            ALARMS,
+            context.getString(R.string.alarm_channel_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.alarm_channel_desc)
+            setSound(null, null)
+        }
+        manager.createNotificationChannel(alarms)
 
         val date = NotificationChannel(
             DATE,

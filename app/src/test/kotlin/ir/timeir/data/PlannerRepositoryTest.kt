@@ -243,6 +243,72 @@ class PlannerRepositoryTest {
     }
 
     @Test
+    fun `alarm flags and rich journal fields survive the JSON store and old items default off`() = runBlocking {
+        val taskId = repository.saveTask(
+            TaskItem(
+                date = day,
+                title = "زنگ‌دار",
+                time = LocalTime.of(8, 0),
+                reminder = false,
+                alarm = true,
+            ),
+        )
+        val noTimeId = repository.saveTask(
+            TaskItem(date = day, title = "بدون ساعت", reminder = true, alarm = true),
+        )
+        val pageId = repository.saveJournalPage(
+            JournalPage(
+                date = day,
+                title = "صفحهٔ آزاد",
+                blocks = listOf(
+                    JournalBlock(
+                        kind = JournalBlockKind.TEXT,
+                        text = "تیتر",
+                        fontSize = 26,
+                        bold = true,
+                        strike = true,
+                        highlight = 0xFFFFF3B0,
+                        style = ir.timeir.domain.planner.JournalBlockStyle.TITLE,
+                        checked = true,
+                    ),
+                    JournalBlock(kind = JournalBlockKind.DIVIDER),
+                ),
+            ),
+        )
+        val reader = PlannerRepository(context, photoStore, now = { clock }, dataStore = dataStore)
+        val snapshot = reader.snapshot()
+        val savedTask = snapshot.tasks.single { it.id == taskId }
+        assertFalse(savedTask.reminder)
+        assertTrue(savedTask.alarm)
+        val noTime = snapshot.tasks.single { it.id == noTimeId }
+        assertFalse("a reminder/alarm without a time is dropped", noTime.reminder)
+        assertFalse("a reminder/alarm without a time is dropped", noTime.alarm)
+        val page = snapshot.journal.single { it.id == pageId }
+        val text = page.blocks[0]
+        assertEquals(ir.timeir.domain.planner.JournalBlockStyle.TITLE, text.style)
+        assertTrue(text.strike)
+        assertTrue(text.checked)
+        assertEquals(0xFFFFF3B0, text.highlight)
+        assertEquals(JournalBlockKind.DIVIDER, page.blocks[1].kind)
+
+        // Old stored data without the new fields gets safe defaults.
+        val key = stringPreferencesKey("planner_json")
+        dataStore.edit { prefs ->
+            prefs[key] = """
+                {"version":2,"tasks":[{"id":"t","date":"2026-12-15","title":"قدیمی","reminder":true}],"journal":[{"id":"p","date":"2026-12-15","blocks":[{"id":"b","kind":"TEXT","text":"متن قدیمی"}]}],"anniversaries":[{"id":"a","title":"قدیمی","month":9,"day":12,"startYear":1398,"reminder":true}]}
+            """.trimIndent()
+        }
+        val legacy = reader.snapshot()
+        assertFalse(legacy.tasks.single().alarm)
+        assertFalse(legacy.anniversaries.single().alarm)
+        val oldBlock = legacy.journal.single().blocks.single()
+        assertEquals(ir.timeir.domain.planner.JournalBlockStyle.BODY, oldBlock.style)
+        assertFalse(oldBlock.strike)
+        assertFalse(oldBlock.checked)
+        assertEquals(0L, oldBlock.highlight)
+    }
+
+    @Test
     fun `legacy memories are read as journal pages and dropped by the next save`() = runBlocking {
         val key = stringPreferencesKey("planner_json")
         dataStore.edit { prefs ->

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassBottom
@@ -188,7 +189,15 @@ fun TaskCard(
                         if (task.reminder && task.time != null) {
                             Icon(
                                 imageVector = Icons.Filled.NotificationsActive,
-                                contentDescription = stringResource(R.string.task_reminder_label),
+                                contentDescription = stringResource(R.string.label_notification),
+                                tint = accent,
+                                modifier = Modifier.size(17.dp).align(Alignment.CenterVertically),
+                            )
+                        }
+                        if (task.alarm && task.time != null) {
+                            Icon(
+                                imageVector = Icons.Filled.Alarm,
+                                contentDescription = stringResource(R.string.label_alarm),
                                 tint = accent,
                                 modifier = Modifier.size(17.dp).align(Alignment.CenterVertically),
                             )
@@ -353,13 +362,28 @@ fun AnniversaryCard(anniversary: Anniversary, date: LocalDate, onClick: () -> Un
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (anniversary.reminder) {
-                Icon(
-                    imageVector = Icons.Filled.NotificationsActive,
-                    contentDescription = stringResource(R.string.anniversary_reminder_label),
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (anniversary.reminder || anniversary.alarm) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (anniversary.reminder) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsActive,
+                            contentDescription = stringResource(R.string.label_notification),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    if (anniversary.alarm) {
+                        Icon(
+                            imageVector = Icons.Filled.Alarm,
+                            contentDescription = stringResource(R.string.label_alarm),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
         }
     }

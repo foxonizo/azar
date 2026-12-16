@@ -10,21 +10,33 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import ir.timeir.domain.planner.JournalAlign
 import ir.timeir.domain.planner.JournalBlock
+import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.domain.planner.JournalDirection
 
 /** The Compose text style of a journal text block, shared by view and editor. */
-fun journalTextStyle(block: JournalBlock): TextStyle = TextStyle(
-    fontFamily = block.font.family,
-    fontSize = block.fontSize.sp,
-    lineHeight = (block.fontSize * 1.9f).sp,
-    fontWeight = if (block.bold) FontWeight.Bold else FontWeight.Normal,
-    fontStyle = if (block.italic) FontStyle.Italic else FontStyle.Normal,
-    textDecoration = if (block.underline) TextDecoration.Underline else null,
-    color = Color(block.color),
-    textAlign = when (block.align) {
-        JournalAlign.START -> TextAlign.Start
-        JournalAlign.CENTER -> TextAlign.Center
-        JournalAlign.END -> TextAlign.End
-    },
-    textDirection = if (block.direction == JournalDirection.RTL) TextDirection.Rtl else TextDirection.Ltr,
-)
+fun journalTextStyle(block: JournalBlock): TextStyle {
+    val bold = block.bold || block.style == JournalBlockStyle.TITLE || block.style == JournalBlockStyle.SUBTITLE
+    val italic = block.italic || block.style == JournalBlockStyle.QUOTE
+    val checked = block.style == JournalBlockStyle.CHECKLIST && block.checked
+    val baseColor = Color(block.color)
+    val decorations = buildList {
+        if (block.underline) add(TextDecoration.Underline)
+        if (block.strike || checked) add(TextDecoration.LineThrough)
+    }
+    return TextStyle(
+        fontFamily = block.font.family,
+        fontSize = block.fontSize.sp,
+        lineHeight = (block.fontSize * 1.9f).sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+        textDecoration = if (decorations.isEmpty()) null else TextDecoration.combine(decorations),
+        color = if (checked) baseColor.copy(alpha = 0.55f) else baseColor,
+        background = if (block.highlight != 0L) Color(block.highlight) else Color.Unspecified,
+        textAlign = when (block.align) {
+            JournalAlign.START -> TextAlign.Start
+            JournalAlign.CENTER -> TextAlign.Center
+            JournalAlign.END -> TextAlign.End
+        },
+        textDirection = if (block.direction == JournalDirection.RTL) TextDirection.Rtl else TextDirection.Ltr,
+    )
+}

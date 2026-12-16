@@ -107,6 +107,10 @@ class RuntimeBehaviorTest {
             NotificationManager.IMPORTANCE_DEFAULT,
             manager.getNotificationChannel(NotificationChannels.HEALTH)?.importance,
         )
+        assertEquals(
+            NotificationManager.IMPORTANCE_HIGH,
+            manager.getNotificationChannel(NotificationChannels.ALARMS)?.importance,
+        )
     }
 
     @Test
@@ -157,7 +161,14 @@ class RuntimeBehaviorTest {
         val notification = notificationFor(id)
         assertEquals(NotificationChannels.REMINDERS, notification.channelId)
         assertEquals(Notification.CATEGORY_REMINDER, notification.category)
-        assertEquals("خرید هدیه", notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals(
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_notification),
+                "خرید هدیه",
+            ),
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+        )
         assertTrue(
             "body should contain the time",
             notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().contains("۱۷:۳۰"),
@@ -212,7 +223,11 @@ class RuntimeBehaviorTest {
         )
         val notification = notificationFor(notificationId)
         assertEquals(
-            "یادآوری تستی دستگاه",
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_notification),
+                "یادآوری تستی دستگاه",
+            ),
             notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
         )
         assertTrue(
@@ -261,6 +276,50 @@ class RuntimeBehaviorTest {
             "a different day must not deliver the anniversary",
             container.reminderDelivery.deliver(ReminderKind.ANNIVERSARY, id, today.plusDays(1)),
         )
+    }
+
+    @Test
+    fun alarm_reminder_is_labelled_as_an_alarm_with_a_stop_action() = runBlocking {
+        val today = LocalDate.now()
+        val task = TaskItem(
+            id = "manual-alarm-1",
+            date = today,
+            title = "زنگ آزمایشی",
+            time = java.time.LocalTime.of(7, 30),
+            reminder = false,
+            alarm = true,
+        )
+        ReminderNotifier.notifyTask(context, task, System.currentTimeMillis(), notify = false, ring = true)
+        val id = ReminderNotifier.taskNotificationId("manual-alarm-1")
+        assertTrue("alarm card was not posted", awaitNotification(id, present = true))
+        val posted = notificationFor(id)
+        assertEquals(NotificationChannels.ALARMS, posted.channelId)
+        assertEquals(
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_alarm),
+                "زنگ آزمایشی",
+            ),
+            posted.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+        )
+        assertEquals(2, posted.actions.size)
+        assertEquals(context.getString(R.string.reminder_stop_alarm), posted.actions[0].title.toString())
+        assertEquals(context.getString(R.string.reminder_done), posted.actions[1].title.toString())
+        manager.cancel(id)
+
+        // With both options on, the user sees that it is both an alarm and a notification.
+        ReminderNotifier.notifyTask(context, task, System.currentTimeMillis(), notify = true, ring = true)
+        val both = notificationFor(id)
+        assertEquals(NotificationChannels.ALARMS, both.channelId)
+        assertEquals(
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_alarm_and_notification),
+                "زنگ آزمایشی",
+            ),
+            both.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+        )
+        manager.cancel(id)
     }
 
     @Test

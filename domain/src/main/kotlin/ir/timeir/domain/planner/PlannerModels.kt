@@ -34,7 +34,10 @@ data class TaskItem(
     val title: String,
     val note: String = "",
     val time: LocalTime? = null,
+    /** Post a notification when the reminder fires. */
     val reminder: Boolean = true,
+    /** Ring the chosen alarm sound when the reminder fires. */
+    val alarm: Boolean = false,
     val done: Boolean = false,
     val color: TaskColor = TaskColor.VIOLET,
     val photoIds: List<String> = emptyList(),
@@ -101,7 +104,10 @@ data class Anniversary(
     val month: Int,
     val day: Int,
     val startYear: Int,
+    /** Post a notification on the day. */
     val reminder: Boolean = true,
+    /** Ring the chosen alarm sound on the day. */
+    val alarm: Boolean = false,
     val recurrence: AnniversaryRecurrence = AnniversaryRecurrence.YEARLY,
     val createdAt: Long = 0L,
 )

@@ -112,11 +112,21 @@ class DateNotification(
         val textColor = Color.parseColor(if (night) "#FFEAE6F5" else "#FF26243A")
         val mutedColor = Color.parseColor(if (night) "#FFC6C0DA" else "#FF5F5A78")
 
+        val iconBackground = if (night) Color.WHITE else Color.parseColor("#FF26243A")
+        val iconForeground = if (night) Color.BLACK else Color.WHITE
         val collapsed = RemoteViews(appContext.packageName, R.layout.notification_date_collapsed).apply {
             setTextViewText(R.id.notification_date_title, shamsi)
             setTextColor(R.id.notification_date_title, textColor)
+            setImageViewBitmap(
+                R.id.notification_date_icon,
+                DayNumberIcon.createFilled(appContext, today.day, 42f, iconBackground, iconForeground),
+            )
         }
         val expanded = RemoteViews(appContext.packageName, R.layout.notification_date_expanded).apply {
+            setImageViewBitmap(
+                R.id.notification_date_icon,
+                DayNumberIcon.createFilled(appContext, today.day, 48f, iconBackground, iconForeground),
+            )
             setTextViewText(R.id.notification_date_big, shamsi)
             setTextColor(R.id.notification_date_big, titleColor)
             setTextViewText(R.id.notification_date_gregorian, gregorianLine)

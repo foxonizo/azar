@@ -400,6 +400,51 @@ class ReminderRuleTest {
     }
 
     @Test
+    fun `alarm only reminders are scheduled and disabling both skips them`() {
+        val date = LocalDate.of(2026, 12, 20)
+        val alarmTask = TaskItem(
+            id = "alarm-task",
+            date = date,
+            title = "alarm task",
+            time = LocalTime.of(9, 0),
+            reminder = false,
+            alarm = true,
+        )
+        assertEquals(
+            ZonedDateTime.of(date, LocalTime.of(9, 0), TEHRAN).toInstant().toEpochMilli(),
+            ReminderRule.taskReminderAt(alarmTask, TEHRAN),
+        )
+        assertNull(ReminderRule.taskReminderAt(alarmTask.copy(alarm = false), TEHRAN))
+
+        val alarmAnniversary = Anniversary(
+            id = "alarm-anniversary",
+            title = "ann",
+            month = 9,
+            day = 28,
+            startYear = 1400,
+            reminder = false,
+            alarm = true,
+        )
+        val beforeDate = JalaliDate(1405, 9, 27).toGregorian()
+        val now = ZonedDateTime.of(beforeDate, LocalTime.of(12, 0), TEHRAN).toInstant()
+        val pending = ReminderRule.pendingReminders(
+            PlannerData(anniversaries = listOf(alarmAnniversary)),
+            now,
+            TEHRAN,
+        )
+        assertEquals(1, pending.size)
+        assertEquals(JalaliDate(1405, 9, 28).toGregorian(), pending.single().date)
+
+        assertTrue(
+            ReminderRule.pendingReminders(
+                PlannerData(anniversaries = listOf(alarmAnniversary.copy(alarm = false))),
+                now,
+                TEHRAN,
+            ).isEmpty(),
+        )
+    }
+
+    @Test
     fun `anniversary reminder fires at nine in the morning on its next occurrence`() {
         val a = Anniversary(id = "a", title = "سالگرد", month = 9, day = 28, startYear = 1400)
         val data = PlannerData(anniversaries = listOf(a))

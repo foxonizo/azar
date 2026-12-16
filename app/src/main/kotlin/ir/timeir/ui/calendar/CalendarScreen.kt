@@ -152,6 +152,7 @@ fun CalendarScreen(
         MonthHeader(
             year = currentMonth.first,
             month = currentMonth.second,
+            selectedDate = selectedDate,
             isToday = pagerState.currentPage == todayPage,
             onBackToToday = {
                 selectedEpochDay = todayGregorian.toEpochDay()
@@ -271,18 +272,18 @@ private fun markersForMonth(
 private fun MonthHeader(
     year: Int,
     month: Int,
+    selectedDate: LocalDate,
     isToday: Boolean,
     onBackToToday: () -> Unit,
     onGoToDate: () -> Unit,
 ) {
-    val first = JalaliDate(year, month, 1)
-    val last = JalaliDate(year, month, first.monthLength)
-    val gregorian = first.toGregorian() to last.toGregorian()
-    val hijriFirst = HijriCalendar.fromGregorian(gregorian.first)
-    val hijriLast = HijriCalendar.fromGregorian(gregorian.second)
-
-    val gregorianRange = gregorianRangeText(gregorian.first, gregorian.second)
-    val hijriRange = hijriRangeText(hijriFirst, hijriLast)
+    // The secondary lines describe the active (selected) day only — not the
+    // whole month range — so they update as soon as another day is tapped.
+    val selectedHijri = remember(selectedDate) {
+        HijriCalendar.fromGregorian(selectedDate)
+    }
+    val gregorianLine = stringResource(R.string.notification_gregorian, DateFormatters.gregorian(selectedDate))
+    val hijriLine = stringResource(R.string.notification_hijri, DateFormatters.hijri(selectedHijri))
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -296,12 +297,12 @@ private fun MonthHeader(
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = gregorianRange,
+                text = gregorianLine,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = hijriRange,
+                text = hijriLine,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -332,32 +333,6 @@ private fun MonthHeader(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun gregorianRangeText(first: LocalDate, last: LocalDate): String {
-    val months = CalendarNames.gregorianMonths
-    val to = stringResource(R.string.range_to)
-    return if (first.monthValue == last.monthValue) {
-        "${PersianDigits.toPersian(first.dayOfMonth)}–${PersianDigits.toPersian(last.dayOfMonth)} " +
-            "${months[first.monthValue - 1]} ${PersianDigits.toPersian(first.year)}"
-    } else {
-        "${PersianDigits.toPersian(first.dayOfMonth)} ${months[first.monthValue - 1]} $to " +
-            "${PersianDigits.toPersian(last.dayOfMonth)} ${months[last.monthValue - 1]} ${PersianDigits.toPersian(last.year)}"
-    }
-}
-
-@Composable
-private fun hijriRangeText(first: ir.timeir.domain.calendar.HijriDate, last: ir.timeir.domain.calendar.HijriDate): String {
-    val months = CalendarNames.hijriMonths
-    val to = stringResource(R.string.range_to)
-    return if (first.year == last.year) {
-        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} $to " +
-            "${PersianDigits.toPersian(last.day)} ${months[last.month - 1]} ${PersianDigits.toPersian(first.year)}"
-    } else {
-        "${PersianDigits.toPersian(first.day)} ${months[first.month - 1]} ${PersianDigits.toPersian(first.year)} $to " +
-            "${PersianDigits.toPersian(last.day)} ${months[last.month - 1]} ${PersianDigits.toPersian(last.year)}"
     }
 }
 
@@ -517,8 +492,9 @@ private fun Dot(color: Color) {
  *
  * In the selection mode only the *counts* of tasks, journal pages and
  * anniversaries are shown (no task titles/notes/details); at the bottom of the
- * card the day's official events are listed. Tapping the card (or tapping the
- * blue active day again) opens the full day board.
+ * card the day's official events are listed and, only when the day actually has
+ * any, its anniversaries and monthly anniversaries. Tapping the card (or tapping
+ * the blue active day again) opens the full day board.
  */
 @Composable
 private fun SelectedDayCard(
@@ -626,24 +602,17 @@ private fun SelectedDayCard(
                     }
                 }
             }
-            HorizontalDivider(
-                modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
-                color = scheme.outlineVariant.copy(alpha = 0.6f),
-            )
-            Text(
-                text = stringResource(R.string.calendar_anniversaries_title),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onSurfaceVariant,
-            )
-            if (anniversaries.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.calendar_no_anniversaries),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
+            if (anniversaries.isNotEmpty()) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
+                    color = scheme.outlineVariant.copy(alpha = 0.6f),
                 )
-            } else {
+                Text(
+                    text = stringResource(R.string.calendar_anniversaries_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurfaceVariant,
+                )
                 anniversaries.forEach { anniversary ->
                     val monthly = anniversary.recurrence == AnniversaryRecurrence.MONTHLY
                     val count = if (monthly) {

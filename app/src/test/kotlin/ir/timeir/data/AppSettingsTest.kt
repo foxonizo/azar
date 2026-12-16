@@ -24,6 +24,7 @@ class AppSettingsTest {
         assertTrue(defaults.pmsReminderEnabled)
         assertTrue(defaults.fertilityReminderEnabled)
         assertTrue(defaults.workLogReminderEnabled)
+        assertEquals("", defaults.alarmSoundUri)
     }
 
     @Test

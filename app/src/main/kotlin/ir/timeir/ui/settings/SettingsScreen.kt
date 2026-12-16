@@ -1,10 +1,14 @@
 package ir.timeir.ui.settings
 
+import android.app.Activity
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import ir.timeir.BuildConfig
 import ir.timeir.R
 import ir.timeir.di.appViewModel
+import ir.timeir.notification.AlarmPlayer
 import ir.timeir.ui.prayer.CityPickerDialog
 import ir.timeir.ui.theme.ThemeMode
 
@@ -46,6 +51,18 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val context = LocalContext.current
     var cityPickerOpen by remember { mutableStateOf(false) }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data = result.data
+            val picked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            viewModel.setAlarmSoundUri(picked?.toString().orEmpty())
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -94,6 +111,47 @@ fun SettingsScreen(
                     }
                 }) {
                     Text(stringResource(R.string.settings_reminder_test_action))
+                }
+            }
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_alarm_sound),
+                description = stringResource(
+                    R.string.settings_alarm_sound_desc,
+                    AlarmPlayer.soundTitle(context, settings.alarmSoundUri),
+                ),
+            ) {
+                TextButton(onClick = {
+                    val defaultUri = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
+                    val currentUri = settings.alarmSoundUri.takeIf { it.isNotBlank() }
+                        ?.let(Uri::parse) ?: defaultUri
+                    val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                        putExtra(
+                            RingtoneManager.EXTRA_RINGTONE_TITLE,
+                            context.getString(R.string.settings_alarm_sound_pick_title),
+                        )
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
+                    }
+                    runCatching { ringtonePicker.launch(intent) }
+                }) {
+                    Text(stringResource(R.string.settings_alarm_sound_pick))
+                }
+            }
+        }
+        item {
+            SettingRow(
+                title = stringResource(R.string.settings_alarm_test),
+                description = stringResource(R.string.settings_alarm_test_desc),
+            ) {
+                FilledTonalButton(onClick = {
+                    AlarmPlayer.play(context, settings.alarmSoundUri, maxDurationMs = 6_000)
+                }) {
+                    Text(stringResource(R.string.settings_alarm_test_action))
                 }
             }
         }

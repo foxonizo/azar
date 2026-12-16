@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import ir.timeir.AzarApp
 import ir.timeir.domain.planner.ReminderKind
+import ir.timeir.notification.AlarmPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,6 +34,10 @@ class ReminderReceiver : BroadcastReceiver() {
                         pending.finish()
                     }
                 }
+            }
+
+            ACTION_STOP_ALARM -> {
+                AlarmPlayer.stop()
             }
 
             ACTION_MARK_DONE -> {
@@ -68,6 +73,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_MARK_DONE = "ir.timeir.action.MARK_TASK_DONE"
+        const val ACTION_STOP_ALARM = "ir.timeir.action.STOP_ALARM"
         const val EXTRA_TASK_ID = "extra_task_id"
 
         /** "Yes" / "No" actions of the period check-in notification. */

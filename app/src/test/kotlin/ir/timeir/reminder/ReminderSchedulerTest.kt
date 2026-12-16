@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
+import ir.timeir.R
 import ir.timeir.data.HealthRepository
 import ir.timeir.data.PhotoStore
 import ir.timeir.data.PlannerRepository
@@ -18,6 +19,7 @@ import ir.timeir.domain.planner.Anniversary
 import ir.timeir.domain.planner.ReminderKind
 import ir.timeir.domain.planner.ReminderRule
 import ir.timeir.domain.planner.TaskItem
+import ir.timeir.notification.AlarmPlayer
 import ir.timeir.notification.NotificationChannels
 import ir.timeir.notification.ReminderNotifier
 import kotlinx.coroutines.CoroutineScope
@@ -103,6 +105,12 @@ class ReminderSchedulerTest {
     fun tearDown() {
         scope.cancel()
     }
+
+    private fun notificationTitle(base: String): String = context.getString(
+        R.string.reminder_labeled_title,
+        context.getString(R.string.label_notification),
+        base,
+    )
 
     private fun reminderAlarms() = shadowOf(alarmManager).scheduledAlarms
         .filter { alarm ->
@@ -222,7 +230,7 @@ class ReminderSchedulerTest {
         assertTrue(delivery.deliver(ReminderKind.WORK_LOG, ReminderRule.WORK_LOG_ITEM_ID, workDay))
         val posted = shadowOf(notificationManager).allNotifications.single()
         assertEquals(
-            "امروز کاری ثبت نکردی",
+            notificationTitle("امروز کاری ثبت نکردی"),
             posted.extras.getCharSequence("android.title").toString(),
         )
         assertEquals(
@@ -339,7 +347,7 @@ class ReminderSchedulerTest {
         assertEquals(ReminderNotifier.PERIOD_NOTIFICATION_ID, period.id)
         assertEquals(NotificationChannels.HEALTH, period.notification.channelId)
         assertEquals(
-            "پریود شما شروع شد؟",
+            notificationTitle("پریود شما شروع شد؟"),
             period.notification.extras.getCharSequence("android.title").toString(),
         )
         assertEquals(2, period.notification.actions.size)
@@ -362,7 +370,7 @@ class ReminderSchedulerTest {
         val pms = shadowOf(notificationManager).activeNotifications.single()
         assertEquals(ReminderNotifier.PMS_NOTIFICATION_ID, pms.id)
         assertEquals(
-            "علائم پیش از قاعدگی (PMS)",
+            notificationTitle("علائم پیش از قاعدگی (PMS)"),
             pms.notification.extras.getCharSequence("android.title").toString(),
         )
         // The same day is not a fertility reminder day.
@@ -377,7 +385,7 @@ class ReminderSchedulerTest {
         val fertility = shadowOf(notificationManager).activeNotifications.single()
         assertEquals(ReminderNotifier.FERTILITY_NOTIFICATION_ID, fertility.id)
         assertEquals(
-            "پنجرهٔ باروری شروع شد",
+            notificationTitle("پنجرهٔ باروری شروع شد"),
             fertility.notification.extras.getCharSequence("android.title").toString(),
         )
         notificationManager.cancelAll()
@@ -446,7 +454,7 @@ class ReminderSchedulerTest {
         val care = shadowOf(notificationManager).activeNotifications.single()
         assertEquals(ReminderNotifier.PERIOD_CARE_NOTIFICATION_ID, care.id)
         assertEquals(NotificationChannels.HEALTH, care.notification.channelId)
-        assertEquals("حالت خوبه؟", care.notification.extras.getCharSequence("android.title").toString())
+        assertEquals(notificationTitle("حالت خوبه؟"), care.notification.extras.getCharSequence("android.title").toString())
         assertTrue(
             "care body must suggest checking on herself / a doctor",
             care.notification.extras.getCharSequence("android.text").toString().contains("پزشک"),
@@ -476,6 +484,57 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun `alarm reminders use the alarm channel label and separate stop action`() = runBlocking {
+        val time = LocalTime.of(9, 0)
+        val (day, _) = futureDateTime(1, time)
+        val stop = context.getString(R.string.reminder_stop_alarm)
+        val done = context.getString(R.string.reminder_done)
+
+        val alarmId = repository.saveTask(
+            TaskItem(date = day, title = "زنگ تمرین", time = time, reminder = false, alarm = true),
+        )
+        assertTrue(delivery.deliver(ReminderKind.TASK, alarmId, day))
+        val alarmNote = shadowOf(notificationManager).allNotifications.single()
+        assertEquals(NotificationChannels.ALARMS, alarmNote.channelId)
+        assertEquals(
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_alarm),
+                "زنگ تمرین",
+            ),
+            alarmNote.extras.getCharSequence("android.title").toString(),
+        )
+        assertEquals(2, alarmNote.actions.size)
+        assertEquals(stop, alarmNote.actions[0].title.toString())
+        assertEquals(done, alarmNote.actions[1].title.toString())
+        assertEquals(
+            ReminderReceiver.ACTION_STOP_ALARM,
+            shadowOf(alarmNote.actions[0].actionIntent).savedIntent.action,
+        )
+        notificationManager.cancelAll()
+        AlarmPlayer.stop()
+
+        // Both options: the title says so and the alarm card still has stop + done.
+        val bothId = repository.saveTask(
+            TaskItem(date = day, title = "هر دو", time = time, reminder = true, alarm = true),
+        )
+        assertTrue(delivery.deliver(ReminderKind.TASK, bothId, day))
+        val both = shadowOf(notificationManager).allNotifications.single()
+        assertEquals(NotificationChannels.ALARMS, both.channelId)
+        assertEquals(
+            context.getString(
+                R.string.reminder_labeled_title,
+                context.getString(R.string.label_alarm_and_notification),
+                "هر دو",
+            ),
+            both.extras.getCharSequence("android.title").toString(),
+        )
+        assertEquals(2, both.actions.size)
+        notificationManager.cancelAll()
+        AlarmPlayer.stop()
+    }
+
+    @Test
     fun `firing a task reminder posts a high-priority notification with a done action`() = runBlocking {
         val (day, _) = futureDateTime(1, LocalTime.of(9, 0))
         val id = repository.saveTask(
@@ -486,7 +545,7 @@ class ReminderSchedulerTest {
         val posted = shadowOf(notificationManager).allNotifications
         assertEquals(1, posted.size)
         val notification = posted.single()
-        assertEquals("خرید هدیه", notification.extras.getCharSequence("android.title").toString())
+        assertEquals(notificationTitle("خرید هدیه"), notification.extras.getCharSequence("android.title").toString())
         assertTrue(notification.extras.getCharSequence("android.text").toString().contains("۰۹:۰۰"))
         assertEquals(1, notification.actions.size)
         assertEquals("انجام شد", notification.actions[0].title.toString())

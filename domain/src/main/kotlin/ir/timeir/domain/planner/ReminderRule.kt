@@ -56,7 +56,7 @@ object ReminderRule {
      * reminder, is already done, or has no time of day.
      */
     fun taskReminderAt(task: TaskItem, zone: ZoneId): Long? {
-        if (!task.reminder || task.done) return null
+        if ((!task.reminder && !task.alarm) || task.done) return null
         val time = task.time ?: return null
         return ZonedDateTime.of(task.date, time, zone).toInstant().toEpochMilli()
     }
@@ -109,7 +109,7 @@ object ReminderRule {
         }
 
         for (anniversary in data.anniversaries) {
-            if (!anniversary.reminder) continue
+            if (!anniversary.reminder && !anniversary.alarm) continue
             var occurrence = AnniversaryDates.nextOccurrence(anniversary, today)
             var trigger = ZonedDateTime.of(
                 occurrence,

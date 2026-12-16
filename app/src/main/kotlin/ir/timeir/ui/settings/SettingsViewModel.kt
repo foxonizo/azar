@@ -34,6 +34,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.refreshDerivedState()
     }
 
+    fun setAlarmSoundUri(uri: String) = launch {
+        settingsRepository.setAlarmSoundUri(uri)
+    }
+
     fun setPrayerTimesEnabled(enabled: Boolean) = launch {
         settingsRepository.setPrayerTimesEnabled(enabled)
     }

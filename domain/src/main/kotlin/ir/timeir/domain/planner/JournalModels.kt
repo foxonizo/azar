@@ -3,7 +3,10 @@ package ir.timeir.domain.planner
 import java.time.LocalDate
 
 /** What a block on a journal page contains. */
-enum class JournalBlockKind { TEXT, PHOTO, VIDEO, DRAWING }
+enum class JournalBlockKind { TEXT, PHOTO, VIDEO, DRAWING, DIVIDER }
+
+/** Word-like visual role of a journal text block (used for automatic layout). */
+enum class JournalBlockStyle { BODY, TITLE, SUBTITLE, QUOTE, BULLET, NUMBERED, CHECKLIST }
 
 /** Bundled font families offered for journal text. */
 enum class JournalFont(val label: String) {
@@ -39,6 +42,12 @@ data class JournalBlock(
     val bold: Boolean = false,
     val italic: Boolean = false,
     val underline: Boolean = false,
+    val strike: Boolean = false,
+    /** Whole-block marker/highlight color (0 = no highlight). */
+    val highlight: Long = 0L,
+    val style: JournalBlockStyle = JournalBlockStyle.BODY,
+    /** Checked state of a CHECKLIST block. */
+    val checked: Boolean = false,
     val align: JournalAlign = JournalAlign.START,
     val direction: JournalDirection = JournalDirection.RTL,
     val mediaId: String = "",

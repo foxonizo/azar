@@ -30,12 +30,17 @@ class NotificationChannelsTest {
         assertNotNull(reminders)
         assertNotNull(date)
         assertNotNull(health)
+        val alarms = manager.getNotificationChannel(NotificationChannels.ALARMS)
+        assertNotNull("ringing alarms must have their own channel", alarms)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, reminders.importance)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, alarms!!.importance)
         assertEquals(NotificationManager.IMPORTANCE_LOW, date.importance)
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, health.importance)
         assertNotNull(health.name)
         // The date notification is silent and ongoing; it must not make a sound.
         assertEquals(null, date.sound)
+        // Ringing alarms are played by AlarmPlayer, so their card channel is silent too.
+        assertEquals(null, alarms.sound)
     }
 
     @Test

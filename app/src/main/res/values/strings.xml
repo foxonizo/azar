@@ -23,8 +23,6 @@
     <string name="holiday_label">تعطیل</string>
     <string name="no_events">مناسبتی ثبت نشده است.</string>
     <string name="event_unverified">تاریخ قمری تقریبی است و ممکن است یک روز جابه‌جا شود.</string>
-    <!-- Joins the two ends of a date range, e.g. "۱ فروردین تا ۱۵ فروردین". -->
-    <string name="range_to">تا</string>
     <string name="minutes_short">%1$s دقیقه</string>
     <string name="hours_minutes">%1$s ساعت و %2$s دقیقه</string>
     <!-- Persian weekday initials, Saturday first. -->
@@ -45,7 +43,6 @@
     <string name="calendar_peek_anniversaries">%1$s سالگرد</string>
     <string name="calendar_peek_no_events">مناسبتی برای این روز ثبت نشده</string>
     <string name="calendar_anniversaries_title">سالگردها و ماهگردها</string>
-    <string name="calendar_no_anniversaries">سالگرد یا ماهگردی برای این روز ثبت نشده</string>
     <string name="calendar_go_to">برو به</string>
 
     <!-- Converter -->
@@ -109,8 +106,7 @@
     <string name="task_note_label">یادداشت</string>
     <string name="task_note_placeholder">جزئیات بیشتر (اختیاری)</string>
     <string name="task_time_add">افزودن ساعت</string>
-    <string name="task_reminder_label">یادآوری سر ساعت</string>
-    <string name="task_reminder_needs_time">برای یادآوری اول ساعت را انتخاب کن.</string>
+    <string name="task_reminder_needs_time">برای اعلان یا زنگ هشدار، اول ساعت را انتخاب کن.</string>
     <string name="task_color_label">رنگ کارت</string>
     <string name="task_photo_label">عکس</string>
     <string name="task_add_photo">افزودن عکس</string>
@@ -130,19 +126,37 @@
 
     <!-- Journal -->
     <string name="journal_title">دفتر خاطرات</string>
-    <string name="journal_subtitle">صفحه‌ها را ورق بزن؛ هر روز می‌تواند چند صفحه داشته باشد.</string>
     <string name="journal_new_page">صفحهٔ جدید</string>
-    <string name="journal_edit_page">ویرایش صفحه</string>
-    <string name="journal_page_of">صفحهٔ %1$s از %2$s</string>
-    <string name="journal_empty_title">دفتر خاطراتت هنوز صفحه‌ای ندارد</string>
-    <string name="journal_empty_hint">اولین صفحه را باز کن؛ می‌توانی بنویسی، عکس بگذاری، ویدیو اضافه کنی یا نقاشی بکشی.</string>
-    <string name="journal_page_title_label">عنوان صفحه</string>
+    <string name="journal_add_item">افزودن مورد</string>
+    <string name="journal_insert_title">افزودن مورد</string>
+    <string name="journal_insert_hint">نوع مورد را انتخاب کن؛ بقیهٔ چیدمان را ما انجام می‌دهیم.</string>
+    <string name="journal_add_heading">تیتر</string>
+    <string name="journal_add_subheading">تیتر فرعی</string>
+    <string name="journal_add_quote">نقل‌قول</string>
+    <string name="journal_add_bullet">لیست نقطه‌ای</string>
+    <string name="journal_add_numbered">لیست شماره‌دار</string>
+    <string name="journal_add_checklist">چک‌لیست</string>
+    <string name="journal_add_divider">خط جداکننده</string>
+    <string name="journal_style_body">متن</string>
+    <string name="journal_style_title">تیتر</string>
+    <string name="journal_style_subtitle">تیتر فرعی</string>
+    <string name="journal_style_quote">نقل‌قول</string>
+    <string name="journal_style_bullet">لیست</string>
+    <string name="journal_style_numbered">شماره‌دار</string>
+    <string name="journal_style_checklist">چک‌لیست</string>
+    <string name="journal_strike">خط‌خورده</string>
+    <string name="journal_highlight_label">هایلایت</string>
+    <string name="journal_placeholder_title">تیتر را بنویس…</string>
+    <string name="journal_placeholder_subtitle">تیتر فرعی…</string>
+    <string name="journal_placeholder_quote">نقل‌قول…</string>
+    <string name="journal_placeholder_checklist">مورد چک‌لیست…</string>
+    <string name="journal_placeholder_list">مورد لیست…</string>
+    <string name="journal_page_label">صفحهٔ %1$s</string>
+    <string name="journal_media_edit_title">کپشن و ویرایش</string>
+    <string name="journal_delete_confirm_title">حذف این صفحه؟</string>
+    <string name="journal_delete_confirm_body">این صفحه و عکس‌ها یا ویدیوهای مخصوص آن حذف می‌شوند.</string>
+    <string name="journal_free_empty_hint">این صفحه آزاد است؛ با «افزودن مورد» متن، تیتر، لیست، چک‌لیست، نقل‌قول، عکس، ویدیو، نقاشی یا خط جداکننده اضافه کن؛ چیدمان خودکار انتخاب می‌شود.</string>
     <string name="journal_page_title_placeholder">مثلاً یک روز خوب</string>
-    <string name="journal_page_date">تاریخ صفحه</string>
-    <string name="journal_paper_label">کاغذ</string>
-    <string name="journal_paper_plain">ساده</string>
-    <string name="journal_paper_lined">خط‌دار</string>
-    <string name="journal_paper_dotted">نقطه‌دار</string>
     <string name="journal_add_text">متن</string>
     <string name="journal_add_photo">عکس</string>
     <string name="journal_add_video">ویدیو</string>
@@ -162,11 +176,6 @@
     <string name="journal_align_end">چپ‌چین</string>
     <string name="journal_direction_rtl">راست به چپ</string>
     <string name="journal_direction_ltr">چپ به راست</string>
-    <string name="journal_shadow">سایه</string>
-    <string name="journal_shadow_on">سایه دارد</string>
-    <string name="journal_shadow_off">بدون سایه</string>
-    <string name="journal_rotation">چرخش</string>
-    <string name="journal_width">عرض</string>
     <string name="journal_caption_label">کپشن</string>
     <string name="journal_caption_hint">یک جمله زیر عکس…</string>
     <string name="journal_remove_block">حذف بخش</string>
@@ -194,8 +203,7 @@
     <string name="anniversary_kind_yearly">سالگرد</string>
     <string name="anniversary_kind_monthly">ماهگرد</string>
     <string name="anniversary_date_label">تاریخ اولین بار</string>
-    <string name="anniversary_reminder_label">یادآوری در روز سالگرد</string>
-    <string name="anniversary_reminder_hint">صبح روز سالگرد (ساعت ۹) اعلان می‌گیری.</string>
+    <string name="anniversary_reminder_hint">صبح روز رخداد (ساعت ۹)؛ می‌توانی اعلان، زنگ هشدار یا هر دو را روشن کنی.</string>
     <string name="anniversary_delete">حذف سالگرد</string>
     <string name="anniversary_title_required">عنوان سالگرد را بنویس.</string>
 
@@ -236,9 +244,18 @@
     <string name="planner_work_summary">%1$s از %2$s ثبت شده</string>
     <string name="planner_work_summary_none">هنوز زمانی ثبت نشده</string>
 
-    <!-- Reminder notifications -->
-    <string name="reminder_channel_name">یادآوری‌ها</string>
-    <string name="reminder_channel_desc">یادآوری کارها، سالگردها و ثبت کار</string>
+    <!-- Reminder notifications and ringing alarms -->
+    <string name="reminder_channel_name">اعلان یادآوری‌ها</string>
+    <string name="reminder_channel_desc">اعلان کارها، سالگردها، سلامت بانوان و ثبت کار</string>
+    <string name="alarm_channel_name">زنگ هشدارها</string>
+    <string name="alarm_channel_desc">کارت زنگ هشدار برای یادآوری‌هایی که صدای زنگ دارند</string>
+    <string name="label_notification">اعلان</string>
+    <string name="label_alarm">زنگ هشدار</string>
+    <string name="label_alarm_and_notification">زنگ هشدار و اعلان</string>
+    <string name="reminder_labeled_title">%1$s · %2$s</string>
+    <string name="reminder_stop_alarm">توقف زنگ</string>
+    <string name="reminder_notify_desc">یک اعلان در نوار اعلان‌ها نشان داده می‌شود.</string>
+    <string name="reminder_alarm_desc">صدای زنگ انتخاب‌شده در تنظیمات پخش می‌شود.</string>
     <string name="reminder_task_time">ساعت %1$s</string>
     <string name="reminder_task_fallback">یادآوری کار</string>
     <string name="reminder_done">انجام شد</string>
@@ -374,9 +391,17 @@
     <string name="settings_date_notification">نمایش تاریخ در نوار وضعیت</string>
     <string name="settings_date_notification_desc">تاریخ شمسی امروز به‌صورت دائمی می‌ماند؛ حتی اگر برنامه را از فهرست اخیر ببندی. فقط توقف اجباری برنامه آن را برمی‌دارد.</string>
     <string name="settings_reminders">یادآوری‌ها</string>
-    <string name="settings_reminder_test">ارسال یادآوری آزمایشی</string>
-    <string name="settings_reminder_test_desc">با یک ضربه بررسی کن اعلان‌ها درست نمایش داده می‌شوند.</string>
-    <string name="settings_reminder_test_action">ارسال</string>
+    <string name="settings_reminder_test">آزمایش اعلان</string>
+    <string name="settings_reminder_test_desc">یک اعلان نمونهٔ فوری می‌فرستد تا مطمئن شوی اعلان‌ها کار می‌کنند.</string>
+    <string name="settings_reminder_test_action">ارسال اعلان</string>
+    <string name="settings_alarm_sound">صدای زنگ هشدار</string>
+    <string name="settings_alarm_sound_desc">صدای فعلی: %1$s</string>
+    <string name="settings_alarm_sound_pick">انتخاب صدا</string>
+    <string name="settings_alarm_sound_pick_title">انتخاب صدای زنگ هشدار</string>
+    <string name="settings_alarm_sound_default">زنگ پیش‌فرض هشدار</string>
+    <string name="settings_alarm_test">آزمایش زنگ هشدار</string>
+    <string name="settings_alarm_test_desc">صدای انتخاب‌شده را چند ثانیه پخش می‌کند تا بشنوی و تنظیمش کنی.</string>
+    <string name="settings_alarm_test_action">پخش زنگ</string>
     <string name="settings_notifications_blocked">اجازهٔ اعلان داده نشده است.</string>
     <string name="settings_work_reminder">یادآوری ثبت کار</string>
     <string name="settings_work_reminder_desc">اگر شنبه تا چهارشنبه برای برنامه‌های کاری و درسی امروز زمانی ثبت نکنی، ساعت ۸ شب یادآوری می‌شود. پنجشنبه و جمعه اعلانی نمی‌آید.</string>
@@ -409,6 +434,8 @@
     <string name="settings_exact_alarm_granted">مجوز هشدار دقیق داده شده است.</string>
 
     <!-- Onboarding / permissions -->
+    <string name="splash_brand">آذر</string>
+    <string name="splash_tagline">تقویم و برنامه‌ریز روزانه</string>
     <string name="onboarding_welcome">به آذر خوش آمدید</string>
     <string name="onboarding_subtitle">کارها، صفحه‌های دفتر خاطرات و سالگردهایت را روی روزهای تقویم بچین؛ ما سر وقت بهت یادآوری می‌کنیم.</string>
     <string name="onboarding_notifications_title">اجازه اعلان</string>

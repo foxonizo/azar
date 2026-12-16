@@ -31,6 +31,7 @@ import ir.timeir.domain.planner.AnniversaryRecurrence
 import ir.timeir.domain.planner.JournalAlign
 import ir.timeir.domain.planner.JournalBlock
 import ir.timeir.domain.planner.JournalBlockKind
+import ir.timeir.domain.planner.JournalBlockStyle
 import ir.timeir.domain.planner.JournalFont
 import ir.timeir.domain.planner.JournalPage
 import ir.timeir.domain.planner.JournalPaper
@@ -41,8 +42,9 @@ import ir.timeir.ui.calendar.TODAY_CELL_TEST_TAG
 import ir.timeir.ui.calendar.calendarDayTestTag
 import ir.timeir.ui.health.HEALTH_SCREEN_TEST_TAG
 import ir.timeir.ui.health.healthDayTestTag
-import ir.timeir.ui.journal.JOURNAL_ADD_PAGE_TEST_TAG
-import ir.timeir.ui.journal.JOURNAL_EDITOR_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_ADD_ITEM_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INSERT_DIVIDER_TEST_TAG
+import ir.timeir.ui.journal.JOURNAL_INSERT_SHEET_TEST_TAG
 import ir.timeir.ui.journal.JOURNAL_SCREEN_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_MENU_ITEM_TEST_TAG
 import ir.timeir.ui.navigation.CALENDAR_NAV_TEST_TAG
@@ -210,6 +212,29 @@ class ScreenshotTest {
                             fontSize = 22,
                             color = 0xFF4A3AA8,
                             align = JournalAlign.START,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.TEXT,
+                            style = JournalBlockStyle.QUOTE,
+                            text = "گاهی باید یک روز را فقط نفس کشید.",
+                            fontSize = 18,
+                            color = 0xFF2B2740,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.TEXT,
+                            style = JournalBlockStyle.CHECKLIST,
+                            text = "تکمیل صفحهٔ فروشگاه",
+                            fontSize = 17,
+                            color = 0xFF2B2740,
+                            checked = true,
+                        ),
+                        JournalBlock(
+                            kind = JournalBlockKind.TEXT,
+                            style = JournalBlockStyle.CHECKLIST,
+                            text = "خرید نان برای صبح",
+                            fontSize = 17,
+                            color = 0xFF2B2740,
+                            checked = false,
                         ),
                         JournalBlock(
                             kind = JournalBlockKind.PHOTO,
@@ -607,34 +632,33 @@ class ScreenshotTest {
         openCalendar()
         openTodayBoard()
 
-        // The journal book, then its page editor.
+        // The free journal document, its insert-item sheet and the inline editor.
         boardList().performScrollToNode(hasText("دفتر خاطرات"))
         rule.waitForIdle()
         rule.onAllNodesWithText("نوشتن صفحه").onFirst().performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
             rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
+        // Give the asynchronous photo decode a moment so the collage is complete.
+        Thread.sleep(700)
         capture("15-journal-book")
 
-        rule.onNodeWithTag(JOURNAL_ADD_PAGE_TEST_TAG).performClick()
+        rule.onNodeWithTag(JOURNAL_ADD_ITEM_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag(JOURNAL_EDITOR_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
-        capture("16-journal-editor")
-        goBack()
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodes(hasTestTag(JOURNAL_EDITOR_TEST_TAG)).fetchSemanticsNodes().isEmpty()
-        }
-        goBack()
-        // Back may have closed only the dialog or also popped the book; make
-        // sure the day board is visible before scrolling it. The board keeps
-        // its scroll position, so the work header may be above the fold.
+        capture("16-journal-insert-sheet")
+        rule.onNodeWithTag(JOURNAL_INSERT_DIVIDER_TEST_TAG).performClick()
         rule.waitUntil(timeoutMillis = 8_000) {
-            rule.onAllNodesWithText("دفتر خاطرات").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodes(hasTestTag(JOURNAL_INSERT_SHEET_TEST_TAG)).fetchSemanticsNodes().isEmpty()
         }
-        if (rule.onAllNodes(hasTestTag(TODAY_CELL_TEST_TAG)).fetchSemanticsNodes().isNotEmpty()) {
-            openTodayBoard()
+        capture("16b-journal-editor")
+        goBack()
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodes(hasTestTag(JOURNAL_SCREEN_TEST_TAG)).fetchSemanticsNodes().isEmpty()
+        }
+        rule.waitUntil(timeoutMillis = 8_000) {
+            rule.onAllNodesWithText("دفتر روز").fetchSemanticsNodes().isNotEmpty()
         }
 
         boardList().performScrollToNode(hasText("سالگردها و ماهگردها"))
