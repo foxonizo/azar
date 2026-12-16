@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
@@ -44,6 +48,8 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.filled.FormatAlignRight
@@ -54,6 +60,7 @@ import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
@@ -88,6 +95,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,17 +111,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import ir.timeir.R
 import ir.timeir.data.AppSettings
 import ir.timeir.di.appContainer
@@ -141,6 +153,7 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 import android.widget.Toast
 
 /** Test tag of the journal screen (used by the screenshot/UI tests). */
@@ -158,11 +171,18 @@ const val JOURNAL_INSERT_SHEET_TEST_TAG = "journal-insert-sheet"
 /** Test tag of the divider insert option in the bottom sheet. */
 const val JOURNAL_INSERT_DIVIDER_TEST_TAG = "journal-insert-divider"
 
-/** Test tag of the vector-ink insert option in the bottom sheet. */
-const val JOURNAL_INSERT_INK_TEST_TAG = "journal-insert-ink"
+/** Test tag of the quick pen button that turns the note page into a canvas. */
+const val JOURNAL_DRAW_FAB_TEST_TAG = "journal-draw-fab"
 
-/** Test tag of the full-screen vector-ink canvas dialog. */
-const val JOURNAL_INK_DIALOG_TEST_TAG = "journal-ink-dialog"
+/** Test tag of the page-level ink canvas overlay. */
+const val JOURNAL_INK_OVERLAY_TEST_TAG = "journal-ink-overlay"
+
+/** Test tag of the inline ink tools strip shown while drawing on the page. */
+const val JOURNAL_DRAW_TOOLBAR_TEST_TAG = "journal-draw-toolbar"
+
+/** Test tag of a media collage stage and its individual movable pictures. */
+const val JOURNAL_MEDIA_STAGE_TEST_TAG = "journal-media-stage"
+fun journalMediaItemTestTag(id: String): String = "journal-media-$id"
 
 /** Test tag of a text-style insert option in the bottom sheet. */
 fun journalInsertOptionTestTag(style: JournalBlockStyle): String = "journal-insert-${style.name}"
@@ -301,9 +321,8 @@ fun JournalScreen(
     var activeTextId by remember { mutableStateOf<String?>(null) }
     var pendingFocusId by remember { mutableStateOf<String?>(null) }
     var showInsertSheet by remember { mutableStateOf(false) }
-    var showDrawing by remember { mutableStateOf(false) }
     var mediaToEditId by remember { mutableStateOf<String?>(null) }
-    var inkEditId by remember { mutableStateOf<String?>(null) }
+    var drawMode by remember { mutableStateOf(false) }
     var readOnly by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var templateDialog by remember { mutableStateOf(false) }
@@ -328,9 +347,19 @@ fun JournalScreen(
     }
 
     val current: JournalPage = working ?: basePage ?: emptyDraft
+    val currentState = rememberUpdatedState(current)
     val pageBackground = journalPageBackground(current.backgroundColor)
     val inkColor = readableInkColor(0xFF2B2740, pageBackground)
     val jalaliDate = remember(date) { JalaliDate.fromGregorian(date) }
+
+    var inkTool by remember { mutableStateOf(JournalInkTool.PEN) }
+    var inkEraser by remember { mutableStateOf(false) }
+    var inkStrokeColor by remember { mutableStateOf(0xFF2B2740) }
+    var inkWidth by remember { mutableFloatStateOf(0.015f) }
+    var inkOpacity by remember { mutableFloatStateOf(1f) }
+    var inkStroke by remember { mutableStateOf<JournalInkStroke?>(null) }
+    val inkUndo = remember { mutableStateListOf<List<JournalInkStroke>>() }
+    val inkRedo = remember { mutableStateListOf<List<JournalInkStroke>>() }
 
     fun updateCurrent(transform: (JournalPage) -> JournalPage) {
         val base = working ?: basePage ?: emptyDraft
@@ -340,7 +369,7 @@ fun JournalScreen(
     fun saveNow(snapshot: JournalPage?) {
         val page = snapshot ?: return
         val existing = pages.any { it.id == page.id }
-        val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty()
+        val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty() || page.ink.isNotEmpty()
         if ((hasContent || existing) && page != lastSaved && page.trashedAt == null) {
             lastSaved = page
             viewModel.saveJournalPage(page)
@@ -352,7 +381,7 @@ fun JournalScreen(
         val page = snapshot ?: return@LaunchedEffect
         if (page == lastSaved) return@LaunchedEffect
         val existing = pages.any { it.id == page.id }
-        val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty()
+        val hasContent = page.title.isNotBlank() || page.blocks.isNotEmpty() || page.ink.isNotEmpty()
         if (!hasContent && !existing) return@LaunchedEffect
         if (pages.firstOrNull { it.id == page.id } == page) {
             lastSaved = page
@@ -380,13 +409,39 @@ fun JournalScreen(
         }
     }
 
+    fun commitInk(newStrokes: List<JournalInkStroke>) {
+        val old = currentState.value.ink
+        if (old == newStrokes) return
+        inkUndo.add(old)
+        if (inkUndo.size > 60) inkUndo.removeAt(0)
+        inkRedo.clear()
+        updateCurrent { it.copy(ink = newStrokes) }
+    }
+
+    fun undoInk() {
+        val previous = inkUndo.removeLastOrNull() ?: return
+        inkRedo.add(currentState.value.ink)
+        updateCurrent { it.copy(ink = previous) }
+    }
+
+    fun redoInk() {
+        val next = inkRedo.removeLastOrNull() ?: return
+        inkUndo.add(currentState.value.ink)
+        updateCurrent { it.copy(ink = next) }
+    }
+
+    fun eraseInkAt(nx: Float, ny: Float) {
+        val strokes = currentState.value.ink
+        val kept = strokes.filterNot { stroke -> strokeIsNear(stroke, nx, ny) }
+        if (kept.size != strokes.size) commitInk(kept)
+    }
+
     fun removeBlock(id: String) {
         val page = current
         val block = page.blocks.firstOrNull { it.id == id } ?: return
         updateCurrent { it.copy(blocks = it.blocks.filterNot { b -> b.id == id }) }
         if (activeTextId == id) activeTextId = null
         if (mediaToEditId == id) mediaToEditId = null
-        if (inkEditId == id) inkEditId = null
         val media = listOf(block.mediaId, block.thumbId).filter { it.isNotBlank() }
         if (media.isNotEmpty() && media.any { importedMedia.contains(it) }) {
             viewModel.discardMedia(media)
@@ -524,13 +579,23 @@ fun JournalScreen(
             }
             if (!readOnly) {
                 IconButton(
-                    onClick = { showInsertSheet = true },
+                    onClick = {
+                        inkStroke = null
+                        drawMode = false
+                        showInsertSheet = true
+                    },
                     modifier = Modifier.testTag(JOURNAL_ADD_ITEM_TEST_TAG),
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.journal_add_item), tint = inkColor)
                 }
             }
-            IconButton(onClick = { readOnly = !readOnly }) {
+            IconButton(onClick = {
+                if (!readOnly) {
+                    inkStroke = null
+                    drawMode = false
+                }
+                readOnly = !readOnly
+            }) {
                 Icon(
                     imageVector = if (readOnly) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                     contentDescription = stringResource(
@@ -614,6 +679,32 @@ fun JournalScreen(
                             onBack()
                         },
                     )
+                }
+            }
+        }
+
+        if (!readOnly && !drawMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = {
+                        activeTextId = null
+                        pendingFocusId = null
+                        inkStroke = null
+                        inkUndo.clear()
+                        inkRedo.clear()
+                        drawMode = true
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.testTag(JOURNAL_DRAW_FAB_TEST_TAG),
+                ) {
+                    Icon(Icons.Filled.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.journal_draw_button), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -704,7 +795,21 @@ fun JournalScreen(
                                         readOnly = readOnly,
                                         pageBackground = pageBackground,
                                         onDelete = { block -> removeBlock(block.id) },
-                                        onEdit = { block -> mediaToEditId = block.id },
+                                        onTransform = { id, posX, posY, widthFraction ->
+                                            updateBlock(id) {
+                                                it.copy(posX = posX, posY = posY, widthFraction = widthFraction)
+                                            }
+                                        },
+                                        onEdit = { frozen ->
+                                            updateBlock(frozen.id) {
+                                                it.copy(
+                                                    posX = frozen.posX,
+                                                    posY = frozen.posY,
+                                                    widthFraction = frozen.widthFraction,
+                                                )
+                                            }
+                                            mediaToEditId = frozen.id
+                                        },
                                     )
                                 }
                                 is JournalDocItem.Ink -> {
@@ -712,7 +817,6 @@ fun JournalScreen(
                                         block = item.block,
                                         readOnly = readOnly,
                                         pageBackground = pageBackground,
-                                        onOpen = { inkEditId = item.block.id },
                                         onDelete = { removeBlock(item.block.id) },
                                     )
                                 }
@@ -730,10 +834,132 @@ fun JournalScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                 }
             }
+
+            // Page-level vector ink layer drawn directly over the note page.
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(18.dp))
+                    .testTag(JOURNAL_INK_OVERLAY_TEST_TAG)
+                    .then(
+                        if (drawMode) {
+                            Modifier.border(
+                                2.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                RoundedCornerShape(18.dp),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(
+                        if (drawMode) {
+                            Modifier.pointerInput(drawMode, inkEraser, inkTool, inkStrokeColor, inkWidth, inkOpacity) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    down.consume()
+                                    val w = size.width.toFloat().coerceAtLeast(1f)
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
+                                    val startX = (down.position.x / w).coerceIn(0f, 1f)
+                                    val startY = (down.position.y / h).coerceIn(0f, 1f)
+                                    if (inkEraser) {
+                                        eraseInkAt(startX, startY)
+                                        drag(down.id) { change ->
+                                            eraseInkAt(
+                                                (change.position.x / w).coerceIn(0f, 1f),
+                                                (change.position.y / h).coerceIn(0f, 1f),
+                                            )
+                                            change.consume()
+                                        }
+                                    } else {
+                                        val points = mutableListOf(startX, startY)
+                                        val baseStroke = JournalInkStroke(
+                                            points = points.toList(),
+                                            color = inkStrokeColor,
+                                            width = inkWidth,
+                                            opacity = if (inkTool == JournalInkTool.HIGHLIGHTER) inkOpacity * 0.5f else inkOpacity,
+                                            tool = inkTool,
+                                        )
+                                        inkStroke = baseStroke
+                                        drag(down.id) { change ->
+                                            points.add((change.position.x / w).coerceIn(0f, 1f))
+                                            points.add((change.position.y / h).coerceIn(0f, 1f))
+                                            inkStroke = baseStroke.copy(points = points.toList())
+                                            change.consume()
+                                        }
+                                        val finished = inkStroke
+                                        if (finished != null && finished.points.size >= 4) {
+                                            commitInk(currentState.value.ink + finished)
+                                        }
+                                        inkStroke = null
+                                    }
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                drawInkStrokes(current.ink, pageBackground)
+                inkStroke?.let { drawInkStroke(it, pageBackground) }
+            }
+
+            if (drawMode) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp, start = 12.dp, end = 12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.journal_draw_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
         }
 
         val activeText = current.blocks.firstOrNull { it.id == activeTextId && it.kind == JournalBlockKind.TEXT }
-        if (activeText != null && !readOnly) {
+        if (drawMode && !readOnly) {
+            JournalPageInkToolbar(
+                tool = inkTool,
+                eraser = inkEraser,
+                color = inkStrokeColor,
+                width = inkWidth,
+                opacity = inkOpacity,
+                canUndo = inkUndo.isNotEmpty(),
+                canRedo = inkRedo.isNotEmpty(),
+                canClear = current.ink.isNotEmpty(),
+                onTool = { selected ->
+                    inkEraser = false
+                    inkTool = selected
+                    inkWidth = when (selected) {
+                        JournalInkTool.PEN -> 0.015f
+                        JournalInkTool.PENCIL -> 0.008f
+                        JournalInkTool.MARKER -> 0.03f
+                        JournalInkTool.HIGHLIGHTER -> 0.045f
+                    }
+                },
+                onEraser = { inkEraser = true },
+                onColor = {
+                    inkStrokeColor = it
+                    inkEraser = false
+                },
+                onWidth = { inkWidth = it },
+                onOpacity = { inkOpacity = it },
+                onUndo = { undoInk() },
+                onRedo = { redoInk() },
+                onClear = { if (current.ink.isNotEmpty()) commitInk(emptyList()) },
+                onDone = {
+                    inkStroke = null
+                    drawMode = false
+                },
+            )
+        } else if (activeText != null && !readOnly) {
             JournalTextToolbar(
                 block = activeText,
                 onChange = { transform -> updateBlock(activeText.id, transform) },
@@ -771,10 +997,6 @@ fun JournalScreen(
                 showInsertSheet = false
                 addBlock(JournalBlock(kind = JournalBlockKind.DIVIDER))
             },
-            onAddInk = {
-                showInsertSheet = false
-                inkEditId = addBlock(JournalBlock(kind = JournalBlockKind.INK))
-            },
             onAddPhoto = {
                 showInsertSheet = false
                 photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -783,34 +1005,6 @@ fun JournalScreen(
                 showInsertSheet = false
                 videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             },
-            onAddDrawing = {
-                showInsertSheet = false
-                showDrawing = true
-            },
-        )
-    }
-
-    if (showDrawing) {
-        JournalDrawingDialog(
-            onDone = { bitmap ->
-                showDrawing = false
-                viewModel.saveDrawing(bitmap) { newId ->
-                    if (newId != null) {
-                        importedMedia += newId
-                        addBlock(
-                            JournalBlock(
-                                kind = JournalBlockKind.DRAWING,
-                                mediaId = newId,
-                                color = 0xFF2B2740,
-                                widthFraction = 1f,
-                                rotation = 0f,
-                                shadow = false,
-                            ),
-                        )
-                    }
-                }
-            },
-            onDismiss = { showDrawing = false },
         )
     }
 
@@ -818,22 +1012,9 @@ fun JournalScreen(
     if (mediaBlock != null) {
         MediaEditSheet(
             block = mediaBlock,
-            onCaptionChange = { caption -> updateBlock(mediaBlock.id, { it.copy(caption = caption) }) },
+            onChange = { updated -> updateBlock(mediaBlock.id) { updated.copy(id = mediaBlock.id) } },
             onDelete = { removeBlock(mediaBlock.id) },
             onDismiss = { mediaToEditId = null },
-        )
-    }
-
-    val inkBlock = inkEditId?.let { id -> current.blocks.firstOrNull { it.id == id && it.kind == JournalBlockKind.INK } }
-    if (inkBlock != null) {
-        JournalInkCanvasDialog(
-            initialStrokes = inkBlock.ink,
-            background = pageBackground,
-            onSave = { strokes ->
-                updateBlock(inkBlock.id) { it.copy(ink = strokes) }
-                inkEditId = null
-            },
-            onDismiss = { inkEditId = null },
         )
     }
 
@@ -914,6 +1095,7 @@ private fun buildNoteShareText(page: JournalPage): String = buildString {
             JournalBlockKind.DRAWING -> appendLine("[نقاشی] ${block.caption}".trim())
         }
     }
+    if (page.ink.isNotEmpty()) appendLine("[نوشتهٔ دستی]")
 }
 
 @Composable
@@ -921,7 +1103,6 @@ private fun InkBlockView(
     block: JournalBlock,
     readOnly: Boolean,
     pageBackground: Color,
-    onOpen: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val inkColor = readableInkColor(0xFF2B2740, pageBackground)
@@ -932,8 +1113,7 @@ private fun InkBlockView(
             .aspectRatio(INK_ASPECT_RATIO)
             .clip(RoundedCornerShape(18.dp))
             .background(pageBackground)
-            .border(1.dp, inkColor.copy(alpha = 0.18f), RoundedCornerShape(18.dp))
-            .then(if (!readOnly) Modifier.clickable(onClick = onOpen) else Modifier),
+            .border(1.dp, inkColor.copy(alpha = 0.18f), RoundedCornerShape(18.dp)),
     ) {
         if (block.ink.isEmpty()) {
             Text(
@@ -969,6 +1149,17 @@ private fun InkBlockView(
     }
 }
 
+private fun strokeIsNear(stroke: JournalInkStroke, nx: Float, ny: Float): Boolean {
+    var i = 0
+    while (i + 1 < stroke.points.size) {
+        val dx = stroke.points[i] - nx
+        val dy = stroke.points[i + 1] - ny
+        if (abs(dx) < 0.04f + stroke.width && abs(dy) < 0.05f + stroke.width) return true
+        i += 2
+    }
+    return false
+}
+
 private fun DrawScope.drawInkStrokes(strokes: List<JournalInkStroke>, background: Color) {
     strokes.forEach { stroke -> drawInkStroke(stroke, background) }
 }
@@ -989,7 +1180,6 @@ private fun DrawScope.drawInkStroke(stroke: JournalInkStroke, background: Color)
         }
         i += 2
     }
-    val highlighter = stroke.tool == JournalInkTool.HIGHLIGHTER
     val color = readableInkColor(stroke.color, background).copy(
         alpha = when (stroke.tool) {
             JournalInkTool.HIGHLIGHTER -> stroke.opacity.coerceIn(0.15f, 0.55f)
@@ -1021,233 +1211,116 @@ private fun DrawScope.drawInkStroke(stroke: JournalInkStroke, background: Color)
 }
 
 @Composable
-private fun JournalInkCanvasDialog(
-    initialStrokes: List<JournalInkStroke>,
-    background: Color,
-    onSave: (List<JournalInkStroke>) -> Unit,
-    onDismiss: () -> Unit,
+private fun JournalPageInkToolbar(
+    tool: JournalInkTool,
+    eraser: Boolean,
+    color: Long,
+    width: Float,
+    opacity: Float,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    canClear: Boolean,
+    onTool: (JournalInkTool) -> Unit,
+    onEraser: () -> Unit,
+    onColor: (Long) -> Unit,
+    onWidth: (Float) -> Unit,
+    onOpacity: (Float) -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onClear: () -> Unit,
+    onDone: () -> Unit,
 ) {
-    val inkColor = readableInkColor(0xFF2B2740, background)
-    val strokes = remember { mutableStateListOf<JournalInkStroke>().apply { addAll(initialStrokes) } }
-    val undoStack = remember { mutableStateListOf<List<JournalInkStroke>>() }
-    val redoStack = remember { mutableStateListOf<List<JournalInkStroke>>() }
-    var current by remember { mutableStateOf<JournalInkStroke?>(null) }
-    var tool by remember { mutableStateOf(JournalInkTool.PEN) }
-    var eraser by remember { mutableStateOf(false) }
-    var color by remember { mutableStateOf(0xFF2B2740) }
-    var width by remember { mutableFloatStateOf(0.015f) }
-    var opacity by remember { mutableFloatStateOf(1f) }
-
-    fun commit(newList: List<JournalInkStroke>) {
-        undoStack.add(strokes.toList())
-        if (undoStack.size > 60) undoStack.removeAt(0)
-        redoStack.clear()
-        strokes.clear()
-        strokes.addAll(newList)
-    }
-
-    fun undo() {
-        val prev = undoStack.removeLastOrNull() ?: return
-        redoStack.add(strokes.toList())
-        strokes.clear()
-        strokes.addAll(prev)
-    }
-
-    fun redo() {
-        val next = redoStack.removeLastOrNull() ?: return
-        undoStack.add(strokes.toList())
-        strokes.clear()
-        strokes.addAll(next)
-    }
-
-    fun eraseNear(nx: Float, ny: Float) {
-        val removed = strokes.filter { stroke ->
-            var hit = false
-            var i = 0
-            while (i + 1 < stroke.points.size) {
-                val dx = stroke.points[i] - nx
-                val dy = stroke.points[i + 1] - ny
-                if (abs(dx) < 0.04f + stroke.width && abs(dy) < 0.05f + stroke.width) {
-                    hit = true
-                    break
-                }
-                i += 2
-            }
-            hit
-        }
-        if (removed.isNotEmpty()) commit(strokes.filterNot { it in removed })
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 2.dp,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(background)
-                .imePadding()
-                .testTag(JOURNAL_INK_DIALOG_TEST_TAG),
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .testTag(JOURNAL_DRAW_TOOLBAR_TEST_TAG),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel), tint = inkColor)
+                Button(onClick = onDone, shape = RoundedCornerShape(14.dp)) {
+                    Text(stringResource(R.string.journal_done), fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    text = stringResource(R.string.journal_ink_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = inkColor,
-                    modifier = Modifier.weight(1f),
-                )
-                Button(onClick = { onSave(strokes.toList()) }, shape = RoundedCornerShape(16.dp)) {
-                    Text(stringResource(R.string.journal_done))
+                Spacer(modifier = Modifier.width(6.dp))
+                TextButton(onClick = onClear, enabled = canClear) {
+                    Text(stringResource(R.string.journal_erase_all))
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = onUndo, enabled = canUndo) {
+                    Text(stringResource(R.string.journal_undo))
+                }
+                TextButton(onClick = onRedo, enabled = canRedo) {
+                    Text(stringResource(R.string.journal_redo))
                 }
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(INK_ASPECT_RATIO)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(background)
-                        .border(1.dp, inkColor.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
-                        .pointerInput(eraser, tool, color, width, opacity) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown()
-                                val w = size.width.toFloat().coerceAtLeast(1f)
-                                val h = size.height.toFloat().coerceAtLeast(1f)
-                                val startX = down.position.x / w
-                                val startY = down.position.y / h
-                                if (eraser) {
-                                    eraseNear(startX, startY)
-                                    drag(down.id) { change ->
-                                        eraseNear(change.position.x / w, change.position.y / h)
-                                        change.consume()
-                                    }
-                                } else {
-                                    var points = mutableListOf(startX, startY)
-                                    current = JournalInkStroke(
-                                        points = points.toList(),
-                                        color = color,
-                                        width = width,
-                                        opacity = if (tool == JournalInkTool.HIGHLIGHTER) opacity * 0.5f else opacity,
-                                        tool = tool,
-                                    )
-                                    drag(down.id) { change ->
-                                        points = (points + listOf(change.position.x / w, change.position.y / h)).toMutableList()
-                                        current = current?.copy(points = points.toList())
-                                        change.consume()
-                                    }
-                                    current?.let { stroke ->
-                                        if (stroke.points.size >= 4) commit(strokes + stroke)
-                                    }
-                                    current = null
-                                }
-                            }
+                listOf(
+                    JournalInkTool.PEN to R.string.journal_ink_pen,
+                    JournalInkTool.PENCIL to R.string.journal_ink_pencil,
+                    JournalInkTool.MARKER to R.string.journal_ink_marker,
+                    JournalInkTool.HIGHLIGHTER to R.string.journal_ink_highlighter,
+                ).forEach { (inkTool, label) ->
+                    FilterChip(
+                        selected = !eraser && tool == inkTool,
+                        onClick = { onTool(inkTool) },
+                        label = { Text(stringResource(label)) },
+                        leadingIcon = if (inkTool == JournalInkTool.PEN) {
+                            { Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else {
+                            null
                         },
-                ) {
-                    drawInkStrokes(strokes, background)
-                    current?.let { drawInkStroke(it, background) }
+                    )
+                }
+                FilterChip(
+                    selected = eraser,
+                    onClick = onEraser,
+                    label = { Text(stringResource(R.string.journal_ink_eraser)) },
+                )
+                JournalInkColors.forEach { ink ->
+                    Swatch(
+                        color = ink,
+                        selected = !eraser && color == ink,
+                        onClick = { onColor(ink) },
+                    )
                 }
             }
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                tonalElevation = 2.dp,
-                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        listOf(
-                            Triple(JournalInkTool.PEN, R.string.journal_ink_pen, 0.015f),
-                            Triple(JournalInkTool.PENCIL, R.string.journal_ink_pencil, 0.008f),
-                            Triple(JournalInkTool.MARKER, R.string.journal_ink_marker, 0.03f),
-                            Triple(JournalInkTool.HIGHLIGHTER, R.string.journal_ink_highlighter, 0.045f),
-                        ).forEach { (inkTool, label, defaultWidth) ->
-                            FilterChip(
-                                selected = !eraser && tool == inkTool,
-                                onClick = {
-                                    eraser = false
-                                    tool = inkTool
-                                    width = defaultWidth
-                                },
-                                label = { Text(stringResource(label)) },
-                                leadingIcon = if (inkTool == JournalInkTool.PEN) {
-                                    { Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                        FilterChip(
-                            selected = eraser,
-                            onClick = { eraser = true },
-                            label = { Text(stringResource(R.string.journal_ink_eraser)) },
-                        )
-                        JournalInkColors.forEach { ink ->
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(ink))
-                                    .border(
-                                        width = if (color == ink) 3.dp else 1.dp,
-                                        color = if (color == ink) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                        shape = CircleShape,
-                                    )
-                                    .clickable {
-                                        color = ink
-                                        eraser = false
-                                    },
-                            )
-                        }
-                        TextButton(onClick = { undo() }, enabled = undoStack.isNotEmpty()) {
-                            Text(stringResource(R.string.journal_undo))
-                        }
-                        TextButton(onClick = { redo() }, enabled = redoStack.isNotEmpty()) {
-                            Text(stringResource(R.string.journal_redo))
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.journal_ink_thickness),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Slider(
-                            value = width,
-                            onValueChange = { width = it },
-                            valueRange = 0.004f..0.06f,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.journal_ink_opacity),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Slider(
-                            value = opacity,
-                            onValueChange = { opacity = it },
-                            valueRange = 0.2f..1f,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        )
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.journal_ink_thickness),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = width,
+                    onValueChange = onWidth,
+                    valueRange = 0.004f..0.06f,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.journal_ink_opacity),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = opacity,
+                    onValueChange = onOpacity,
+                    valueRange = 0.2f..1f,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                )
             }
         }
     }
@@ -1444,10 +1517,8 @@ private fun InsertItemSheet(
     onDismiss: () -> Unit,
     onAddText: (JournalBlockStyle) -> Unit,
     onAddDivider: () -> Unit,
-    onAddInk: () -> Unit,
     onAddPhoto: () -> Unit,
     onAddVideo: () -> Unit,
-    onAddDrawing: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -1496,14 +1567,6 @@ private fun InsertItemSheet(
                     }
                 }
                 FilledTonalButton(
-                    onClick = onAddInk,
-                    modifier = Modifier.testTag(JOURNAL_INSERT_INK_TEST_TAG),
-                ) {
-                    Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.journal_add_ink))
-                }
-                FilledTonalButton(
                     onClick = onAddDivider,
                     modifier = Modifier.testTag(JOURNAL_INSERT_DIVIDER_TEST_TAG),
                 ) {
@@ -1518,11 +1581,6 @@ private fun InsertItemSheet(
                     Icon(Icons.Filled.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.journal_add_video))
-                }
-                FilledTonalButton(onClick = onAddDrawing) {
-                    Icon(Icons.Filled.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.journal_add_drawing))
                 }
             }
         }
@@ -1693,111 +1751,197 @@ private fun ListRow(
     }
 }
 
+private data class AutoMediaSlot(val x: Float, val y: Float, val width: Float)
+
+private fun autoMediaSlot(index: Int, count: Int): AutoMediaSlot = when {
+    count <= 1 -> AutoMediaSlot(0.5f, 0.5f, 0.82f)
+    count == 2 -> AutoMediaSlot(if (index == 0) 0.27f else 0.73f, 0.5f, 0.46f)
+    else -> {
+        val rows = (count + 1) / 2
+        val column = index % 2
+        val row = index / 2
+        AutoMediaSlot(
+            x = if (column == 0) 0.27f else 0.73f,
+            y = ((row + 0.5f) / rows).coerceIn(0.18f, 0.82f),
+            width = 0.46f,
+        )
+    }
+}
+
+private fun mediaAspect(block: JournalBlock): Float = when (block.kind) {
+    JournalBlockKind.VIDEO -> 16f / 9f
+    JournalBlockKind.DRAWING -> 1.25f
+    else -> 4f / 3f
+}
+
+/**
+ * Free-placement collage stage for consecutive media blocks. Each picture
+ * keeps its caption in a dedicated strip under the image (never overlapping
+ * it) and can be moved by long-press dragging or resized with the corner
+ * handle or the edit sheet (also opened by tapping the picture / ✎ button).
+ */
 @Composable
 private fun AutoMediaGallery(
     blocks: List<JournalBlock>,
     readOnly: Boolean,
     pageBackground: Color,
     onDelete: (JournalBlock) -> Unit,
+    onTransform: (String, Float, Float, Float) -> Unit,
     onEdit: (JournalBlock) -> Unit,
 ) {
     var playingVideoId by remember { mutableStateOf<String?>(null) }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        when {
-            blocks.size == 1 -> {
-                MediaCell(
-                    block = blocks.first(),
-                    modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
-                    readOnly = readOnly,
-                    pageBackground = pageBackground,
-                    onDelete = onDelete,
-                    onEdit = onEdit,
-                    onPlayVideo = { playingVideoId = it.mediaId },
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var stageSize by remember { mutableStateOf(IntSize.Zero) }
+    val inkColor = readableInkColor(0xFF2B2740, pageBackground)
+    val rows = if (blocks.size <= 2) 1 else (blocks.size + 1) / 2
+    val stageHeight = if (blocks.size <= 2) 310.dp else (rows * 190 + 40).dp
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(stageHeight)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (pageBackground.luminance() > 0.5f) {
+                        Color(0x0A2B2740)
+                    } else {
+                        Color(0x16FFFFFF)
+                    },
                 )
-            }
-            blocks.size == 2 -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    blocks.forEach { block ->
-                        MediaCell(
-                            block = block,
-                            modifier = Modifier.weight(1f).aspectRatio(1f),
-                            readOnly = readOnly,
-                            pageBackground = pageBackground,
-                            onDelete = onDelete,
-                            onEdit = onEdit,
-                            onPlayVideo = { playingVideoId = it.mediaId },
-                        )
-                    }
-                }
-            }
-            else -> {
-                val featured = blocks.first()
-                val rest = blocks.drop(1)
-                MediaCell(
-                    block = featured,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                    readOnly = readOnly,
-                    pageBackground = pageBackground,
-                    onDelete = onDelete,
-                    onEdit = onEdit,
-                    onPlayVideo = { playingVideoId = it.mediaId },
-                )
-                rest.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        pair.forEach { block ->
-                            MediaCell(
-                                block = block,
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
-                                readOnly = readOnly,
-                                pageBackground = pageBackground,
-                                onDelete = onDelete,
-                                onEdit = onEdit,
-                                onPlayVideo = { playingVideoId = it.mediaId },
+                .border(1.dp, inkColor.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                .testTag(JOURNAL_MEDIA_STAGE_TEST_TAG)
+                .onSizeChanged { stageSize = it }
+                .clickable(enabled = selectedId != null && !readOnly) { selectedId = null },
+        ) {
+            blocks.forEachIndexed { index, block ->
+                key(block.id) {
+                    val auto = autoMediaSlot(index, blocks.size)
+                    val explicit = block.posX >= 0f || block.posY >= 0f
+                    val effectiveX = if (block.posX >= 0f) block.posX else auto.x
+                    val effectiveY = if (block.posY >= 0f) block.posY else auto.y
+                    val effectiveWidth = if (explicit) block.widthFraction.coerceIn(0.25f, 1f) else auto.width
+                    MediaStageItem(
+                        block = block,
+                        effectiveX = effectiveX,
+                        effectiveY = effectiveY,
+                        effectiveWidth = effectiveWidth,
+                        stageWidthPx = stageSize.width,
+                        stageHeightPx = stageSize.height,
+                        selected = selectedId == block.id,
+                        readOnly = readOnly,
+                        pageBackground = pageBackground,
+                        onSelect = { selectedId = block.id },
+                        onTransform = onTransform,
+                        onDelete = { onDelete(block) },
+                        onEdit = {
+                            onEdit(
+                                block.copy(
+                                    posX = effectiveX,
+                                    posY = effectiveY,
+                                    widthFraction = effectiveWidth,
+                                ),
                             )
-                        }
-                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
-                    }
+                        },
+                        onPlayVideo = { playingVideoId = block.mediaId },
+                    )
                 }
             }
         }
+        if (!readOnly) {
+            Text(
+                text = stringResource(R.string.journal_media_move_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = inkColor.copy(alpha = 0.62f),
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+            )
+        }
     }
+
     playingVideoId?.let { id ->
         JournalVideoDialog(videoId = id, onDismiss = { playingVideoId = null })
     }
 }
 
 @Composable
-private fun MediaCell(
+private fun MediaStageItem(
     block: JournalBlock,
-    modifier: Modifier,
+    effectiveX: Float,
+    effectiveY: Float,
+    effectiveWidth: Float,
+    stageWidthPx: Int,
+    stageHeightPx: Int,
+    selected: Boolean,
     readOnly: Boolean,
     pageBackground: Color,
-    onDelete: (JournalBlock) -> Unit,
-    onEdit: (JournalBlock) -> Unit,
-    onPlayVideo: (JournalBlock) -> Unit,
+    onSelect: () -> Unit,
+    onTransform: (String, Float, Float, Float) -> Unit,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit,
+    onPlayVideo: () -> Unit,
 ) {
+    val density = LocalDensity.current
     val inkColor = readableInkColor(0xFF2B2740, pageBackground)
-    Column(modifier = modifier) {
+    val aspect = mediaAspect(block)
+    val captionHeight = if (block.caption.isNotBlank()) 34.dp else 0.dp
+    val stageWidthDp = if (stageWidthPx > 0) with(density) { stageWidthPx.toDp() } else 320.dp
+    val stageHeightDp = if (stageHeightPx > 0) with(density) { stageHeightPx.toDp() } else 310.dp
+    val cardWidthDp = stageWidthDp * effectiveWidth.coerceIn(0.25f, 1f)
+    val imageHeightDp = cardWidthDp / aspect
+    val cardHeightDp = imageHeightDp + captionHeight
+
+    val stageW = stageWidthPx.coerceAtLeast(1).toFloat()
+    val stageH = stageHeightPx.coerceAtLeast(1).toFloat()
+    val cardW = with(density) { cardWidthDp.toPx() }.coerceAtLeast(1f)
+    val cardH = with(density) { cardHeightDp.toPx() }.coerceAtLeast(1f)
+    val leftPx = (effectiveX * stageW - cardW / 2f).coerceIn(0f, (stageW - cardW).coerceAtLeast(0f))
+    val topPx = (effectiveY * stageH - cardH / 2f).coerceIn(0f, (stageH - cardH).coerceAtLeast(0f))
+
+    val latestX = rememberUpdatedState(effectiveX)
+    val latestY = rememberUpdatedState(effectiveY)
+    val latestWidth = rememberUpdatedState(effectiveWidth)
+    val latestLeft = rememberUpdatedState(leftPx)
+    val latestTop = rememberUpdatedState(topPx)
+
+    Column(
+        modifier = Modifier
+            .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
+            .width(cardWidthDp)
+            .zIndex(if (selected) 3f else 1f)
+            .testTag(journalMediaItemTestTag(block.id))
+            .graphicsLayer(rotationZ = block.rotation)
+            .pointerInput(block.id, readOnly, stageWidthPx, stageHeightPx, effectiveWidth, block.caption, block.kind) {
+                if (!readOnly) {
+                    var dragLeft = 0f
+                    var dragTop = 0f
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            onSelect()
+                            dragLeft = latestLeft.value
+                            dragTop = latestTop.value
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            dragLeft += dragAmount.x
+                            dragTop += dragAmount.y
+                            val maxLeft = (stageW - cardW).coerceAtLeast(0f)
+                            val maxTop = (stageH - cardH).coerceAtLeast(0f)
+                            val clampedLeft = dragLeft.coerceIn(0f, maxLeft)
+                            val clampedTop = dragTop.coerceIn(0f, maxTop)
+                            val newX = ((clampedLeft + cardW / 2f) / stageW).coerceIn(0f, 1f)
+                            val newY = ((clampedTop + cardH / 2f) / stageH).coerceIn(0f, 1f)
+                            onTransform(block.id, newX, newY, latestWidth.value)
+                        },
+                        onDragEnd = {},
+                        onDragCancel = {},
+                    )
+                }
+            },
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false)
-                .aspectRatio(
-                    when {
-                        block.kind == JournalBlockKind.VIDEO -> 16f / 9f
-                        block.kind == JournalBlockKind.DRAWING -> 0.8f
-                        else -> 1f
-                    },
-                )
+                .height(imageHeightDp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     if (block.kind == JournalBlockKind.DRAWING) {
@@ -1806,8 +1950,13 @@ private fun MediaCell(
                         Color(0xFF1D1A2D).copy(alpha = 0.06f)
                     },
                 )
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else inkColor.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(16.dp),
+                )
                 .clickable(enabled = !readOnly || block.kind == JournalBlockKind.VIDEO) {
-                    if (readOnly) onPlayVideo(block) else onEdit(block)
+                    if (readOnly) onPlayVideo() else onEdit()
                 },
         ) {
             val mediaId = if (block.kind == JournalBlockKind.VIDEO) block.thumbId else block.mediaId
@@ -1849,11 +1998,11 @@ private fun MediaCell(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(5.dp)
                         .size(26.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.55f))
-                        .clickable { onDelete(block) },
+                        .clickable(onClick = onDelete),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1863,17 +2012,84 @@ private fun MediaCell(
                         modifier = Modifier.size(16.dp),
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(5.dp)
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable(onClick = onEdit),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.journal_media_edit_button),
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+            if (selected && !readOnly) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .border(2.dp, MaterialTheme.colorScheme.onPrimary, CircleShape)
+                        .pointerInput(block.id, readOnly, stageWidthPx, stageHeightPx, block.caption, block.kind) {
+                            if (!readOnly) {
+                                var resizingWidth = 0f
+                                detectDragGestures(
+                                    onDragStart = { resizingWidth = latestWidth.value },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        resizingWidth = (resizingWidth + (dragAmount.x + dragAmount.y) / stageW)
+                                            .coerceIn(0.25f, 1f)
+                                        val newCardW = stageW * resizingWidth
+                                        val newCardH = newCardW / aspect + with(density) { captionHeight.toPx() }
+                                        val halfWidth = (newCardW / 2f / stageW).coerceAtMost(0.5f)
+                                        val newX = latestX.value.coerceIn(halfWidth, (1f - halfWidth).coerceAtLeast(halfWidth))
+                                        val halfHeight = (newCardH / 2f / stageH).coerceAtMost(0.5f)
+                                        val newY = latestY.value.coerceIn(halfHeight, (1f - halfHeight).coerceAtLeast(halfHeight))
+                                        onTransform(block.id, newX, newY, resizingWidth)
+                                    },
+                                )
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.OpenInFull,
+                        contentDescription = stringResource(R.string.journal_media_resize),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
         if (block.caption.isNotBlank()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = block.caption,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = Vazirmatn),
-                color = inkColor.copy(alpha = 0.85f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(captionHeight)
+                    .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
+            ) {
+                Text(
+                    text = block.caption,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = Vazirmatn,
+                        lineHeight = 14.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }
@@ -1882,12 +2098,16 @@ private fun MediaCell(
 @Composable
 private fun MediaEditSheet(
     block: JournalBlock,
-    onCaptionChange: (String) -> Unit,
+    onChange: (JournalBlock) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var playing by remember(block.id) { mutableStateOf(false) }
+    val posX = if (block.posX >= 0f) block.posX.coerceIn(0f, 1f) else 0.5f
+    val posY = if (block.posY >= 0f) block.posY.coerceIn(0f, 1f) else 0.5f
+    val widthFraction = block.widthFraction.coerceIn(0.25f, 1f)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1896,20 +2116,26 @@ private fun MediaEditSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = stringResource(R.string.journal_media_edit_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
+            Text(
+                text = stringResource(R.string.journal_media_edit_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             PhotoImage(
                 photoId = if (block.kind == JournalBlockKind.VIDEO) block.thumbId else block.mediaId,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(140.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .clickable(enabled = block.kind == JournalBlockKind.VIDEO) { playing = true },
                 corner = 18.dp,
@@ -1926,12 +2152,40 @@ private fun MediaEditSheet(
             }
             OutlinedTextField(
                 value = block.caption,
-                onValueChange = onCaptionChange,
+                onValueChange = { onChange(block.copy(caption = it)) },
                 label = { Text(stringResource(R.string.journal_caption_label)) },
                 placeholder = { Text(stringResource(R.string.journal_caption_hint)) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
+            )
+            MediaTransformSlider(
+                label = stringResource(R.string.journal_media_size),
+                valueText = PersianDigits.toPersian((widthFraction * 100f).roundToInt()) + "٪",
+                value = widthFraction,
+                range = 0.25f..1f,
+                onChange = { onChange(block.copy(widthFraction = it, posX = posX, posY = posY)) },
+            )
+            MediaTransformSlider(
+                label = stringResource(R.string.journal_media_position_x),
+                valueText = PersianDigits.toPersian((posX * 100f).roundToInt()) + "٪",
+                value = posX,
+                range = 0f..1f,
+                onChange = { onChange(block.copy(posX = it, posY = posY, widthFraction = widthFraction)) },
+            )
+            MediaTransformSlider(
+                label = stringResource(R.string.journal_media_position_y),
+                valueText = PersianDigits.toPersian((posY * 100f).roundToInt()) + "٪",
+                value = posY,
+                range = 0f..1f,
+                onChange = { onChange(block.copy(posX = posX, posY = it, widthFraction = widthFraction)) },
+            )
+            MediaTransformSlider(
+                label = stringResource(R.string.journal_media_rotation),
+                valueText = PersianDigits.toPersian(block.rotation.roundToInt()) + "°",
+                value = block.rotation.coerceIn(-30f, 30f),
+                range = -30f..30f,
+                onChange = { onChange(block.copy(rotation = it)) },
             )
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDelete) {
@@ -1953,6 +2207,38 @@ private fun MediaEditSheet(
     }
     if (playing) {
         JournalVideoDialog(videoId = block.mediaId, onDismiss = { playing = false })
+    }
+}
+
+@Composable
+private fun MediaTransformSlider(
+    label: String,
+    valueText: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onChange,
+            valueRange = range,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

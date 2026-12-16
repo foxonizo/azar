@@ -220,6 +220,17 @@
     <string name="journal_ink_hint">برای نوشتن یا نقاشی با قلم لمس کن</string>
     <string name="journal_ink_title">قلم و دست‌نویس</string>
     <string name="journal_add_ink">قلم و دست‌نویس</string>
+    <string name="journal_draw_button">قلم</string>
+    <string name="journal_draw_hint">روی صفحه بکش؛ برای پاک‌کردن هر خط، پاک‌کن را بزن و روی آن بکش.</string>
+    <string name="journal_erase_all">پاک کردن همه</string>
+    <string name="journal_media_move_hint">برای جابه‌جایی انگشت را روی عکس نگه دار و بکش؛ برای تغییر اندازه دسته یا ✎ را بزن.</string>
+    <string name="journal_media_edit_button">ویرایش عکس</string>
+    <string name="journal_media_resize">کشیدن برای تغییر اندازه</string>
+    <string name="journal_media_size">اندازه</string>
+    <string name="journal_media_position_x">جای افقی</string>
+    <string name="journal_media_position_y">جای عمودی</string>
+    <string name="journal_media_rotation">چرخش</string>
+    <string name="journal_media_edit_hint">اندازه و جای عکس را با لغزنده‌ها یا کشیدن عکس روی صفحه تنظیم کن.</string>
     <string name="journal_ink_pen">خودکار</string>
     <string name="journal_ink_pencil">مداد</string>
     <string name="journal_ink_marker">ماژیک</string>

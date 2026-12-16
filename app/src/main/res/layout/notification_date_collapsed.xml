@@ -2,7 +2,7 @@
 <!--
   Collapsed (collapsed state of the ongoing date notification): the contrasting
   square day-number tile on the right (start in RTL) and the Shamsi date in the
-  regular notification title size.
+  regular notification title size (16sp).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -33,6 +33,6 @@
         android:ellipsize="end"
         android:fontFamily="@font/vazirmatn_medium"
         android:maxLines="1"
-        android:textSize="20sp"
+        android:textSize="16sp"
         tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 </LinearLayout>

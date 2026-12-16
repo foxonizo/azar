@@ -873,7 +873,7 @@ private fun NoteGridCard(
                             }
                             Spacer(modifier = Modifier.width(6.dp))
                         }
-                        if (page.blocks.any { it.kind == JournalBlockKind.INK }) {
+                        if (page.blocks.any { it.kind == JournalBlockKind.INK } || page.ink.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.Filled.Brush,
                                 contentDescription = null,

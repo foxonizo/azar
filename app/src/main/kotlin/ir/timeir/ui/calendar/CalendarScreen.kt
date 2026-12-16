@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -95,6 +97,9 @@ internal const val TODAY_CELL_TEST_TAG = "calendar_today_cell"
 /** Test tag of the "برو به" (go to date) button in the month header. */
 const val GO_TO_DATE_TEST_TAG = "calendar_go_to"
 
+/** Test tag of the scrollable selected-day summary card under the calendar. */
+const val CALENDAR_DAY_CARD_TEST_TAG = "calendar_day_card"
+
 /** Test tag of a non-today day cell (today keeps [TODAY_CELL_TEST_TAG]). */
 fun calendarDayTestTag(date: LocalDate): String = "calendar-day-$date"
 
@@ -161,10 +166,12 @@ fun CalendarScreen(
             onGoToDate = { goToPickerOpen = true },
         )
 
+        // Fixed 56/44 split: a busy selected day must never squeeze the month
+        // grid. Overflowing events/anniversaries scroll inside the day card.
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(0.56f)
                 .padding(horizontal = 12.dp),
             shape = RoundedCornerShape(30.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -210,6 +217,7 @@ fun CalendarScreen(
             onClick = { onOpenDay(selectedDate) },
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(0.44f)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }
@@ -529,7 +537,13 @@ private fun SelectedDayCard(
         shape = RoundedCornerShape(28.dp),
         color = scheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(CALENDAR_DAY_CARD_TEST_TAG)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SoftIconBadge(
                     icon = Icons.Filled.CalendarToday,

@@ -17,8 +17,16 @@ object NotificationChannels {
 
     const val REMINDERS = "reminders"
     const val ALARMS = "alarms"
-    const val DATE = "date"
+    /**
+     * High-priority, silent channel for the persistent date notification. The
+     * id was bumped from "date" so existing installs (whose old channel was
+     * stuck at IMPORTANCE_LOW) also get the new top-of-shade ranking.
+     */
+    const val DATE = "date_priority"
     const val HEALTH = "health"
+
+    /** Old low-importance date channel; deleted on upgrade. */
+    private const val LEGACY_DATE = "date"
 
     /** Channel id used by the removed azan feature; deleted on upgrade. */
     private const val LEGACY_AZAN = "azan"
@@ -66,14 +74,20 @@ object NotificationChannels {
         }
         manager.createNotificationChannel(alarms)
 
+        // High importance puts the ongoing date card at the top of the shade
+        // (above ordinary notifications). Sound/vibration are disabled and the
+        // notification is posted silent + onlyAlertOnce, so this ranking does
+        // not turn it into a noisy alert.
         val date = NotificationChannel(
             DATE,
             context.getString(R.string.date_channel_name),
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = context.getString(R.string.date_channel_desc)
             setSound(null, null)
             enableVibration(false)
+            setShowBadge(false)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(date)
 
@@ -87,5 +101,6 @@ object NotificationChannels {
         manager.createNotificationChannel(health)
 
         manager.deleteNotificationChannel(LEGACY_AZAN)
+        manager.deleteNotificationChannel(LEGACY_DATE)
     }
 }

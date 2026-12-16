@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/vazirmatn_medium"
             android:maxLines="1"
-            android:textSize="20sp"
+            android:textSize="16sp"
             tools:text="دوشنبه ۲۳ آذر ۱۴۰۵" />
 
         <TextView
@@ -48,7 +48,7 @@
             android:layout_marginTop="6dp"
             android:fontFamily="@font/vazirmatn_regular"
             android:maxLines="1"
-            android:textSize="17sp"
+            android:textSize="14sp"
             tools:text="میلادی: ۱۴ دسامبر ۲۰۲۶" />
 
         <TextView
@@ -58,7 +58,7 @@
             android:layout_marginTop="2dp"
             android:fontFamily="@font/vazirmatn_regular"
             android:maxLines="1"
-            android:textSize="17sp"
+            android:textSize="14sp"
             tools:text="قمری: ۴ رجب ۱۴۴۸" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:layout_marginTop="7dp"
             android:fontFamily="@font/vazirmatn_regular"
             android:lineSpacingExtra="2dp"
-            android:textSize="15sp"
+            android:textSize="13sp"
             tools:text="مناسبت: شب یلدا · ۳ کار برای امروز" />
     </LinearLayout>
 </LinearLayout>

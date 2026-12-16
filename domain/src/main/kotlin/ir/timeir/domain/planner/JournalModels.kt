@@ -74,7 +74,14 @@ data class JournalBlock(
     val widthFraction: Float = 0.72f,
     val rotation: Float = 0f,
     val shadow: Boolean = true,
-    /** Vector strokes for [JournalBlockKind.INK] blocks. */
+    /**
+     * Centre position of a media block inside its collage stage as fractions of
+     * the stage width/height. A negative value (-1f) means "auto layout": the
+     * collage computes the initial position until the user drags/resizes it.
+     */
+    val posX: Float = -1f,
+    val posY: Float = -1f,
+    /** Legacy vector strokes for old [JournalBlockKind.INK] blocks. */
     val ink: List<JournalInkStroke> = emptyList(),
 )
 
@@ -103,6 +110,11 @@ data class JournalPage(
     val trashedAt: Long? = null,
     /** Custom page background colour (0 = the theme paper default). */
     val backgroundColor: Long = 0L,
+    /**
+     * Page-level vector ink layer drawn directly over the note page. Points are
+     * normalized 0..1 to the visible note sheet, independent of text scrolling.
+     */
+    val ink: List<JournalInkStroke> = emptyList(),
 ) {
     /** The first photo/video thumbnail, used for small previews. */
     val previewMediaId: String?

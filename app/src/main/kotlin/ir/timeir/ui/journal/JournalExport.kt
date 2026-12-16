@@ -341,52 +341,7 @@ internal fun renderJournalBitmap(
                 canvas.drawRoundRect(rect, 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = withAlpha(inkBase, 0.025f)
                 })
-                canvas.save()
-                canvas.clipRect(rect)
-                for (stroke in block.ink) {
-                    if (stroke.points.size < 4) continue
-                    val path = Path()
-                    var i = 0
-                    var first = true
-                    while (i + 1 < stroke.points.size) {
-                        val px = rect.left + stroke.points[i].coerceIn(0f, 1f) * rect.width()
-                        val py = rect.top + stroke.points[i + 1].coerceIn(0f, 1f) * rect.height()
-                        if (first) {
-                            path.moveTo(px, py)
-                            first = false
-                        } else {
-                            path.lineTo(px, py)
-                        }
-                        i += 2
-                    }
-                    val tool = stroke.tool
-                    val widthFactor = when (tool) {
-                        JournalInkTool.HIGHLIGHTER -> 2.3f
-                        JournalInkTool.MARKER -> 1.9f
-                        JournalInkTool.PENCIL -> 0.7f
-                        JournalInkTool.PEN -> 1f
-                    }
-                    val alpha = when (tool) {
-                        JournalInkTool.HIGHLIGHTER -> stroke.opacity.coerceIn(0.15f, 0.55f)
-                        JournalInkTool.MARKER -> stroke.opacity.coerceIn(0.25f, 0.9f)
-                        JournalInkTool.PENCIL -> stroke.opacity.coerceIn(0.35f, 0.9f)
-                        JournalInkTool.PEN -> stroke.opacity.coerceIn(0.2f, 1f)
-                    }
-                    val color = withAlpha(readableExportColor(stroke.color, background), alpha)
-                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        style = Paint.Style.STROKE
-                        strokeCap = if (tool == JournalInkTool.HIGHLIGHTER || tool == JournalInkTool.MARKER) {
-                            Paint.Cap.SQUARE
-                        } else {
-                            Paint.Cap.ROUND
-                        }
-                        strokeJoin = Paint.Join.ROUND
-                        strokeWidth = max(3f, stroke.width * rect.width() * widthFactor)
-                        this.color = color
-                    }
-                    canvas.drawPath(path, paint)
-                }
-                canvas.restore()
+                drawExportInkStrokes(canvas, rect, block.ink, background)
                 y += boxHeight + BLOCK_GAP
             }
             JournalBlockKind.PHOTO, JournalBlockKind.VIDEO, JournalBlockKind.DRAWING -> {
@@ -422,8 +377,65 @@ internal fun renderJournalBitmap(
             else -> Unit
         }
     }
+    // Page-level ink layer drawn over the note page.
+    if (page.ink.isNotEmpty()) {
+        drawExportInkStrokes(canvas, RectF(0f, 0f, width.toFloat(), height.toFloat()), page.ink, background)
+    }
     photoCache.values.filterNotNull().forEach { if (!it.isRecycled) it.recycle() }
     return bitmap
+}
+
+private fun drawExportInkStrokes(
+    canvas: Canvas,
+    rect: RectF,
+    strokes: List<ir.timeir.domain.planner.JournalInkStroke>,
+    background: Int,
+) {
+    canvas.save()
+    canvas.clipRect(rect)
+    for (stroke in strokes) {
+        if (stroke.points.size < 4) continue
+        val path = Path()
+        var i = 0
+        var first = true
+        while (i + 1 < stroke.points.size) {
+            val px = rect.left + stroke.points[i].coerceIn(0f, 1f) * rect.width()
+            val py = rect.top + stroke.points[i + 1].coerceIn(0f, 1f) * rect.height()
+            if (first) {
+                path.moveTo(px, py)
+                first = false
+            } else {
+                path.lineTo(px, py)
+            }
+            i += 2
+        }
+        val tool = stroke.tool
+        val widthFactor = when (tool) {
+            JournalInkTool.HIGHLIGHTER -> 2.3f
+            JournalInkTool.MARKER -> 1.9f
+            JournalInkTool.PENCIL -> 0.7f
+            JournalInkTool.PEN -> 1f
+        }
+        val alpha = when (tool) {
+            JournalInkTool.HIGHLIGHTER -> stroke.opacity.coerceIn(0.15f, 0.55f)
+            JournalInkTool.MARKER -> stroke.opacity.coerceIn(0.25f, 0.9f)
+            JournalInkTool.PENCIL -> stroke.opacity.coerceIn(0.35f, 0.9f)
+            JournalInkTool.PEN -> stroke.opacity.coerceIn(0.2f, 1f)
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = if (tool == JournalInkTool.HIGHLIGHTER || tool == JournalInkTool.MARKER) {
+                Paint.Cap.SQUARE
+            } else {
+                Paint.Cap.ROUND
+            }
+            strokeJoin = Paint.Join.ROUND
+            strokeWidth = max(3f, stroke.width * rect.width() * widthFactor)
+            color = withAlpha(readableExportColor(stroke.color, background), alpha)
+        }
+        canvas.drawPath(path, paint)
+    }
+    canvas.restore()
 }
 
 private fun textPaint(typeface: Typeface, size: Float, color: Int): TextPaint =

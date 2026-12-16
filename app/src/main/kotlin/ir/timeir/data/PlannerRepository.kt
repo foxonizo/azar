@@ -367,6 +367,7 @@ class PlannerRepository(
             locked = dto.locked,
             trashedAt = dto.trashedAt,
             backgroundColor = dto.backgroundColor,
+            ink = dto.ink.map(::decodeInkStroke),
         )
     }.getOrNull()
 
@@ -385,7 +386,30 @@ class PlannerRepository(
         locked = page.locked,
         trashedAt = page.trashedAt,
         backgroundColor = page.backgroundColor,
+        ink = page.ink.map(::encodeInkStroke),
     )
+
+    private fun decodeInkStroke(stroke: StoredInkStroke): ir.timeir.domain.planner.JournalInkStroke =
+        ir.timeir.domain.planner.JournalInkStroke(
+            points = stroke.points,
+            color = stroke.color,
+            width = stroke.width.coerceIn(0.002f, 0.2f),
+            opacity = stroke.opacity.coerceIn(0f, 1f),
+            tool = runCatching { ir.timeir.domain.planner.JournalInkTool.valueOf(stroke.tool) }
+                .getOrDefault(ir.timeir.domain.planner.JournalInkTool.PEN),
+        )
+
+    private fun encodeInkStroke(stroke: ir.timeir.domain.planner.JournalInkStroke): StoredInkStroke =
+        StoredInkStroke(
+            points = stroke.points,
+            color = stroke.color,
+            width = stroke.width,
+            opacity = stroke.opacity,
+            tool = stroke.tool.name,
+        )
+
+    private fun decodePosition(value: Float): Float =
+        if (value < 0f) -1f else value.coerceIn(0f, 1f)
 
     private fun decodeBlock(dto: StoredBlock): JournalBlock? = runCatching {
         JournalBlock(
@@ -414,16 +438,9 @@ class PlannerRepository(
             widthFraction = dto.widthFraction.coerceIn(0.25f, 1f),
             rotation = dto.rotation.coerceIn(-45f, 45f),
             shadow = dto.shadow,
-            ink = dto.ink.map { stroke ->
-                ir.timeir.domain.planner.JournalInkStroke(
-                    points = stroke.points,
-                    color = stroke.color,
-                    width = stroke.width.coerceIn(0.002f, 0.2f),
-                    opacity = stroke.opacity.coerceIn(0f, 1f),
-                    tool = runCatching { ir.timeir.domain.planner.JournalInkTool.valueOf(stroke.tool) }
-                        .getOrDefault(ir.timeir.domain.planner.JournalInkTool.PEN),
-                )
-            },
+            posX = decodePosition(dto.posX),
+            posY = decodePosition(dto.posY),
+            ink = dto.ink.map(::decodeInkStroke),
         )
     }.getOrNull()
 
@@ -450,15 +467,9 @@ class PlannerRepository(
         widthFraction = block.widthFraction,
         rotation = block.rotation,
         shadow = block.shadow,
-        ink = block.ink.map { stroke ->
-            StoredInkStroke(
-                points = stroke.points,
-                color = stroke.color,
-                width = stroke.width,
-                opacity = stroke.opacity,
-                tool = stroke.tool.name,
-            )
-        },
+        posX = decodePosition(block.posX),
+        posY = decodePosition(block.posY),
+        ink = block.ink.map(::encodeInkStroke),
     )
 
     /** Converts a version-1 memory into a journal page. */
@@ -565,6 +576,8 @@ private data class StoredBlock(
     val widthFraction: Float = 0.72f,
     val rotation: Float = 0f,
     val shadow: Boolean = true,
+    val posX: Float = -1f,
+    val posY: Float = -1f,
     val ink: List<StoredInkStroke> = emptyList(),
 )
 
@@ -593,6 +606,7 @@ private data class StoredPage(
     val locked: Boolean = false,
     val trashedAt: Long? = null,
     val backgroundColor: Long = 0L,
+    val ink: List<StoredInkStroke> = emptyList(),
 )
 
 @Serializable
