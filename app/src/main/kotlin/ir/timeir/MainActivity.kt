@@ -78,7 +78,11 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            AzarTheme(darkTheme = darkTheme) {
+            AzarTheme(
+                darkTheme = darkTheme,
+                highContrast = settings?.highContrast ?: false,
+                fontScale = settings?.fontScale ?: 1f,
+            ) {
                 AppRoot(
                     openDate = openDate.value,
                     openSummary = openSummary.value,

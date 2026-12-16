@@ -1,6 +1,7 @@
 package ir.timeir.di
 
 import android.content.Context
+import ir.timeir.backup.AppBackupManager
 import ir.timeir.data.CitiesRepository
 import ir.timeir.data.EventsRepository
 import ir.timeir.data.HealthRepository
@@ -45,6 +46,7 @@ class AppContainer(context: Context) {
     )
 
     val widgetUpdater: WidgetUpdater = WidgetUpdater(appContext)
+    val backupManager: AppBackupManager = AppBackupManager(appContext)
 
     /**
      * Recomputes everything derived from user data and settings: scheduled

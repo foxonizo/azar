@@ -2496,6 +2496,7 @@ private fun fontLabel(font: JournalFont): String = stringResource(
         JournalFont.VAZIR -> R.string.journal_font_vazir
         JournalFont.LALEZAR -> R.string.journal_font_lalezar
         JournalFont.AREF -> R.string.journal_font_aref
+        JournalFont.NASTALIQ -> R.string.journal_font_nastaliq
     },
 )
 

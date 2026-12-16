@@ -39,7 +39,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.timeir.R
+import ir.timeir.ui.theme.Nastaliq
 import ir.timeir.ui.theme.Vazirmatn
 
 /** Test tag of the animated startup splash screen. */
@@ -137,11 +139,15 @@ fun SplashScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(22.dp))
             Text(
                 text = stringResource(R.string.splash_brand),
-                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Vazirmatn),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = Nastaliq,
+                    fontSize = 42.sp,
+                    lineHeight = 66.sp,
+                ),
                 color = scheme.primary,
+                modifier = Modifier.padding(horizontal = 12.dp),
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.splash_tagline),
                 style = MaterialTheme.typography.bodyMedium,

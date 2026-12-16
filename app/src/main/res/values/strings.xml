@@ -268,6 +268,7 @@
     <string name="journal_font_vazir">وزیر</string>
     <string name="journal_font_lalezar">لاله‌زار</string>
     <string name="journal_font_aref">عرف</string>
+    <string name="journal_font_nastaliq">نستعلیق</string>
     <string name="journal_size_label">اندازه</string>
     <string name="journal_color_label">رنگ</string>
     <string name="journal_bold">بولد</string>
@@ -575,4 +576,38 @@
     <!-- About -->
     <string name="about_description">تقویم شمسی، قمری و میلادی به همراه دفتر روزانه، کارها، دفتر خاطرات، اوقات شرعی و سالگردها.</string>
     <string name="about_data_source">منبع مناسبت‌ها: time.ir</string>
+    <string name="settings_accessibility_section">دسترسی‌پذیری و راحتی</string>
+    <string name="settings_text_size">اندازهٔ متن برنامه</string>
+    <string name="settings_text_size_desc">متن‌های برنامه را بزرگ‌تر کن؛ برای خواندن راحت‌تر روی گوشی مناسب است.</string>
+    <string name="settings_text_normal">عادی</string>
+    <string name="settings_text_large">بزرگ</string>
+    <string name="settings_text_xlarge">خیلی بزرگ</string>
+    <string name="settings_high_contrast">کنتراست بالا</string>
+    <string name="settings_high_contrast_desc">پس‌زمینه و متن‌ها را واضح‌تر و پرکنتراست‌تر نشان بده.</string>
+    <string name="settings_widgets_section">ویجت‌ها</string>
+    <string name="settings_calendar_widget_alpha">شفافیت ویجت تقویم</string>
+    <string name="settings_calendar_widget_alpha_desc">شفافیت پس‌زمینهٔ ویجت «تقویم شفاف» را تنظیم کن (۲۰ تا ۱۰۰٪).</string>
+    <string name="settings_widget_alpha_value">%1$s٪</string>
+    <string name="settings_backup_section">پشتیبان‌گیری و انتقال داده</string>
+    <string name="settings_backup_desc">همهٔ کارها، یادداشت‌ها، عکس‌ها، سالگردها، داده‌های سلامت و تنظیمات را در یک فایل ZIP بگیر و روی گوشی دیگر بازیابی کن. فایل فقط در همان جایی که انتخاب می‌کنی ذخیره می‌شود.</string>
+    <string name="settings_backup_export">گرفتن فایل پشتیبان</string>
+    <string name="settings_backup_import">بازیابی از فایل پشتیبان</string>
+    <string name="settings_backup_busy_export">در حال ساختن فایل پشتیبان…</string>
+    <string name="settings_backup_busy_import">در حال بازیابی داده‌ها…</string>
+    <string name="settings_backup_export_done">فایل پشتیبان ذخیره شد.</string>
+    <string name="settings_backup_export_failed">ساختن فایل پشتیبان ممکن نشد.</string>
+    <string name="settings_backup_import_done">داده‌ها بازیابی شد؛ برنامه دوباره باز می‌شود…</string>
+    <string name="settings_backup_import_failed">فایل پشتیبان معتبر نبود یا خوانده نشد.</string>
+    <string name="settings_backup_confirm_title">بازیابی داده‌ها</string>
+    <string name="settings_backup_confirm_body">داده‌های فعلی با محتوای این فایل جایگزین می‌شوند. ادامه می‌دهی؟</string>
+    <string name="settings_backup_confirm_action">بازیابی</string>
+
+    <string name="widget_cute_calendar_label">تقویم شفاف</string>
+    <string name="widget_cute_calendar_desc">تقویم کوچک و شفاف با مناسبت‌ها و سالگردهای امروز در کنار آن</string>
+    <string name="widget_cute_today">امروز</string>
+    <string name="widget_cute_events">مناسبت‌ها</string>
+    <string name="widget_cute_anniversaries">سالگردها</string>
+    <string name="widget_cute_no_occasions">امروز مناسبت یا سالگردی نیست</string>
+    <string name="widget_cute_preview_title">آذر ۱۴۰۵</string>
+    <string name="widget_cute_preview_events">امروز\nمناسبت‌ها:\nروز پژوهش\nسالگرد: تولد مامان</string>
 </resources>

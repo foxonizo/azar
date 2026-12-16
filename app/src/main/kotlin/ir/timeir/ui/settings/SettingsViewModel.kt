@@ -1,7 +1,9 @@
 package ir.timeir.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ir.timeir.backup.BackupSummary
 import ir.timeir.data.AppSettings
 import ir.timeir.di.AppContainer
 import ir.timeir.domain.city.City
@@ -70,6 +72,28 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         settingsRepository.setFertilityReminderEnabled(enabled)
         container.refreshDerivedState()
     }
+
+    /** Applies an extra font-size multiplier (1 = normal) across all Compose UI. */
+    fun setFontScale(scale: Float) = launch { settingsRepository.setFontScale(scale) }
+
+    /** Switches to the higher-contrast color scheme. */
+    fun setHighContrast(enabled: Boolean) = launch { settingsRepository.setHighContrast(enabled) }
+
+    /** Stores the calendar widget opacity and refreshes home-screen widgets. */
+    fun setCalendarWidgetAlpha(alpha: Float) = launch {
+        settingsRepository.setCalendarWidgetAlpha(alpha)
+        container.refreshDerivedState()
+    }
+
+    fun exportBackup(uri: Uri, onResult: (Result<BackupSummary>) -> Unit) = launch {
+        onResult(container.backupManager.exportTo(uri))
+    }
+
+    fun importBackup(uri: Uri, onResult: (Result<BackupSummary>) -> Unit) = launch {
+        onResult(container.backupManager.importFrom(uri))
+    }
+
+    fun restartAfterImport() = container.backupManager.restartApp()
 
     /** City list for the picker, filtered by [query]. */
     fun searchCities(query: String): List<City> =

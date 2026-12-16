@@ -26,7 +26,7 @@ fun journalTextStyle(block: JournalBlock, pageBackground: Color = PaperColor): T
     return TextStyle(
         fontFamily = block.font.family,
         fontSize = block.fontSize.sp,
-        lineHeight = (block.fontSize * 1.9f).sp,
+        lineHeight = (block.fontSize * if (block.font == ir.timeir.domain.planner.JournalFont.NASTALIQ) 2.35f else 1.9f).sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         textDecoration = if (decorations.isEmpty()) null else TextDecoration.combine(decorations),

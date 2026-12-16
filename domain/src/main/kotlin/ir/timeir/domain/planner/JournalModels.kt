@@ -29,6 +29,7 @@ enum class JournalFont(val label: String) {
     VAZIR("وزیر"),
     LALEZAR("لاله‌زار"),
     AREF("عرف"),
+    NASTALIQ("نستعلیق"),
 }
 
 /** Horizontal alignment of a journal text block ([JUSTIFY] = both edges aligned). */

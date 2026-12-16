@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +50,7 @@ import ir.timeir.domain.format.PersianDigits
 import ir.timeir.notification.AlarmPlayer
 import ir.timeir.ui.prayer.CityPickerDialog
 import ir.timeir.ui.theme.ThemeMode
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,6 +61,26 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val context = LocalContext.current
     var cityPickerOpen by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var showImportConfirm by remember { mutableStateOf(false) }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            backupBusy = true
+            Toast.makeText(context, context.getString(R.string.settings_backup_busy_export), Toast.LENGTH_SHORT).show()
+            viewModel.exportBackup(uri) { result ->
+                backupBusy = false
+                val message = if (result.isSuccess) R.string.settings_backup_export_done else R.string.settings_backup_export_failed
+                Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pendingImportUri = uri
+            showImportConfirm = true
+        }
+    }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val data = result.data
@@ -90,6 +112,64 @@ fun SettingsScreen(
         item {
             SettingsSection(stringResource(R.string.settings_appearance)) {
                 ThemeSelector(settings.themeMode, viewModel::setTheme)
+            }
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_accessibility_section)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_text_size),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_text_size_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(
+                            1f to R.string.settings_text_normal,
+                            1.18f to R.string.settings_text_large,
+                            1.35f to R.string.settings_text_xlarge,
+                        ).forEach { (scale, label) ->
+                            FilterChip(
+                                selected = kotlin.math.abs(settings.fontScale - scale) < 0.02f,
+                                onClick = { viewModel.setFontScale(scale) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
+                    }
+                }
+                CardDivider()
+                SettingRow(
+                    title = stringResource(R.string.settings_high_contrast),
+                    description = stringResource(R.string.settings_high_contrast_desc),
+                ) {
+                    Switch(
+                        checked = settings.highContrast,
+                        onCheckedChange = viewModel::setHighContrast,
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_widgets_section)) {
+                WidgetAlphaRow(
+                    alpha = settings.calendarWidgetAlpha,
+                    onAlphaChange = viewModel::setCalendarWidgetAlpha,
+                )
             }
         }
 
@@ -311,6 +391,51 @@ fun SettingsScreen(
         }
 
         item {
+            SettingsSection(stringResource(R.string.settings_backup_section)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            if (!backupBusy) {
+                                runCatching { exportBackupLauncher.launch("azar-backup-${LocalDate.now()}.zip") }
+                            }
+                        },
+                        enabled = !backupBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (backupBusy) R.string.settings_backup_busy_export else R.string.settings_backup_export,
+                            ),
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            if (!backupBusy) {
+                                runCatching {
+                                    importBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                                }
+                            }
+                        },
+                        enabled = !backupBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.settings_backup_import))
+                    }
+                }
+            }
+        }
+
+        item {
             SettingsSection(stringResource(R.string.settings_about)) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(
@@ -350,6 +475,53 @@ fun SettingsScreen(
             searchCities = viewModel::searchCities,
         )
     }
+
+    val importUri = pendingImportUri
+    if (showImportConfirm && importUri != null) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!backupBusy) {
+                    showImportConfirm = false
+                    pendingImportUri = null
+                }
+            },
+            title = { Text(stringResource(R.string.settings_backup_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_backup_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupBusy,
+                    onClick = {
+                        showImportConfirm = false
+                        backupBusy = true
+                        Toast.makeText(context, context.getString(R.string.settings_backup_busy_import), Toast.LENGTH_SHORT).show()
+                        viewModel.importBackup(importUri) { result ->
+                            backupBusy = false
+                            pendingImportUri = null
+                            if (result.isSuccess) {
+                                Toast.makeText(context, context.getString(R.string.settings_backup_import_done), Toast.LENGTH_LONG).show()
+                                viewModel.restartAfterImport()
+                            } else {
+                                Toast.makeText(context, context.getString(R.string.settings_backup_import_failed), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_backup_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !backupBusy,
+                    onClick = {
+                        showImportConfirm = false
+                        pendingImportUri = null
+                    },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -386,6 +558,51 @@ private fun AlarmVolumeRow(
             onValueChangeFinished = { onVolumeChange(localVolume) },
             valueRange = 0f..1f,
             steps = 9,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun WidgetAlphaRow(
+    alpha: Float,
+    onAlphaChange: (Float) -> Unit,
+) {
+    var localAlpha by remember(alpha) { mutableFloatStateOf(alpha) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_calendar_widget_alpha),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_calendar_widget_alpha_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = stringResource(
+                    R.string.settings_widget_alpha_value,
+                    PersianDigits.toPersian((localAlpha * 100f).roundToInt()),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Slider(
+            value = localAlpha,
+            onValueChange = { localAlpha = it },
+            onValueChangeFinished = { onAlphaChange(localAlpha) },
+            valueRange = 0.2f..1f,
+            steps = 7,
             modifier = Modifier.fillMaxWidth(),
         )
     }

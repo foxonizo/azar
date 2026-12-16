@@ -13,5 +13,6 @@ class WidgetUpdater(private val context: Context) {
         DateWidget().updateAll(context)
         DayTasksWidget().updateAll(context)
         MonthWidget().updateAll(context)
+        TransparentCalendarWidget().updateAll(context)
     }
 }

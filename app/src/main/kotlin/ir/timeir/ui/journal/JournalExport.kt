@@ -108,6 +108,7 @@ private data class RenderFonts(
     val bold: Typeface,
     val lalezar: Typeface,
     val aref: Typeface,
+    val nastaliq: Typeface,
 )
 
 private fun loadFonts(context: Context): RenderFonts {
@@ -118,6 +119,7 @@ private fun loadFonts(context: Context): RenderFonts {
         bold = runCatching { ResourcesCompat.getFont(context, R.font.vazirmatn_bold) }.getOrNull() ?: fallback,
         lalezar = runCatching { ResourcesCompat.getFont(context, R.font.lalezar) }.getOrNull() ?: fallback,
         aref = runCatching { ResourcesCompat.getFont(context, R.font.aref_ruqaa) }.getOrNull() ?: fallback,
+        nastaliq = runCatching { ResourcesCompat.getFont(context, R.font.noto_nastaliq_urdu) }.getOrNull() ?: fallback,
     )
 }
 
@@ -125,6 +127,7 @@ private fun RenderFonts.forBlock(block: JournalBlock, bold: Boolean): Typeface =
     JournalFont.VAZIR -> if (bold) this.bold else regular
     JournalFont.LALEZAR -> lalezar
     JournalFont.AREF -> aref
+    JournalFont.NASTALIQ -> nastaliq
 }
 
 private fun resolveExportBackground(page: JournalPage): Int =

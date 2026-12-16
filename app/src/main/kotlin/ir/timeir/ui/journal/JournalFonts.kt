@@ -15,4 +15,5 @@ val JournalFont.family: FontFamily
         JournalFont.VAZIR -> ir.timeir.ui.theme.Vazirmatn
         JournalFont.LALEZAR -> LalezarFont
         JournalFont.AREF -> ArefRuqaaFont
+        JournalFont.NASTALIQ -> ir.timeir.ui.theme.Nastaliq
     }

@@ -38,6 +38,12 @@ data class AppSettings(
     val periodReminderEnabled: Boolean = true,
     val pmsReminderEnabled: Boolean = true,
     val fertilityReminderEnabled: Boolean = true,
+    /** Optional extra text-size multiplier (1 = normal) for easier reading. */
+    val fontScale: Float = 1f,
+    /** Stronger foreground/background contrast for low-vision users. */
+    val highContrast: Boolean = false,
+    /** Background opacity (0.2..1) of the transparent cute calendar widget. */
+    val calendarWidgetAlpha: Float = 0.82f,
 )
 
 /**
@@ -60,6 +66,9 @@ class SettingsRepository(private val context: Context) {
         val PERIOD_REMINDER = booleanPreferencesKey("period_reminder_enabled")
         val PMS_REMINDER = booleanPreferencesKey("pms_reminder_enabled")
         val FERTILITY_REMINDER = booleanPreferencesKey("fertility_reminder_enabled")
+        val FONT_SCALE = floatPreferencesKey("font_scale")
+        val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+        val CALENDAR_WIDGET_ALPHA = floatPreferencesKey("calendar_widget_alpha")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -78,6 +87,9 @@ class SettingsRepository(private val context: Context) {
             periodReminderEnabled = prefs[Keys.PERIOD_REMINDER] ?: true,
             pmsReminderEnabled = prefs[Keys.PMS_REMINDER] ?: true,
             fertilityReminderEnabled = prefs[Keys.FERTILITY_REMINDER] ?: true,
+            fontScale = (prefs[Keys.FONT_SCALE] ?: 1f).coerceIn(0.85f, 1.4f),
+            highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
+            calendarWidgetAlpha = (prefs[Keys.CALENDAR_WIDGET_ALPHA] ?: 0.82f).coerceIn(0.2f, 1f),
         )
     }
 
@@ -109,6 +121,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPmsReminderEnabled(enabled: Boolean) = edit { it[Keys.PMS_REMINDER] = enabled }
 
     suspend fun setFertilityReminderEnabled(enabled: Boolean) = edit { it[Keys.FERTILITY_REMINDER] = enabled }
+
+    suspend fun setFontScale(scale: Float) = edit { it[Keys.FONT_SCALE] = scale.coerceIn(0.85f, 1.4f) }
+
+    suspend fun setHighContrast(enabled: Boolean) = edit { it[Keys.HIGH_CONTRAST] = enabled }
+
+    suspend fun setCalendarWidgetAlpha(alpha: Float) = edit { it[Keys.CALENDAR_WIDGET_ALPHA] = alpha.coerceIn(0.2f, 1f) }
 
     private suspend fun edit(transform: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.settingsDataStore.edit(transform)

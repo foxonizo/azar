@@ -47,6 +47,23 @@ object WidgetData {
         )
     }
 
+    /** Today's official events and anniversaries, shown beside the cute calendar widget. */
+    data class Occasions(
+        val events: List<String> = emptyList(),
+        val anniversaries: List<String> = emptyList(),
+    )
+
+    suspend fun todayOccasions(context: Context): Occasions {
+        val container = (context.applicationContext as AzarApp).container
+        val today = JalaliDate.fromGregorian(LocalDate.now())
+        val events = runCatching {
+            container.eventsRepository.eventsForDate(today).map { it.rule.title }.distinct()
+        }.getOrDefault(emptyList())
+        val planner = container.plannerRepository.snapshot()
+        val anniversaries = PlannerQueries.anniversariesOn(planner, today.toGregorian()).map { it.title }
+        return Occasions(events = events, anniversaries = anniversaries)
+    }
+
     suspend fun monthGrid(year: Int, month: Int): MonthGrid {
         val firstDay = JalaliDate(year, month, 1)
         val daysInMonth = firstDay.monthLength

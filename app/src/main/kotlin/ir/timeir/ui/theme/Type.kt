@@ -18,6 +18,9 @@ val Vazirmatn: FontFamily = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
+/** Noto Nastaliq Urdu (SIL OFL) for the calligraphic «آذر» brand and journal text. */
+val Nastaliq: FontFamily = FontFamily(Font(R.font.noto_nastaliq_urdu))
+
 private val base = Typography()
 
 /**
