@@ -11,16 +11,18 @@ machine with JDK 17, Android SDK 35, and an adb-connected device/emulator.
 ## 1. Toolchain shortcuts (this environment)
 
 ```powershell
-Set-Location "C:\Users\Saba\timeir-app"
-$gradle = "C:\Users\Saba\AppData\Local\Temp\opencode\gradle-dist\gradle-8.11.1\bin\gradle.bat"
-$mirror = "-PgoogleMavenMirror=https://maven.aliyun.com/repository/google"
-$adb    = "C:\Users\Saba\Android\Sdk\platform-tools\adb.exe"
-$apksigner = "C:\Users\Saba\Android\Sdk\build-tools\35.0.0\apksigner.bat"
-$aapt   = "C:\Users\Saba\Android\Sdk\build-tools\35.0.0\aapt2.exe"
+Set-Location "C:\Users\Hamid\azar"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$gradle = "C:\Users\Hamid\azar\gradlew.bat"
+$adb    = "C:\Users\Hamid\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+$apksigner = "C:\Users\Hamid\AppData\Local\Android\Sdk\build-tools\35.0.0\apksigner.bat"
+$aapt   = "C:\Users\Hamid\AppData\Local\Android\Sdk\build-tools\35.0.0\aapt2.exe"
 ```
 
 Use `./gradlew` instead of `$gradle` on machines where the Gradle wrapper works. `--no-daemon
---console=plain` is only used to keep the output clean and avoid stale daemons.
+--console=plain` is only used to keep the output clean and avoid stale daemons. The optional
+`-PgoogleMavenMirror=...` flag is only needed when `dl.google.com` is blocked; it is not
+required in this workspace.
 
 ## 2. Build, unit tests and lint (mandatory after every code change)
 
@@ -79,7 +81,7 @@ Device used here: Xiaomi M2006C3LG (Redmi 9C), Android 10/API 29, MIUI 12, 720×
   With ABI splits Gradle installs the matching split automatically (on Redmi 9C:
   `app-armeabi-v7a-debug.apk`).
 - Touch injection is blocked on this device (`INJECT_EVENTS`), and `pm clear` is denied. To
-  test a fresh-install state, `adb uninstall ir.timeir.debug` then install the debug APK again.
+  test a fresh-install state, `adb uninstall ir.azar.debug` then install the debug APK again.
   Note: first cold start right after a fresh install can take ~10 s on this old device while it
   runs dexopt; wait for the UI before taking screenshots.
 
@@ -87,20 +89,20 @@ Device used here: Xiaomi M2006C3LG (Redmi 9C), Android 10/API 29, MIUI 12, 720×
 
 ```powershell
 foreach ($c in @(
-  "ir.timeir.AppUiTest",
-  "ir.timeir.runtime.RuntimeBehaviorTest",
-  "ir.timeir.ScreenshotTest",
-  "ir.timeir.NotificationShowcaseTest"
+  "ir.azar.AppUiTest",
+  "ir.azar.runtime.RuntimeBehaviorTest",
+  "ir.azar.ScreenshotTest",
+  "ir.azar.NotificationShowcaseTest"
 )) {
   Write-Host "== $c"
-  & $adb shell am instrument -w -e class $c ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner |
-    Select-String -Pattern "Error in|ComposeTimeout|AssertionError|Tests run|OK \(|Time:|at ir.timeir"
+  & $adb shell am instrument -w -e class $c ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner |
+    Select-String -Pattern "Error in|ComposeTimeout|AssertionError|Tests run|OK \(|Time:|at ir.azar"
 }
 ```
 
 Expected (current baseline, **35 device tests, 0 failures**, plus the 850 ms animated splash on
 every activity launch; the splash now shows «آذر» in Noto Nastaliq Urdu):
-- `ir.timeir.AppUiTest` - 21 tests: calendar header/active date/today, fixed calendar height
+- `ir.azar.AppUiTest` - 21 tests: calendar header/active date/today, fixed calendar height
   with 10 anniversaries on the selected day + scrollable day card, day board section order
   (events first, then anniversaries/monthly anniversaries and hidden when empty, then
   work/personal/journal), adding a task from the day board, free journal document (insert
@@ -114,16 +116,16 @@ every activity launch; the splash now shows «آذر» in Noto Nastaliq Urdu):
   settings back navigation, select-then-open calendar interaction (counts, events,
   anniversaries), monthly anniversary in calendar card and day board, and `برو به` jump +
   `امروز` return.
-- `ir.timeir.runtime.RuntimeBehaviorTest` - 9 tests: notification channel importance (including
+- `ir.azar.runtime.RuntimeBehaviorTest` - 9 tests: notification channel importance (including
   the separate `ALARMS` channel), date notification, task reminder with done action, **alarm
   card labeled زنگ هشدار with stop + done actions**, real exact-alarm firing -> notification ->
   done, anniversary reminder only on its day, test reminder, pending intents, real period
   check-in notification «بله/نه» and «بله» action logging the period.
-- `ir.timeir.ScreenshotTest` - 4 tests: seeds demo data and captures **38 screenshots** (see §4);
+- `ir.azar.ScreenshotTest` - 4 tests: seeds demo data and captures **38 screenshots** (see §4);
   one test renders the real `contentView`/`bigContentView` RemoteViews of the date
   notification and asserts the icon views are >= 52 dp (collapsed) / >= 60 dp (expanded);
   another renders the cute calendar widget preview (`29-widget-cute-preview.png`).
-- `ir.timeir.NotificationShowcaseTest` - 1 test: displays the date notification for visual
+- `ir.azar.NotificationShowcaseTest` - 1 test: displays the date notification for visual
   inspection.
 
 Memory/screen note: the device screen may time out mid-run; re-run `svc power stayon true`
@@ -135,11 +137,11 @@ before the suite.
 
 ```powershell
 & $adb shell svc power stayon true
-& $adb shell rm -rf /sdcard/Android/data/ir.timeir.debug/files/shots
-& $adb shell am instrument -w -e class ir.timeir.ScreenshotTest ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
-$pull = "C:\Users\Saba\AppData\Local\Temp\opencode\shots-review"
+& $adb shell rm -rf /sdcard/Android/data/ir.azar.debug/files/shots
+& $adb shell am instrument -w -e class ir.azar.ScreenshotTest ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
+$pull = "C:\Users\Hamid\AppData\Local\Temp\opencode\shots-review"
 Remove-Item -Recurse -Force $pull -ErrorAction SilentlyContinue
-& $adb pull /sdcard/Android/data/ir.timeir.debug/files/shots $pull
+& $adb pull /sdcard/Android/data/ir.azar.debug/files/shots $pull
 (Get-ChildItem $pull -Filter *.png).Count   # expected: 38
 ```
 
@@ -195,7 +197,7 @@ Notes:
 - `ScreenshotTest` waits for text that exists on the new day-board layout (e.g. «دفتر روز» rather
   than «برنامه‌های کاری و درسی», which may now be below the fold in a `LazyColumn`).
 - To verify the onboarding/permission page on a fresh install: uninstall/reinstall the debug APK,
-  launch `am start -n ir.timeir.debug/ir.timeir.MainActivity`, wait for the ~10 s first dexopt
+  launch `am start -n ir.azar.debug/ir.azar.MainActivity`, wait for the ~10 s first dexopt
   start, screenshot twice a few seconds apart and confirm the themed onboarding page stays up
   (it does not auto-dismiss) and has the warm background (not black). Returning users must not
   see it flash; `MainActivity` waits for DataStore before choosing onboarding vs main UI.
@@ -221,7 +223,7 @@ for sideload/testing only):
 
 ```powershell
 $rel = "app\build\outputs\apk\release"
-$ks  = "C:\Users\Saba\.android\debug.keystore"
+$ks  = "C:\Users\Hamid\.android\debug.keystore"
 & $apksigner sign --ks $ks --ks-pass pass:android --key-pass pass:android `
     --ks-key-alias androiddebugkey --out "$rel\Azar-1.0.0-armeabi-v7a.apk" `
     "$rel\app-armeabi-v7a-release-unsigned.apk"
@@ -253,7 +255,7 @@ changes; update exact byte counts in `CHECKLIST.md` / `DECISIONS.md` when they d
 1. Render the SVG with headless Chrome through an HTML wrapper at exactly 512×512:
    ```html
    <!doctype html><html><body style="margin:0;background:#FBF2E1;overflow:hidden">
-   <img src="file:///C:/Users/Saba/timeir-app/icon/<name>.svg" style="width:100vw;height:100vh;display:block">
+   <img src="file:///C:/Users/Hamid/azar/icon/<name>.svg" style="width:100vw;height:100vh;display:block">
    </body></html>
    ```
    `chrome.exe --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files

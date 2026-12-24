@@ -575,7 +575,7 @@
 
     <!-- About -->
     <string name="about_description">تقویم شمسی، قمری و میلادی به همراه دفتر روزانه، کارها، دفتر خاطرات، اوقات شرعی و سالگردها.</string>
-    <string name="about_data_source">منبع مناسبت‌ها: time.ir</string>
+    <string name="about_data_source">منبع مناسبت‌ها: تقویم رسمی</string>
     <string name="settings_accessibility_section">دسترسی‌پذیری و راحتی</string>
     <string name="settings_text_size">اندازهٔ متن برنامه</string>
     <string name="settings_text_size_desc">متن‌های برنامه را بزرگ‌تر کن؛ برای خواندن راحت‌تر روی گوشی مناسب است.</string>

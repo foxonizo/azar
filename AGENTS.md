@@ -33,7 +33,7 @@ Jetpack Compose Material 3. Read this file before changing anything, then follow
 - `minSdk = 26`, `targetSdk = compileSdk = 35`, `buildToolsVersion = "35.0.0"`.
 - DataStore + manual DI; **no** Room/KSP, Hilt, Media3/ExoPlayer, WorkManager or chart libraries.
 - `:domain` must remain pure Kotlin (no `android.*`).
-- App id/applicationId `ir.timeir` / `ir.timeir.debug`, package `ir.timeir.*`, folder `timeir-app`
+- App id/applicationId `ir.azar` / `ir.azar.debug`, package `ir.azar.*`, folder `azar`
   and notification extras/actions are intentionally stable for update/data/ADB compatibility.
   Do not rename them.
 - UI is always Persian and RTL; numbers go through `PersianDigits`.
@@ -49,20 +49,23 @@ Jetpack Compose Material 3. Read this file before changing anything, then follow
 
 ## Environment (this workspace)
 
-- Project root: `C:\Users\Saba\timeir-app`
-- Gradle distribution used here:
-  `C:\Users\Saba\AppData\Local\Temp\opencode\gradle-dist\gradle-8.11.1\bin\gradle.bat`
-  (if `./gradlew` works in your environment, use that instead).
-- Google Maven mirror flag used in this environment:
-  `-PgoogleMavenMirror=https://maven.aliyun.com/repository/google`
-- ADB: `C:\Users\Saba\Android\Sdk\platform-tools\adb.exe`
-- Build tools: `C:\Users\Saba\Android\Sdk\build-tools\35.0.0` (`apksigner.bat`, `aapt2.exe`)
-- Device: Xiaomi Redmi 9C (`M2006C3LG`), Android 10 / API 29, MIUI 12, 720×1600, 320 dpi.
-  Debug package `ir.timeir.debug`, test runner
-  `ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner`.
-- Debug signing keystore for local sideload copies of release APKs:
-  `C:\Users\Saba\.android\debug.keystore` (store/key password `android`, alias
-  `androiddebugkey`). There is no real release keystore in the repo.
+- Project root: `C:\Users\Hamid\azar`
+- JDK: Android Studio JBR (Java 21) at
+  `C:\Program Files\Android\Android Studio\jbr` (set `JAVA_HOME` to it).
+- Gradle: use `.\gradlew.bat` (Gradle 8.11.1 wrapper). No Google Maven mirror is
+  needed here; standard `google()` / `mavenCentral()` repositories work.
+- Android SDK: `C:\Users\Hamid\AppData\Local\Android\Sdk`
+  (`platforms;android-35`, `build-tools;35.0.0`), configured in `local.properties`.
+- ADB: `C:\Users\Hamid\AppData\Local\Android\Sdk\platform-tools\adb.exe`
+- Build tools: `C:\Users\Hamid\AppData\Local\Android\Sdk\build-tools\35.0.0`
+  (`apksigner.bat`, `aapt2.exe`).
+- Debug package `ir.azar.debug`, test runner
+  `ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner`. No physical device is
+  attached in this workspace, so unit tests, lint and APK/AAB builds are run here;
+  the on-device suites below require a connected device.
+- Signing: local sideload copies can use the debug keystore
+  `C:\Users\Hamid\.android\debug.keystore` (store/key password `android`, alias
+  `androiddebugkey`). No release keystore is committed to the repo.
 
 Detailed commands, device quirks, screenshot review and troubleshooting are in
 [`TESTING.md`](TESTING.md).
@@ -82,12 +85,12 @@ Detailed commands, device quirks, screenshot review and troubleshooting are in
    & $gradle :app:installDebug :app:installDebugAndroidTest `
      -PgoogleMavenMirror=https://maven.aliyun.com/repository/google --no-daemon --console=plain
    & $adb shell svc power stayon true
-   foreach ($c in "ir.timeir.AppUiTest","ir.timeir.runtime.RuntimeBehaviorTest",
-                     "ir.timeir.ScreenshotTest","ir.timeir.NotificationShowcaseTest") {
-     & $adb shell am instrument -w -e class $c ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
+   foreach ($c in "ir.azar.AppUiTest","ir.azar.runtime.RuntimeBehaviorTest",
+                     "ir.azar.ScreenshotTest","ir.azar.NotificationShowcaseTest") {
+     & $adb shell am instrument -w -e class $c ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
    }
    ```
-4. Pull `/sdcard/Android/data/ir.timeir.debug/files/shots` and **look at** the screenshots
+4. Pull `/sdcard/Android/data/ir.azar.debug/files/shots` and **look at** the screenshots
    affected by your change (including dark theme when relevant). See `TESTING.md` for the
    expected 38 files and review checklist. For notification/date-icon changes, check the
    RemoteViews render screenshots `25-notification-collapsed` / `26-notification-expanded`

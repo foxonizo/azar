@@ -46,6 +46,11 @@
                 android:resource="@xml/note_paths" />
         </provider>
 
+        <!-- Re-posts the date card if the user swipes it away (Android 13+/14+). -->
+        <receiver
+            android:name=".notification.DateNotificationRestoreReceiver"
+            android:exported="false" />
+
         <!-- Fires when a task or anniversary reminder alarm goes off, and handles
              the "done" action of a task reminder notification. -->
         <receiver

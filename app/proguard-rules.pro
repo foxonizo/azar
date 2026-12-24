@@ -4,7 +4,7 @@
 
 # kotlinx.serialization
 -keepclassmembers class **$$serializer { *; }
--keepclasseswithmembers class ir.timeir.** {
+-keepclasseswithmembers class ir.azar.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

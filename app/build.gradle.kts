@@ -8,18 +8,18 @@ plugins {
 }
 
 android {
-    namespace = "ir.timeir"
+    namespace = "ir.azar"
     compileSdk = 35
     // Pin the build-tools to the version that matches compileSdk so the build does
     // not depend on whichever revision AGP considers default.
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "ir.timeir"
+        applicationId = "ir.azar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }

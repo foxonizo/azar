@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>آذر (Azar) — تقویم و دفتر روزانهٔ فارسی</title>
-  <meta name="description" content="آذر یک برنامهٔ اندرویدی فارسی، آفلاین و خصوصی برای تقویم شمسی، برنامه‌ریزی روزانه، یادداشت‌برداری با قلم، اوقات شرعی و سلامت بانوان است.">
+  <title>آذر (Azar) — تقویم، برنامه‌ریز و دفتر روزانهٔ فارسی</title>
+  <meta name="description" content="آذر یک برنامهٔ اندرویدی فارسی، آفلاین و خصوصی برای تقویم شمسی، برنامه‌ریزی روزانه، دفتر خاطرات، اوقات شرعی و سلامت بانوان است.">
   <meta name="theme-color" content="#6D5DF6">
+  <meta property="og:title" content="آذر (Azar) — تقویم و دفتر روزانهٔ فارسی">
+  <meta property="og:description" content="تقویم شمسی، برنامه‌ریز، دفتر خاطرات با قلم و اوقات شرعی؛ کاملاً آفلاین و خصوصی روی گوشی اندروید.">
+  <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <style>
@@ -23,226 +26,413 @@
     }
     :root {
       --primary: #6D5DF6;
+      --primary-deep: #4B3FD6;
       --primary-soft: #EEEAFE;
+      --rose: #FF7FA2;
       --rose-soft: #FFE4EC;
+      --mint: #2DBE9A;
+      --mint-soft: #DFF7F0;
+      --peach-soft: #FFF0DE;
       --bg: #FFF9F6;
       --surface: #FFFFFF;
+      --surface-glass: rgba(255, 255, 255, .78);
       --text: #26243A;
       --muted: #655F7D;
       --border: #EAE3F2;
-      --radius: 22px;
+      --shadow: 0 18px 50px rgba(60, 43, 120, .12);
+      --radius: 24px;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    html:focus-within { scroll-padding-top: 84px; }
     body {
       margin: 0;
       background:
-        radial-gradient(700px 380px at 92% -10%, #EEE8FF 0%, rgba(238, 232, 255, 0) 65%),
-        radial-gradient(620px 360px at -5% 12%, #FFE9EF 0%, rgba(255, 233, 239, 0) 62%),
+        radial-gradient(760px 420px at 92% -8%, #EEE8FF 0%, rgba(238, 232, 255, 0) 65%),
+        radial-gradient(640px 380px at -5% 10%, #FFE9EF 0%, rgba(255, 233, 239, 0) 62%),
+        radial-gradient(520px 320px at 50% 100%, #E6F8F2 0%, rgba(230, 248, 242, 0) 70%),
         var(--bg);
       color: var(--text);
       font-family: "Vazirmatn", Tahoma, system-ui, sans-serif;
-      line-height: 1.8;
+      line-height: 1.85;
       font-size: 16px;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
     img { max-width: 100%; height: auto; display: block; }
-    .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
+    .skip { position: absolute; inset-inline-start: -999px; }
+    .skip:focus { inset-inline-start: 16px; top: 12px; background: var(--surface); padding: 6px 12px; border-radius: 10px; z-index: 50; }
 
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
-      background: rgba(255, 249, 246, .88);
-      backdrop-filter: blur(14px);
+      z-index: 20;
+      background: rgba(255, 249, 246, .82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
     }
-    .nav-row { display: flex; align-items: center; gap: 14px; min-height: 62px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
-    .brand img { width: 38px; height: 38px; border-radius: 12px; }
-    nav { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; }
-    nav a { padding: 6px 11px; border-radius: 999px; color: var(--muted); font-size: .9rem; }
-    nav a:hover { background: var(--primary-soft); color: #2B2268; }
+    .nav-row { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; font-size: 1.08rem; }
+    .brand img { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 6px 16px rgba(60, 43, 120, .16); }
+    .brand small { color: var(--muted); font-weight: 400; font-size: .8rem; }
+    nav { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; align-items: center; }
+    nav a { padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: .9rem; transition: background .18s ease, color .18s ease; }
+    nav a:hover, nav a:focus-visible { background: var(--primary-soft); color: var(--primary-deep); outline: none; }
+    nav a.nav-cta { background: var(--primary); color: #fff; font-weight: 700; padding: 7px 15px; box-shadow: 0 8px 20px rgba(109, 93, 246, .25); }
+    nav a.nav-cta:hover { background: var(--primary-deep); color: #fff; }
 
-    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center; padding: 46px 0 30px; }
-    .badge { display: inline-block; background: var(--rose-soft); color: #8A2A48; font-size: .82rem; padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
-    h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.45; margin: 0 0 12px; }
-    .lead { color: var(--muted); margin: 0 0 22px; max-width: 34rem; }
+    .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 36px; align-items: center; padding: 56px 0 40px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--rose-soft); color: #8A2A48; font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 14px; }
+    .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #E2477A; }
+    h1 { font-size: clamp(1.9rem, 4.2vw, 2.9rem); line-height: 1.42; margin: 0 0 14px; letter-spacing: -.01em; }
+    h1 em { font-style: normal; color: var(--primary); }
+    .lead { color: var(--muted); margin: 0 0 22px; max-width: 35rem; font-size: 1.02rem; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 14px; font-weight: 700; font-size: .95rem; }
-    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 10px 24px rgba(109, 93, 246, .25); }
-    .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
-    .hero-art { display: flex; justify-content: center; }
-    .hero-art img { width: min(300px, 78vw); border-radius: 28px; box-shadow: 0 20px 50px rgba(60, 43, 120, .16); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 15px; font-weight: 700; font-size: .95rem; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid rgba(109, 93, 246, .35); outline-offset: 2px; }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 12px 28px rgba(109, 93, 246, .28); }
+    .btn-primary:hover { background: var(--primary-deep); }
+    .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text); box-shadow: 0 6px 18px rgba(60, 43, 120, .06); }
+    .btn-ghost:hover { border-color: #D8CDF1; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); background: var(--surface-glass); border: 1px solid var(--border); padding: 4px 11px; border-radius: 999px; }
+    .chip b { color: var(--text); font-weight: 700; }
 
-    section { padding: 34px 0; }
-    .section-title { margin: 0 0 6px; font-size: 1.45rem; }
-    .section-sub { margin: 0 0 20px; color: var(--muted); }
+    .hero-art { position: relative; display: flex; justify-content: center; align-items: center; min-height: 390px; }
+    .hero-art .blob { position: absolute; width: 320px; height: 320px; border-radius: 46% 54% 58% 42% / 46% 42% 58% 54%; background: linear-gradient(135deg, #E7E0FF, #FFE0EA 58%, #DFF7F0); filter: blur(2px); opacity: .9; transform: rotate(-8deg); }
+    .phone { position: relative; width: min(255px, 68vw); border-radius: 34px; overflow: hidden; border: 6px solid #fff; box-shadow: 0 28px 60px rgba(60, 43, 120, .24); transform: rotate(-3deg); }
+    .phone-main { z-index: 2; }
+    .phone-side { position: absolute; z-index: 1; width: min(178px, 44vw); inset-inline-start: 3%; bottom: 8px; transform: rotate(6deg); border-width: 5px; box-shadow: 0 20px 44px rgba(60, 43, 120, .18); }
+    .float-card { position: absolute; z-index: 3; inset-inline-end: 2%; top: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow); font-size: .78rem; line-height: 1.6; transform: rotate(2deg); }
+    .float-card b { display: block; font-size: .92rem; color: var(--primary-deep); }
+    .float-card span { color: var(--muted); }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 6px; }
+    .stat { background: var(--surface-glass); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; text-align: center; }
+    .stat b { display: block; font-size: 1.22rem; line-height: 1.4; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+
+    section { padding: 38px 0; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .section-title { margin: 0 0 6px; font-size: clamp(1.35rem, 2.8vw, 1.65rem); }
+    .section-sub { margin: 0; color: var(--muted); font-size: .95rem; }
+
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
-    .card .ico { font-size: 1.5rem; margin-bottom: 6px; }
-    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
-    .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.75; }
+    .card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: #DED3F6; }
+    .card .ico { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 14px; font-size: 1.3rem; margin-bottom: 10px; background: var(--primary-soft); }
+    .card:nth-child(3n+2) .ico { background: var(--rose-soft); }
+    .card:nth-child(3n) .ico { background: var(--mint-soft); }
+    .card h3 { margin: 0 0 6px; font-size: 1.04rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.78; }
+    .card.wide { grid-column: span 2; display: flex; gap: 18px; align-items: center; }
+    .card.wide .ico { flex: none; width: 54px; height: 54px; font-size: 1.65rem; margin: 0; border-radius: 18px; background: var(--peach-soft); }
 
-    .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .spotlight { display: grid; grid-template-columns: .9fr 1.1fr; gap: 26px; align-items: center; background: linear-gradient(140deg, #F3EFFF 0%, #FFF4F8 52%, #EAFAF5 100%); border: 1px solid var(--border); border-radius: 30px; padding: 28px; }
+    .spotlight h3 { margin: 0 0 8px; font-size: 1.35rem; }
+    .spotlight p { margin: 0 0 14px; color: var(--muted); font-size: .95rem; }
+    .ticks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 7px; font-size: .9rem; }
+    .ticks li { display: flex; gap: 8px; align-items: baseline; }
+    .ticks li::before { content: "✓"; color: var(--mint); font-weight: 700; }
+    .shot-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .shot-row figure { margin: 0; }
+    .shot-row img { border-radius: 20px; border: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 16px 36px rgba(60, 43, 120, .16); }
+    .shot-row figcaption { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 6px; }
+
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .gallery figure { margin: 0; text-align: center; }
-    .gallery img { border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 10px 24px rgba(60, 43, 120, .10); }
-    .gallery figcaption { color: var(--muted); font-size: .8rem; margin-top: 8px; }
+    .gallery img { border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 12px 28px rgba(60, 43, 120, .10); transition: transform .2s ease, box-shadow .2s ease; }
+    .gallery figure:hover img { transform: translateY(-4px); box-shadow: 0 18px 36px rgba(60, 43, 120, .16); }
+    .gallery figcaption { color: var(--muted); font-size: .82rem; margin-top: 8px; }
 
-    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .panel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .install { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    .panel h3 { margin: 0 0 8px; font-size: 1.06rem; }
     .panel p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
-    pre { direction: ltr; text-align: left; background: #F6F2FC; border-radius: 14px; padding: 12px 14px; overflow-x: auto; font-size: .82rem; line-height: 1.7; }
+    .steps { margin: 0 0 16px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; font-size: .9rem; color: var(--muted); }
+    .steps li { display: flex; gap: 10px; align-items: baseline; }
+    .steps li::before { counter-increment: step; content: counter(step); flex: none; width: 23px; height: 23px; line-height: 23px; text-align: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary-deep); font-size: .76rem; font-weight: 700; }
+    .steps b { color: var(--text); font-weight: 700; }
+    pre { direction: ltr; text-align: left; background: #F6F2FC; border-radius: 15px; padding: 13px 15px; overflow-x: auto; font-size: .82rem; line-height: 1.7; margin: 0; }
     code { font-family: ui-monospace, Consolas, monospace; }
-    .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 8px; }
-    .faq summary { font-weight: 700; cursor: pointer; }
-    .faq p { margin: 8px 0 0; color: var(--muted); font-size: .92rem; }
+    .abi-note { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .abi-note span { font-size: .76rem; color: var(--muted); background: #F6F2FC; border-radius: 999px; padding: 3px 10px; }
 
-    footer { padding: 26px 0 34px; color: var(--muted); font-size: .86rem; }
-    .footer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 16px; }
-    .footer-row a { margin-inline-start: 12px; }
+    .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 13px 17px; }
+    .faq summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--primary); font-weight: 700; font-size: 1.15rem; line-height: 1; }
+    .faq details[open] summary::after { content: "−"; }
+    .faq p { margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
 
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; padding-top: 28px; }
-      .hero-art { order: -1; }
-      .hero-art img { width: min(230px, 60vw); }
+    footer { padding: 26px 0 36px; color: var(--muted); font-size: .86rem; }
+    .footer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 18px; }
+    .footer-row a { margin-inline-start: 14px; }
+    .footer-row a:hover { color: var(--primary-deep); }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; padding-top: 30px; gap: 22px; }
+      .hero-art { order: -1; min-height: 330px; }
+      .phone { width: min(225px, 62vw); }
+      .phone-side { width: min(156px, 42vw); }
       .grid { grid-template-columns: repeat(2, 1fr); }
+      .card.wide { grid-column: span 2; }
       .gallery { grid-template-columns: repeat(3, 1fr); }
+      .spotlight { grid-template-columns: 1fr; padding: 22px; }
       .install { grid-template-columns: 1fr; }
+      .faq { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
     }
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
       .grid { grid-template-columns: 1fr; }
+      .card.wide { grid-column: auto; }
       .gallery { grid-template-columns: repeat(2, 1fr); }
-      nav a { padding: 5px 8px; font-size: .82rem; }
+      nav a { padding: 5px 8px; font-size: .8rem; }
+      nav a.nav-cta { padding: 6px 11px; }
+      .nav-row { min-height: 58px; }
+      .float-card { inset-inline-end: 0; top: 8px; font-size: .72rem; }
+      .hero-art { min-height: 300px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <a class="skip" href="#features">رفتن به امکانات</a>
   <header id="top">
     <div class="wrap nav-row">
-      <a class="brand" href="#top">
-        <img src="assets/icon.png" alt="آیکون آذر">
-        <span>آذر <small style="color:var(--muted);font-weight:400">Azar</small></span>
+      <a class="brand" href="#top" aria-label="آذر — بالای صفحه">
+        <img src="assets/icon.png" alt="" width="40" height="40">
+        <span>آذر <small>Azar</small></span>
       </a>
-      <nav>
+      <nav aria-label="ناوبری اصلی">
         <a href="#features">امکانات</a>
+        <a href="#journal">دفتر خاطرات</a>
         <a href="#gallery">تصاویر</a>
         <a href="#install">نصب</a>
-        <a href="JOURNAL_SAMSUNG_NOTES.md">طراحی دفتر خاطرات</a>
+        <a href="#faq">پرسش‌ها</a>
+        <a class="nav-cta" data-releases-link href="https://github.com/foxonizo/azar/releases/latest">دریافت آذر</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-title">
       <div>
-        <span class="badge">فارسی · راست‌به‌چپ · آفلاین</span>
-        <h1>تقویم، برنامه‌ریز و دفتر روزانه‌ات، یک‌جا روی گوشی</h1>
-        <p class="lead">آذر یک برنامهٔ سبک و کاملاً خصوصی برای روزمرگی‌های فارسی است: تاریخ شمسی، کارها و یادآوری‌ها، یادداشت‌برداری با قلم و اوقات شرعی؛ بدون حساب کاربری و بدون اینترنت.</p>
+        <span class="badge"><span class="dot" aria-hidden="true"></span> نسخهٔ ۱٫۱٫۰ · فارسی · آفلاین</span>
+        <h1 id="hero-title">تقویم، برنامه‌ریز و <em>دفتر روزانه‌ات</em>، یک‌جا روی گوشی</h1>
+        <p class="lead">آذر یک برنامهٔ سبک و کاملاً خصوصی برای روزمرگی‌های فارسی است: تاریخ شمسی، کارها و یادآوری‌ها، دفتر خاطرات با قلم، اوقات شرعی و ویجت‌های زیبا؛ بدون حساب کاربری، بدون تبلیغات و بدون اینترنت.</p>
         <div class="actions">
-          <a class="btn btn-primary" data-releases-link href="#install">دریافت از گیت‌هاب</a>
+          <a class="btn btn-primary" data-releases-link href="https://github.com/foxonizo/azar/releases/latest">
+            <span aria-hidden="true">⬇️</span> دریافت آخرین نسخه
+          </a>
           <a class="btn btn-ghost" href="#features">دیدن امکانات</a>
+        </div>
+        <div class="chips" aria-label="ویژگی‌های کلیدی">
+          <span class="chip"><b>۱۰۰٪</b> آفلاین</span>
+          <span class="chip"><b>بدون</b> حساب کاربری</span>
+          <span class="chip"><b>~۴ مگابایت</b> برای هر معماری</span>
+          <span class="chip"><b>اندروید ۸+</b></span>
         </div>
       </div>
       <div class="hero-art">
-        <img src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات آذر">
+        <div class="blob" aria-hidden="true"></div>
+        <img class="phone phone-side" src="assets/screenshots/calendar.jpg" width="380" height="844" alt="تقویم شمسی آذر">
+        <img class="phone phone-main" src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات آذر">
+        <div class="float-card" aria-hidden="true">
+          <b>امروز، ۳ دی ۱۴۰۵</b>
+          <span>اعلان تاریخ همیشه بالای صفحه</span>
+        </div>
       </div>
     </section>
 
-    <section id="features">
-      <h2 class="section-title">چه کارهایی را ساده می‌کند؟</h2>
-      <p class="section-sub">فقط چیزهایی که هر روز لازم داری، بدون شلوغی.</p>
+    <div class="stats" aria-label="آمار کوتاه">
+      <div class="stat"><b>۳ تقویم</b><span>شمسی، میلادی، قمری</span></div>
+      <div class="stat"><b>۴ ویجت</b><span>از جمله تقویم شفاف</span></div>
+      <div class="stat"><b>۸ وقت</b><span>اوقات شرعی آفلاین</span></div>
+      <div class="stat"><b>۰ سرور</b><span>داده‌ها فقط روی گوشی</span></div>
+    </div>
+
+    <section id="features" aria-labelledby="features-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="features-title">چه کارهایی را ساده می‌کند؟</h2>
+          <p class="section-sub">فقط چیزهایی که هر روز لازم داری، بدون شلوغی و بدون تبلیغات.</p>
+        </div>
+      </div>
       <div class="grid">
         <article class="card">
-          <div class="ico">📅</div>
+          <div class="ico" aria-hidden="true">📅</div>
           <h3>تقویم شمسی</h3>
-          <p>تقویم ماهانه با مناسبت‌ها، سالگرد و ماهگرد، تبدیل تاریخ و محاسبهٔ دقیق سن.</p>
+          <p>تقویم ماهانه با مناسبت‌ها، سالگرد و ماهگرد، تبدیل تاریخ و محاسبهٔ دقیق سن؛ سربرگ زندهٔ تاریخ میلادی و قمری روز فعال.</p>
         </article>
         <article class="card">
-          <div class="ico">✅</div>
+          <div class="ico" aria-hidden="true">✅</div>
           <h3>برنامه‌ریز روزانه</h3>
-          <p>کارهای کاری و شخصی، یادآوری و زنگ هشدار جدا، و ثبت زمان صرف‌شده.</p>
+          <p>برنامه‌های کاری و درسی با ثبت زمان، کارهای شخصی با یادآوری، اعلان و زنگ هشدار جداگانه.</p>
         </article>
         <article class="card">
-          <div class="ico">📝</div>
-          <h3>دفتر خاطرات</h3>
-          <p>متن، عکس و قلم برداری مستقیم روی صفحه، با فونت نستعلیق؛ کتابخانه با جست‌وجو، پوشه، برچسب و قفل. خروجی PNG و PDF.</p>
+          <div class="ico" aria-hidden="true">🔔</div>
+          <h3>اعلان دائمی تاریخ</h3>
+          <p>تاریخ امروز با آیکون مربعی روز، همیشه بالای نوار اعلان؛ اگر آن را کنار بزنی، خودش برمی‌گردد.</p>
         </article>
         <article class="card">
-          <div class="ico">🕌</div>
+          <div class="ico" aria-hidden="true">🕌</div>
           <h3>اوقات شرعی</h3>
-          <p>اوقات هشت‌گانهٔ روز برای شهرهای ایران، کاملاً آفلاین.</p>
+          <p>اوقات هشت‌گانهٔ روز برای شهرهای ایران، کاملاً آفلاین و بدون نیاز به مجوز موقعیت.</p>
         </article>
         <article class="card">
-          <div class="ico">🌸</div>
+          <div class="ico" aria-hidden="true">🌸</div>
           <h3>سلامت بانوان</h3>
-          <p>بخشی خصوصی و اختیاری برای پیگیری سلامت بانوان؛ پیش‌فرض خاموش و کاملاً روی گوشی.</p>
+          <p>بخشی خصوصی و اختیاری برای پیگیری چرخه، علائم و یادآوری‌ها؛ پیش‌فرض خاموش و کاملاً روی گوشی.</p>
         </article>
         <article class="card">
-          <div class="ico">🔔</div>
-          <h3>اعلان و ویجت‌ها</h3>
-          <p>تاریخ امروز روی نوار اعلان، به‌همراه ویجت تقویم شفاف با مناسبت‌ها و سالگردهای امروز و شفافیت قابل تنظیم.</p>
+          <div class="ico" aria-hidden="true">🧩</div>
+          <h3>ویجت‌های صفحهٔ اصلی</h3>
+          <p>ویجت تاریخ، برنامهٔ امروز، تقویم ماه و تقویم شفاف با مناسبت‌ها و سالگردهای امروز و شفافیت قابل تنظیم.</p>
+        </article>
+        <article class="card wide">
+          <div class="ico" aria-hidden="true">🔒</div>
+          <div>
+            <h3>خصوصی، آفلاین و قابل انتقال</h3>
+            <p>هیچ حسابی، سروری یا ارسال داده‌ای وجود ندارد؛ مجوز اینترنت هم نمی‌خواهد. همه‌چیز روی گوشی می‌ماند و با فایل پشتیبان ZIP به گوشی دیگر منتقل می‌شود.</p>
+          </div>
         </article>
         <article class="card">
-          <div class="ico">🔒</div>
-          <h3>خصوصی و آفلاین</h3>
-          <p>هیچ حسابی، سروری یا ارسال داده‌ای وجود ندارد؛ همه‌چیز روی گوشی می‌ماند و با فایل ZIP به گوشی دیگر منتقل می‌شود.</p>
-        </article>
-        <article class="card">
-          <div class="ico">🌙</div>
+          <div class="ico" aria-hidden="true">🌙</div>
           <h3>تم روشن و تیره</h3>
-          <p>رابط کامل راست‌به‌چپ با ارقام فارسی، هماهنگ با تم سیستم.</p>
-        </article>
-        <article class="card">
-          <div class="ico">⚡</div>
-          <h3>سبک و سریع</h3>
-          <p>APK حدود ۴ مگابایت برای هر معماری، بدون کتابخانه‌های سنگین.</p>
+          <p>رابط کامل راست‌به‌چپ با ارقام فارسی، هماهنگ با تم سیستم؛ به‌همراه اندازهٔ متن و کنتراست بالا.</p>
         </article>
       </div>
     </section>
 
-    <section id="gallery">
-      <h2 class="section-title">نگاهی به برنامه</h2>
-      <p class="section-sub">تصاویر واقعی از گوشی اندروید، در تم روشن و تیره.</p>
+    <section id="journal" aria-labelledby="journal-title">
+      <div class="spotlight">
+        <div>
+          <h2 class="section-title" id="journal-title">دفتر خاطراتی که حس کاغذ دارد</h2>
+          <p>یک کتابخانهٔ کامل با پوشه، برچسب، قفل، جست‌وجو و سطل زبالهٔ ۳۰ روزه؛ ویرایشگری مثل Word با قلم برداری مستقیم روی صفحه.</p>
+          <ul class="ticks">
+            <li>متن، تیتر، لیست، چک‌لیست، نقل‌قول و خط جداکننده</li>
+            <li>عکس و ویدیو با کولاژ خودکار</li>
+            <li>قلم، مداد، ماژیک و هایلایتر مستقیم روی صفحه</li>
+            <li>سه فونت فارسی از جمله نستعلیق</li>
+            <li>خروجی PNG و PDF، کاملاً آفلاین</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-primary" data-releases-link href="https://github.com/foxonizo/azar/releases/latest">امتحانش کن</a>
+            <a class="btn btn-ghost" href="JOURNAL_SAMSUNG_NOTES.md">طراحی دفتر خاطرات</a>
+          </div>
+        </div>
+        <div class="shot-row">
+          <figure>
+            <img loading="lazy" src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات آذر">
+            <figcaption>کتابخانه</figcaption>
+          </figure>
+          <figure>
+            <img loading="lazy" src="assets/screenshots/journal-editor.jpg" width="380" height="844" alt="ویرایشگر یادداشت با عکس و متن">
+            <figcaption>یادداشت و عکس</figcaption>
+          </figure>
+          <figure>
+            <img loading="lazy" src="assets/screenshots/journal-ink.jpg" width="380" height="844" alt="قلم برداری مستقیم روی صفحهٔ یادداشت">
+            <figcaption>قلم روی صفحه</figcaption>
+          </figure>
+          <figure>
+            <img loading="lazy" src="assets/screenshots/journal-dark.jpg" width="380" height="844" alt="یادداشت در تم تیره">
+            <figcaption>تم تیره</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" aria-labelledby="gallery-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="gallery-title">نگاهی به برنامه</h2>
+          <p class="section-sub">تصاویر واقعی از گوشی اندروید، در تم روشن و تیره.</p>
+        </div>
+      </div>
       <div class="gallery">
         <figure>
           <img loading="lazy" src="assets/screenshots/calendar.jpg" width="380" height="844" alt="تقویم شمسی آذر">
           <figcaption>تقویم</figcaption>
         </figure>
         <figure>
-          <img loading="lazy" src="assets/screenshots/journal.jpg" width="380" height="844" alt="کتابخانهٔ دفتر خاطرات">
-          <figcaption>دفتر خاطرات</figcaption>
+          <img loading="lazy" src="assets/screenshots/day-board.jpg" width="380" height="844" alt="دفتر روز آذر">
+          <figcaption>دفتر روز</figcaption>
         </figure>
         <figure>
-          <img loading="lazy" src="assets/screenshots/journal-editor.jpg" width="380" height="844" alt="ویرایشگر یادداشت با عکس و متن">
-          <figcaption>یادداشت و عکس</figcaption>
+          <img loading="lazy" src="assets/screenshots/planner-work.jpg" width="380" height="844" alt="برنامه‌های کاری و درسی">
+          <figcaption>برنامهٔ کاری</figcaption>
         </figure>
         <figure>
-          <img loading="lazy" src="assets/screenshots/journal-ink.jpg" width="380" height="844" alt="قلم برداری مستقیم روی صفحهٔ یادداشت">
-          <figcaption>قلم روی صفحه</figcaption>
+          <img loading="lazy" src="assets/screenshots/anniversaries.jpg" width="380" height="844" alt="سالگردها و ماهگردها">
+          <figcaption>سالگردها</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/prayer-times.jpg" width="380" height="844" alt="اوقات شرعی">
+          <figcaption>اوقات شرعی</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/notification-expanded.jpg" width="380" height="844" alt="اعلان تاریخ امروز">
+          <figcaption>اعلان تاریخ</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/widget-cute.jpg" width="380" height="844" alt="ویجت تقویم شفاف">
+          <figcaption>ویجت تقویم شفاف</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/health.jpg" width="380" height="844" alt="پایش سلامت بانوان">
+          <figcaption>سلامت بانوان</figcaption>
         </figure>
         <figure>
           <img loading="lazy" src="assets/screenshots/settings.jpg" width="380" height="844" alt="تنظیمات بخش‌بندی‌شدهٔ آذر">
           <figcaption>تنظیمات</figcaption>
         </figure>
         <figure>
-          <img loading="lazy" src="assets/screenshots/journal-dark.jpg" width="380" height="844" alt="یادداشت در تم تیره">
-          <figcaption>تم تیره</figcaption>
+          <img loading="lazy" src="assets/screenshots/settings-widgets.jpg" width="380" height="844" alt="تنظیمات ویجت‌ها">
+          <figcaption>ویجت‌ها</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/settings-backup.jpg" width="380" height="844" alt="پشتیبان‌گیری و بازیابی داده‌ها">
+          <figcaption>پشتیبان‌گیری</figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" src="assets/screenshots/calendar-dark.jpg" width="380" height="844" alt="تقویم در تم تیره">
+          <figcaption>تقویم تیره</figcaption>
         </figure>
       </div>
     </section>
 
-    <section id="install">
-      <h2 class="section-title">نصب و ساخت</h2>
-      <p class="section-sub">اندروید ۸ (API 26) و بالاتر؛ برای armv7، arm64 و universal فایل جدا ساخته می‌شود.</p>
+    <section id="install" aria-labelledby="install-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="install-title">نصب و ساخت</h2>
+          <p class="section-sub">اندروید ۸ (API 26) و بالاتر؛ برای armv7، arm64 و universal فایل جدا ساخته می‌شود.</p>
+        </div>
+      </div>
       <div class="install">
         <div class="panel">
           <h3>دریافت فایل نصب</h3>
           <p>نسخه‌های آماده در بخش Releases گیت‌هاب قرار دارند. کافی است فایل مناسب معماری گوشی را دانلود و نصب کنی.</p>
+          <ol class="steps">
+            <li><b>فایل APK</b> مناسب گوشی را از Releases دانلود کن.</li>
+            <li>اگر اندروید اجازهٔ نصب از این منبع را خواست، <b>اجازه بده</b>.</li>
+            <li>آذر را باز کن؛ دفتر خاطرات، برنامه‌ریز و تقویم آماده‌اند.</li>
+          </ol>
           <div class="actions">
-            <a class="btn btn-primary" data-releases-link href="#install">Releases در گیت‌هاب</a>
-            <a class="btn btn-ghost" data-repo-link href="#install">سورس در گیت‌هاب</a>
+            <a class="btn btn-primary" data-releases-link href="https://github.com/foxonizo/azar/releases/latest">Releases در گیت‌هاب</a>
+            <a class="btn btn-ghost" data-repo-link href="https://github.com/foxonizo/azar">سورس در گیت‌هاب</a>
+          </div>
+          <div class="abi-note" aria-label="معماری‌های پشتیبانی‌شده">
+            <span>arm64-v8a</span>
+            <span>armeabi-v7a</span>
+            <span>universal</span>
           </div>
         </div>
         <div class="panel">
@@ -255,8 +445,13 @@
       </div>
     </section>
 
-    <section id="faq" class="faq">
-      <h2 class="section-title">پرسش‌های کوتاه</h2>
+    <section id="faq" class="faq" aria-labelledby="faq-title">
+      <div class="section-head" style="grid-column:1/-1; margin-bottom:4px">
+        <div>
+          <h2 class="section-title" id="faq-title">پرسش‌های کوتاه</h2>
+          <p class="section-sub">هر چیزی که پیش از نصب خوب است بدانی.</p>
+        </div>
+      </div>
       <details open>
         <summary>آیا داده‌هایم به جایی فرستاده می‌شود؟</summary>
         <p>نه. آذر مجوز اینترنت ندارد و همهٔ داده‌ها فقط در حافظهٔ خصوصی گوشی می‌ماند؛ برای انتقال به گوشی دیگر از فایل پشتیبان ZIP در تنظیمات استفاده کن.</p>
@@ -264,6 +459,10 @@
       <details>
         <summary>بخش سلامت بانوان پیش‌فرض روشن است؟</summary>
         <p>نه. این بخش اختیاری است، در نصب تازه خاموش است و تا وقتی خودت از تنظیمات روشنش نکنی هیچ داده‌ای ثبت نمی‌شود.</p>
+      </details>
+      <details>
+        <summary>اعلان تاریخ چطور همیشه بالا می‌ماند؟</summary>
+        <p>اعلان تاریخ از یک سرویس پیش‌زمینهٔ سبک و کانال با اهمیت بالا استفاده می‌کند، هر دقیقه و هنگام روشن شدن صفحه جایگاهش را تازه می‌کند و اگر آن را کنار بزنی خودش برمی‌گردد.</p>
       </details>
       <details>
         <summary>روی چه گوشی‌هایی اجرا می‌شود؟</summary>
@@ -276,8 +475,9 @@
     <div class="wrap footer-row">
       <span>آذر (Azar) — ساخته‌شده با Kotlin و Jetpack Compose · داده‌ها فقط روی گوشی تو</span>
       <span>
-        <a data-repo-link href="#top">گیت‌هاب</a>
-        <a data-issues-link href="#top">گزارش مشکل</a>
+        <a data-repo-link href="https://github.com/foxonizo/azar">گیت‌هاب</a>
+        <a data-releases-link href="https://github.com/foxonizo/azar/releases/latest">دانلود</a>
+        <a data-issues-link href="https://github.com/foxonizo/azar/issues">گزارش مشکل</a>
       </span>
     </div>
   </footer>
@@ -291,7 +491,7 @@
       if (!owner || !repo) return;
       var base = 'https://github.com/' + owner + '/' + repo;
       document.querySelectorAll('[data-repo-link]').forEach(function (el) { el.href = base; });
-      document.querySelectorAll('[data-releases-link]').forEach(function (el) { el.href = base + '/releases'; });
+      document.querySelectorAll('[data-releases-link]').forEach(function (el) { el.href = base + '/releases/latest'; });
       document.querySelectorAll('[data-issues-link]').forEach(function (el) { el.href = base + '/issues'; });
     })();
   </script>

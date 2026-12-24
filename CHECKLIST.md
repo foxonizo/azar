@@ -21,10 +21,10 @@
 ```bash
 ./gradlew assembleDebug testDebugUnitTest :domain:test lintDebug
 ./gradlew :app:installDebug :app:installDebugAndroidTest
-adb shell am instrument -w -e class ir.timeir.AppUiTest ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
-adb shell am instrument -w -e class ir.timeir.runtime.RuntimeBehaviorTest ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
-adb shell am instrument -w -e class ir.timeir.ScreenshotTest ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
-adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class ir.azar.AppUiTest ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class ir.azar.runtime.RuntimeBehaviorTest ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class ir.azar.ScreenshotTest ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class ir.azar.NotificationShowcaseTest ir.azar.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 - [x] `assembleDebug` سبز؛ سه APK ساخته می‌شود (`app-armeabi-v7a-debug.apk`،
@@ -85,23 +85,23 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       `26-notification-expanded`)**، **بخش‌های جدید تنظیمات (`09-settings-widgets`،
       `09-settings-backup`)** و **پیش‌نمایش ویجت تقویم شفاف (`29-widget-cute-preview`)**.
       تست سوم اندازهٔ آیکون را دست‌کم ۵۲dp/۶۰dp بررسی کرد.
-      تصاویر از `/sdcard/Android/data/ir.timeir.debug/files/shots` کشیده و یکی‌یکی بررسی شدند.
+      تصاویر از `/sdcard/Android/data/ir.azar.debug/files/shots` کشیده و یکی‌یکی بررسی شدند.
 - [x] **ماندن اعلان تاریخ بعد از بسته شدن تسک (با adb، نه لمس):** برنامه اجرا شد؛
-      `dumpsys activity services ir.timeir.debug` سرویس `DateNotificationService` را با
+      `dumpsys activity services ir.azar.debug` سرویس `DateNotificationService` را با
       `isForeground=true foregroundId=1001` و پرچم‌های اعلان `0x6a`
       (Foreground | Ongoing | OnlyAlertOnce | Silent) نشان داد و
-      `dumpsys notification` رکورد فعال `pkg=ir.timeir.debug id=1001` با
+      `dumpsys notification` رکورد فعال `pkg=ir.azar.debug id=1001` با
       `contentView` چیدمان جمع‌شده داشت. سپس با `adb shell am stack remove <StackId>`
-      تسک برنامه حذف شد (`A=ir.timeir.debug` صفر شد) ولی **همان `ServiceRecord` بدون
+      تسک برنامه حذف شد (`A=ir.azar.debug` صفر شد) ولی **همان `ServiceRecord` بدون
       restart** و اعلان فعال `id=1001` باقی ماندند. بعد از `adb shell am force-stop
-      ir.timeir.debug` پروسه کشته شد، سرویسی نماند و اعلان فعالی نبود (فقط آرشیو
+      ir.azar.debug` پروسه کشته شد، سرویسی نماند و اعلان فعالی نبود (فقط آرشیو
       تاریخچه). کشیدن انگشت روی MIUI جزو موارد ⬜ است.
 - [x] **اندازهٔ اعلان تاریخ، آیکون نوار وضعیت و نام نمایشی:** در دور قبل نام «Azar» و
       آیکون مربعی تأیید شد؛ در دور فعلی اندازه‌ها به **آیکون ۵۲dp جمع‌شده / ۶۰dp بازشده و
       متن ۲۰/۱۷/۱۵sp** بزرگ شدند (بخش «دور فعلی» پایین‌تر). `DayNumberIconTest` مربع ۲۴dp،
       برش شفاف عدد، حاشیهٔ ۲٪ و پرکردن ۸۲٪ ضلع را بررسی می‌کند و هنوز هیچ پیکسلی به لبه‌ها
       نمی‌چسبد (روزهای ۱ تا ۳۱).
-- [x] هیچ رکورد `ir.timeir` در `logcat -b crash` در پایان کار نبود.
+- [x] هیچ رکورد `ir.azar` در `logcat -b crash` در پایان کار نبود.
 - [x] **اندازه و سرعت (اندازه‌گیری واقعی):** `assembleRelease`/`bundleRelease` با R8 و
       کوچک‌سازی منابع → APK ریلیز **۳٬۴۷۷٬۷۰۷ بایت (~۳٫۴۸MB)** و AAB
       **۶٬۴۰۷٬۸۱۱ بایت (~۶٫۴۱MB)**؛ APK دیباگ پس از حذف `ui-tooling`/`ui-tooling-preview`
@@ -622,3 +622,27 @@ adb shell am instrument -w -e class ir.timeir.NotificationShowcaseTest ir.timeir
       چرخهٔ کامل «خروجی → گوشی دوم → بازیابی → راه‌اندازی مجدد» با لمس واقعی در این محیط
       (تزریق لمس مسدود است) انجام نشد؛ منطق با تست‌های واحد/دستگاه، رندر پیش‌نمایش و
       اسکرین‌شات صفحهٔ شروع/تنظیمات پوشش داده شد.
+
+## نسخهٔ ۱٫۱٫۰: تغییر کامل نام، اعلان تاریخ سامسونگ و صفحهٔ معرفی
+
+این بخش در محیط ویندوزی فعلی (بدون گوشی متصل) اجرا شد:
+
+- [x] تغییر کامل نام: `namespace`/`applicationId` برابر `ir.azar` (دیباگ: `ir.azar.debug`)،
+      پکیج‌های `ir.azar.*`، اکشن/اکسترهای `ir.azar.action.*` و `ir.azar.extra.*`،
+      `proguard-rules.pro`، پوشه‌های `app/src/*/kotlin/ir/azar` و
+      `domain/src/*/kotlin/ir/azar` و مستندات؛ هیچ ارجاعی به نام قدیمی در
+      فایل‌های ردیابی‌شده باقی نماند و `events.json` از URLهای منبع قبلی پاک شد.
+- [x] `:domain:test` (۱۰۰ تست) و `:app:testDebugUnitTest` (۵۷ تست، شامل
+      `DateNotificationTest` جدید) همه سبز؛ `lintDebug` با ۰ خطا و ۹۷ هشدار
+      غیرمسدودکننده (شامل هشدارهای به‌روزرسانی وابستگی‌ها)؛ `assembleDebug` با سه APK.
+- [x] `compileDebugAndroidTestKotlin` بدون خطا (تست‌های دستگاه شامل تست جدید
+      `date_notification_reposts_itself_after_being_swiped_away`).
+- [x] `assembleRelease` و `bundleRelease` ساخته شدند؛ APKهای ریلیز با کلید ریلیز امضا
+      و با `apksigner verify` (v2/v3) و `aapt2 dump badging` (`ir.azar`, `1.1.0`,
+      `application-label:'Azar'`) بررسی شدند.
+- [x] صفحهٔ معرفی `docs/index.html` بازطراحی شد؛ همهٔ تصاویر/فونت‌های ارجاعی موجودند.
+- [ ] **اعلان تاریخ روی سامسونگ (نیاز به گوشی):** بررسی اینکه اعلان در One UI همیشه
+      بین ۱ یا ۲ مورد اول می‌ماند و پس از سوایپ فوراً برمی‌گردد؛ در این محیط گوشی
+      سامسونگ متصل نبود. اگر One UI هنوز آن را پایین‌تر نشان داد، در تنظیمات سامسونگ
+      «Sort notifications → By priority» را روشن کنید و در بهینه‌سازی باتری، آذر را
+      «Unrestricted» بگذارید.
